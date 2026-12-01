@@ -6,7 +6,7 @@ This document records the agreed UI design for FitSync. The canvas is the source
 
 ## 1. Design principles
 
-- **Dark, focused, mobile-first.** Client screens are designed for 390×844 phones and one-handed use at the gym (CNF-05: log a set in ≤ 3 taps).
+- **Dark, focused, mobile-first.** Client screens are designed for 390×844 phones and one-handed use at the gym (NFR-05: log a set in ≤ 3 taps).
 - **Greens only.** No orange anywhere. Lime is the primary accent, green marks active training and records, olive marks deload/hold states. Red is used only for destructive actions (delete account, suspend, block).
 - **Pill shapes and large rounded cards** (radius 20–36 px), big tap targets (≥ 44 px), large numbers for weight/reps.
 - **Illustration first, photo optional.** Every exercise and food has a default line-art illustration; users can add their own photos (machine settings, food), which then appear alongside or instead of it.
@@ -83,63 +83,63 @@ theme: {
 
 | Screen (canvas file) | Purpose | Requirements |
 | --- | --- | --- |
-| Sign in (`Login`) | Email/password, keep signed in, link to register | CF-01, CF-02 |
-| Create account (`Register`) | Role Client/Coach, credentials, health-data consent | CF-01, CF-02, CF-30 |
-| Onboarding · Body data (`ProfileSetup`) | Sex, age, height, weight; BMR by Mifflin–St Jeor / Harris–Benedict / Katch–McArdle | CF-03, CF-12 (Strategy) |
-| Onboarding · Goal (`Onboarding`) | Cut / bulk / maintain + activity level; goal picks calorie target and default progression | CF-03, CF-12 (Abstract Factory) |
-| Today (`Dashboard`) | Weekly goal, today's workout card with suggestion, calories ring, macros, water, 7-day weight | CF-26 (Facade) |
-| Notifications (`Notifications`) | PR, progression suggestion, challenge invite, new plan | CF-24 |
+| Sign in (`Login`) | Email/password, keep signed in, link to register | FR-01, FR-02 |
+| Create account (`Register`) | Role Client/Coach, credentials, health-data consent | FR-01, FR-02, FR-30 |
+| Onboarding · Body data (`ProfileSetup`) | Sex, age, height, weight; BMR by Mifflin–St Jeor / Harris–Benedict / Katch–McArdle | FR-03, FR-12 (Strategy) |
+| Onboarding · Goal (`Onboarding`) | Cut / bulk / maintain + activity level; goal picks calorie target and default progression | FR-03, FR-12 (Abstract Factory) |
+| Today (`Dashboard`) | Weekly goal, today's workout card with suggestion, calories ring, macros, water, 7-day weight | FR-26 (Facade) |
+| Notifications (`Notifications`) | PR, progression suggestion, challenge invite, new plan | FR-24 |
 
 ### Client · Training & progression (mobile)
 
 | Screen | Purpose | Requirements |
 | --- | --- | --- |
-| Workouts · Plan (`Workouts`) | Assigned plan, week selector, day cards | CF-16, CF-17 |
-| Exercise library (`ExerciseLibrary`) | Search, muscle filter, illustrated cards, "My photo" badge | CF-04 |
-| Exercise detail (`ExerciseDetail`) | Default illustration ↔ "My machine" photos + Add photo, machine settings, cues | CF-04, CF-06, CF-23 |
-| Active workout (`ActiveWorkout`) | Illustration header, prefilled suggestion, set rows, value pickers, RPE, undo/redo, offline queue indicator | CF-05, CF-07 (Command), CF-09, CNF-05, CNF-06 |
-| Rest timer (`RestTimer`) | Full-screen ring countdown, pause, ±15 s, next set preview, skip | CF-05 |
-| Workout complete (`WorkoutComplete`) | Summary, PRs, next-session suggestions (Increase / Hold / Deload), share toggle | CF-08, CF-09, CF-20 |
-| Exercise history (`ExerciseHistory`) | Max weight, est. 1RM, volume PRs, chart, strategy selector | CF-08, CF-09 (Strategy) |
+| Workouts · Plan (`Workouts`) | Assigned plan, week selector, day cards | FR-16, FR-17 |
+| Exercise library (`ExerciseLibrary`) | Search, muscle filter, illustrated cards, "My photo" badge | FR-04 |
+| Exercise detail (`ExerciseDetail`) | Default illustration ↔ "My machine" photos + Add photo, machine settings, cues | FR-04, FR-06, FR-23 |
+| Active workout (`ActiveWorkout`) | Illustration header, prefilled suggestion, set rows, value pickers, RPE, undo/redo, offline queue indicator | FR-05, FR-07 (Command), FR-09, NFR-05, NFR-06 |
+| Rest timer (`RestTimer`) | Full-screen ring countdown, pause, ±15 s, next set preview, skip | FR-05 |
+| Workout complete (`WorkoutComplete`) | Summary, PRs, next-session suggestions (Increase / Hold / Deload), share toggle | FR-08, FR-09, FR-20 |
+| Exercise history (`ExerciseHistory`) | Max weight, est. 1RM, volume PRs, chart, strategy selector | FR-08, FR-09 (Strategy) |
 
 ### Client · Nutrition & body (mobile)
 
 | Screen | Purpose | Requirements |
 | --- | --- | --- |
-| Nutrition · Day (`Nutrition`) | Calorie target card, macros, water +250 ml, meals | CF-10, CF-12, CF-13 |
-| Add food (`FoodSearch`) | Search local + Open Food Facts, thumbnails, quick-add sheet | CF-10 (Adapter) |
-| Food detail (`FoodDetail`) | Default illustration ↔ your photo, grams stepper, macros, meal type | CF-10, CF-23 |
-| Recipe builder (`RecipeBuilder`) | Foods + nested sub-recipe, macros computed recursively | CF-11 (Composite) |
-| Body metrics (`BodyMetrics`) | 7-day average, daily dots + moving average chart, measurements | CF-14, CF-15 |
-| Log body data (`LogBodyMetrics`) | Weight stepper, measurements, progress photo, visibility note | CF-14, CF-23, CF-20 |
+| Nutrition · Day (`Nutrition`) | Calorie target card, macros, water +250 ml, meals | FR-10, FR-12, FR-13 |
+| Add food (`FoodSearch`) | Search local + Open Food Facts, thumbnails, quick-add sheet | FR-10 (Adapter) |
+| Food detail (`FoodDetail`) | Default illustration ↔ your photo, grams stepper, macros, meal type | FR-10, FR-23 |
+| Recipe builder (`RecipeBuilder`) | Foods + nested sub-recipe, macros computed recursively | FR-11 (Composite) |
+| Body metrics (`BodyMetrics`) | 7-day average, daily dots + moving average chart, measurements | FR-14, FR-15 |
+| Log body data (`LogBodyMetrics`) | Weight stepper, measurements, progress photo, visibility note | FR-14, FR-23, FR-20 |
 
 ### Client · Social & account (mobile)
 
 | Screen | Purpose | Requirements |
 | --- | --- | --- |
-| Friends · Compare (`Social`) | Pick friend + metric (volume / PRs / consistency), 6-week bars, locked state when data is private | CF-19, CF-21 (Proxy) |
-| Friend profile (`FriendProfile`) | Shared items vs "Not shared" placeholders | CF-20, CF-21 (Proxy) |
-| Challenge (`Challenge`) | State stepper Draft → Inviting → Active → Finished, progress grid, leaderboard | CF-22 (State) |
-| Create challenge (`CreateChallenge`) | Type, goal, duration, invite friends | CF-22 |
-| Privacy (`Privacy`) | Per data type: Private / Coach / Friends / Public, live preview | CF-20 |
-| Profile (`Profile`) | Profile data, reports + CSV/PDF, notification preferences, export/delete data | CF-25, CF-27, CF-28, CF-30 |
-| Weekly report (`WeeklyReport`) | Volume, adherence, nutrition, weight, PRs, export | CF-27, CF-28 (Template Method) |
+| Friends · Compare (`Social`) | Pick friend + metric (volume / PRs / consistency), 6-week bars, locked state when data is private | FR-19, FR-21 (Proxy) |
+| Friend profile (`FriendProfile`) | Shared items vs "Not shared" placeholders | FR-20, FR-21 (Proxy) |
+| Challenge (`Challenge`) | State stepper Draft → Inviting → Active → Finished, progress grid, leaderboard | FR-22 (State) |
+| Create challenge (`CreateChallenge`) | Type, goal, duration, invite friends | FR-22 |
+| Privacy (`Privacy`) | Per data type: Private / Coach / Friends / Public, live preview | FR-20 |
+| Profile (`Profile`) | Profile data, reports + CSV/PDF, notification preferences, export/delete data | FR-25, FR-27, FR-28, FR-30 |
+| Weekly report (`WeeklyReport`) | Volume, adherence, nutrition, weight, PRs, export | FR-27, FR-28 (Template Method) |
 
 ### Coach (desktop, fluid pages)
 
 | Screen | Purpose | Requirements |
 | --- | --- | --- |
-| Clients & suggestions (`CoachClients`) | KPIs, suggestion queue with Approve / Modify (inline editor) / Block, client table | CF-18 |
-| Plan template builder (`PlanBuilder`) | Weeks → days → exercises with target sets/reps and strategy; clone & assign panel | CF-16, CF-17 (Builder, Prototype) |
-| Client progress (`CoachClientReport`) | KPIs, 12-week volume, sessions with coach comments, export | CF-18, CF-27, CF-28 |
+| Clients & suggestions (`CoachClients`) | KPIs, suggestion queue with Approve / Modify (inline editor) / Block, client table | FR-18 |
+| Plan template builder (`PlanBuilder`) | Weeks → days → exercises with target sets/reps and strategy; clone & assign panel | FR-16, FR-17 (Builder, Prototype) |
+| Client progress (`CoachClientReport`) | KPIs, 12-week volume, sessions with coach comments, export | FR-18, FR-27, FR-28 |
 
 ### Administrator (desktop, fluid pages)
 
 | Screen | Purpose | Requirements |
 | --- | --- | --- |
-| Users & roles (`AdminUsers`) | Role filters, user table, change role, suspend | CF-02, CF-29 |
-| Catalog (`AdminCatalog`) | Exercises / foods tabs with illustrations, edit panel (muscle, equipment, type, weight step), replace illustration / upload photo | CF-04, CF-29 |
-| Moderation & GDPR (`AdminModeration`) | Reported content (keep / remove), GDPR export & delete requests | CF-29, CF-30 |
+| Users & roles (`AdminUsers`) | Role filters, user table, change role, suspend | FR-02, FR-29 |
+| Catalog (`AdminCatalog`) | Exercises / foods tabs with illustrations, edit panel (muscle, equipment, type, weight step), replace illustration / upload photo | FR-04, FR-29 |
+| Moderation & GDPR (`AdminModeration`) | Reported content (keep / remove), GDPR export & delete requests | FR-29, FR-30 |
 
 All 30 functional requirements have at least one screen. The style guide is the `Main` artboard.
 
@@ -156,13 +156,13 @@ All 30 functional requirements have at least one screen. The style guide is the 
 ## 6. Illustrations and photos
 
 - 11 line-art SVG illustrations (lime figure `#B2EE37`, equipment `#D9D9D2`, motion arrows `#58F670`, transparent background): bench press, squat, lat pulldown, lateral raise, leg press, deadlift; salmon, oats, yogurt, rice bowl, protein bar. They are uploaded as assets on the canvas; for the codebase, store them in `web/public/illustrations/` and reference them from `Exercise.illustrationKey` / `Food.illustrationKey`.
-- Rule: show the default illustration until the user adds a photo; a "My photo" badge marks items with user photos. Machine photos attach to the exercise (and optionally a session) via the Media module (`PhotoUploaded`, CF-06, CF-23).
+- Rule: show the default illustration until the user adds a photo; a "My photo" badge marks items with user photos. Machine photos attach to the exercise (and optionally a session) via the Media module (`PhotoUploaded`, FR-06, FR-23).
 - Photo visibility follows the user's privacy setting for "Photos" (default Private).
 
 ## 7. Implementation notes
 
 - **Data-model impact:** add `illustration_key` to `training.exercise` and `nutrition.food`; user photos stay in `media.photo` and are linked via `SessionExercise.PhotoId?` (already in the spec) and a new optional `ExercisePhoto(UserId, ExerciseId, PhotoId, Label)` / `FoodPhoto` link.
-- **Offline (CNF-06):** the Active workout header shows "Offline · N sets queued"; queued `LogCommand`s sync on reconnect (Command pattern).
+- **Offline (NFR-06):** the Active workout header shows "Offline · N sets queued"; queued `LogCommand`s sync on reconnect (Command pattern).
 - **Rest timer** runs client-side; default rest per exercise comes from the plan template (e.g. 2:30 for compounds).
 - **Privacy (Proxy):** UI never renders hidden data; the API returns explicit "not shared" markers that map to the dashed locked placeholders.
 - **Accessibility:** real buttons/links/inputs, `aria-label` on icon buttons, text contrast ≥ 4.5:1, tap targets ≥ 44 px.

@@ -1,6 +1,6 @@
 # FitSync – Project Instructions for Claude Code
 
-Master's project: FitSync – a workout and nutrition tracking system (roles: client, trainer, admin).
+Master's project: FitSync – a workout and nutrition tracking system (roles: client, coach, admin).
 
 ## Source of truth
 - The full specification is in `docs/specification.md` (exported from the claude.ai project "FitSync – Final Specification").
@@ -30,5 +30,4 @@ React + TypeScript (PWA), TanStack Query (server state), JUnit 5, Testcontainers
 - Phase 2 (Future Work) starts only after the Phase 1 checkpoint.
 - Flag any request that pulls Phase 2 work ahead of the checkpoint.
 ## How to work with me
-Act as a mentor: explain what you are doing and why (course format), not just the code.
- 
+Act as a mentor: explain what you are doing and why (course format), not just the code. Explain everything step by step in simple, beginner-friendly language, as if teaching a 5-year-old. Always explain what we're doing, why, and how it works—not just provide code or answers.

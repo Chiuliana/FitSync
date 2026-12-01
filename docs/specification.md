@@ -1,6 +1,6 @@
 # FitSync – Final System Specification
 
-Nov 4, 2026 · @John Doe
+Nov 4, 2026 · Iuliana Chichioi
 
 ## 1. Overview
 

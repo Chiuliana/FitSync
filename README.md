@@ -7,7 +7,7 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Week 1 — analysis and design.
+Phase 1 — specification, requirements and UI design complete; backend skeleton (week 2 of the plan) is next.
 
 ## Planned stack
 - **Backend:** Java 25, Spring Boot 4.1, Spring Modulith, Spring Data JPA, PostgreSQL, Flyway
