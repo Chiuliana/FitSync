@@ -25,6 +25,28 @@ class ResultTest {
     }
 
     @Test
+    void flatMapRunsTheNextStepAfterASuccess() {
+        Result<Integer> reps = Result.success(8);
+
+        assertThat(reps.flatMap(r -> Result.success("8 reps"))).isEqualTo(Result.success("8 reps"));
+        assertThat(reps.flatMap(r -> Result.failure("set.too-many", "Too many reps")).isSuccess()).isFalse();
+    }
+
+    @Test
+    void flatMapStopsAtTheFirstFailure() {
+        Result<Integer> reps = Result.failure("set.reps.negative", "Reps cannot be negative");
+        var nextStepRan = new boolean[] {false};
+
+        Result<String> chained = reps.flatMap(r -> {
+            nextStepRan[0] = true;
+            return Result.success("never");
+        });
+
+        assertThat(nextStepRan[0]).isFalse();
+        assertThat(chained).isEqualTo(Result.failure("set.reps.negative", "Reps cannot be negative"));
+    }
+
+    @Test
     void callersHandleBothCasesWithAnExhaustiveSwitch() {
         Result<Integer> result = Result.failure("challenge.not-active", "The challenge has finished");
 

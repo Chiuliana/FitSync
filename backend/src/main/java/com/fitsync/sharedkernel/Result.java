@@ -53,4 +53,18 @@ public sealed interface Result<T> permits Result.Success, Result.Failure {
             case Failure<T>(DomainError error) -> failure(error);
         };
     }
+
+    /**
+     * Chains a next step that can itself fail: on success the step runs, on failure the chain stops
+     * and the first error is passed on. Used to validate input step by step:
+     * <pre>{@code
+     * Email.parse(raw).flatMap(email -> Password.parse(rawPassword).flatMap(password -> register(email, password)))
+     * }</pre>
+     */
+    default <U> Result<U> flatMap(Function<? super T, Result<U>> nextStep) {
+        return switch (this) {
+            case Success<T>(T value) -> nextStep.apply(value);
+            case Failure<T>(DomainError error) -> failure(error);
+        };
+    }
 }
