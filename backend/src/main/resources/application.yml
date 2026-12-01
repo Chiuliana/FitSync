@@ -1,0 +1,46 @@
+# FitSync backend configuration.
+# Defaults are for running on a laptop against `docker compose up postgres`;
+# every value can be overridden with an environment variable (e.g. SPRING_DATASOURCE_URL).
+
+spring:
+  application:
+    name: fitsync
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fitsync
+    username: fitsync
+    password: fitsync # local development only; docker-compose passes the real value from .env
+
+  jpa:
+    open-in-view: false # no lazy loading from controllers: each use case loads what it needs
+    hibernate:
+      ddl-auto: validate # Flyway owns the schema; Hibernate only checks that entities match it
+
+  flyway:
+    # Each module has its own schema and migration history (see ModuleSchemaMigrations):
+    # src/main/resources/db/migration/<module>/V1__....sql
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true # adds /actuator/health/liveness and /actuator/health/readiness
+      show-components: always # shows "db: UP" and "diskSpace: UP", without connection details
+      show-details: never
+
+---
+# Profile used inside Docker: structured JSON logs, one event per line (NFR-10).
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+logging:
+  structured:
+    format:
+      console: ecs # Elastic Common Schema: a standard JSON layout, produced by Logback

@@ -97,12 +97,10 @@ When only part of a requirement is deferred, the deferred part is listed in the 
 | NFR-09 | Portability | Full startup with `docker compose up` | | README |
 | NFR-10 | Observability | Structured JSON logs (SLF4J + Logback), health checks | | `/actuator/health` endpoint |
 | NFR-11 | Documentation | API documented automatically (springdoc-openapi) | | Swagger UI page |
-
 ## Traceability
-
 Filled in during implementation: each requirement links to its main classes and the tests that prove it.
-
 | ID | Main classes | Tests |
 |---|---|---|
 | NFR-07 | `FitSyncApplication` (`@Modulithic`), `package-info.java` per module (`@ApplicationModule`) and per `contracts` package (`@NamedInterface`) | `architecture/ModularityTests`, `architecture/LayerRulesTests` |
- 
+| NFR-09 | `docker-compose.yml` (postgres, mailpit, backend), `backend/Dockerfile`, `.env.example` | Manual: `docker compose up --build`, then `/actuator/health` returns UP |
+| NFR-10 | `application.yml` (Actuator health and probes; ECS JSON logs in the `docker` profile) | `HealthEndpointTest` |

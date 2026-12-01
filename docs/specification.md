@@ -153,7 +153,7 @@ The backend is Java 25 (LTS) with Spring Boot 4.1, and the frontend is React wit
 | UI | Tailwind CSS + shadcn/ui, Recharts | components, charts |
 | PWA | vite-plugin-pwa (install – Phase 1), IndexedDB (offline logging – Phase 2) | installation, offline logging |
 | Testing | JUnit 5, AssertJ, Mockito, Testcontainers, ArchUnit, Spring Modulith Test, Vitest | unit, integration, architecture |
-| DevOps | Docker Compose (including MailHog for email), GitHub Actions | local run, CI |
+| DevOps | Docker Compose (including Mailpit for email, the maintained successor of MailHog), GitHub Actions | local run, CI |
 | Documentation | springdoc-openapi (Swagger UI), PlantUML | API, diagrams |
 
 The custom dispatcher is a deliberate decision: its interfaces live in `sharedkernel`, with no Spring dependencies, and the infrastructure implementation builds on Spring events. This keeps Command and Observer visible in the code and the domain independent of the framework.
@@ -360,7 +360,7 @@ The report contains 24 mandatory diagrams (plus 2 optional), all written in Plan
 | --- | --- | --- |
 | Use case | actors and features (one package per module) | 1 |
 | Component | modules, ports, adapters and external dependencies | 1 |
-| Deployment | Docker containers: API, PostgreSQL, frontend, MailHog | 1 |
+| Deployment | Docker containers: API, PostgreSQL, frontend, Mailpit | 1 |
 | Class – domain | Training, Nutrition, Social entities | 3 |
 | Class – patterns | one for each of the 15 patterns | 15 |
 | Sequence | workout completion → progression → notification; viewing a friend's progress through the Proxy | 2 |
@@ -381,7 +381,7 @@ Implementation takes 10 weeks, from 9 November 2026 to 17 January 2027, in two p
 4. **Week 4 (30 Nov–6 Dec) – Nutrition and Body Metrics.** Foods (local seed + Open Food Facts), recipes with sub-recipes, meals, water, calorie targets; body weight only. Patterns: Composite, Strategy (formulas), Adapter, Abstract Factory.
 5. **Week 5 (7–13 Dec) – Coaching + first screens.** Templates, cloning and assignment, coach approval of suggestions. Patterns: Prototype, Builder (templates). Without the Media module this week is shorter: use the remaining time to build the workout logging screen, so you can start using it at the gym and collect real data.
 6. **Week 6 (14–20 Dec) – Social.** Friend requests (send, accept, reject), visibility settings, challenges with all states and automatic completion via `@Scheduled`. Patterns: Proxy, State.
-7. **Week 7 (21–27 Dec) – Notification and Reporting.** In-app and email notifications (MailHog), the decorators; dashboard; weekly, monthly and per-client reports, CSV export. Patterns: Factory Method, Decorator, Facade, Template Method. (A lighter week because of the holidays.)
+7. **Week 7 (21–27 Dec) – Notification and Reporting.** In-app and email notifications (Mailpit), the decorators; dashboard; weekly, monthly and per-client reports, CSV export. Patterns: Factory Method, Decorator, Facade, Template Method. (A lighter week because of the holidays.)
 8. **Week 8 (28 Dec–3 Jan) – Frontend for the demo.** The mobile-first screens of the demo flow: sign in, logging with the prefilled suggestion, dashboard with the weight chart, coach approval, challenge; installable PWA (no offline mode).
 9. **Week 9 (4–10 Jan) – Testing and documentation.** One test per pattern, coverage ≥ 70% on domain and application, integration tests with Testcontainers, demo data (seed), `docs/patterns.md`, the 15 pattern class diagrams.
 10. **Week 10 (11–17 Jan) – Deliverables.** Final diagrams, the report (including the "Scope & Future Work" section), README, presentation, recording of the video demonstration.
