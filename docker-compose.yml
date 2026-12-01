@@ -1,0 +1,51 @@
+# FitSync: the whole system with one command (NFR-09).
+#   docker compose up --build      start everything (first run builds the backend image)
+#   docker compose up postgres     only the database, to run the backend from the IDE
+#   docker compose down            stop (data is kept in the postgres-data volume)
+#   docker compose down -v         stop and delete the data
+# Settings come from .env (copy .env.example); the defaults below are for local development only.
+
+name: fitsync
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fitsync}
+      POSTGRES_USER: ${POSTGRES_USER:-fitsync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fitsync}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # "ready to accept connections", not just "container started"
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    # Catches every email the backend sends and shows it at http://localhost:8025 (nothing leaves the laptop).
+    image: axllent/mailpit:v1.34
+    ports:
+      - "8025:8025" # web inbox
+      - "1025:1025" # SMTP
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fitsync}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-fitsync}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-fitsync}
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:

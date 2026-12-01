@@ -1,0 +1,80 @@
+# Continuous integration: on every push, build the backend, run all tests
+# (including Testcontainers + PostgreSQL) and enforce coverage (NFR-08).
+# It runs the same command as locally: `cd backend && ./mvnw verify`.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch: # also allows a manual run from the Actions tab
+
+# A newer push to the same branch cancels the older, still-running build.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The workflow only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend – build, tests, coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Build, test and check coverage
+        run: ./mvnw -B verify
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import csv, os
+          path = "target/site/jacoco/jacoco.csv"
+          if not os.path.exists(path):
+              print("No coverage report (the build stopped before the tests finished).")
+          else:
+              rows = list(csv.DictReader(open(path)))
+              def ratio(rs):
+                  covered = sum(int(r["LINE_COVERED"]) for r in rs)
+                  total = covered + sum(int(r["LINE_MISSED"]) for r in rs)
+                  return f"{100 * covered / total:.1f}% ({covered}/{total} lines)" if total else "no code yet"
+              rule = [r for r in rows if r["PACKAGE"] == "com.fitsync.sharedkernel"
+                      or ".domain" in r["PACKAGE"] or ".application" in r["PACKAGE"]]
+              print("## Test coverage\n")
+              print("| Scope | Line coverage |\n|---|---|")
+              print(f"| Domain + application + sharedkernel (NFR-08, minimum 70%) | {ratio(rule)} |")
+              print(f"| Whole backend | {ratio(rows)} |")
+          EOF
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: backend/target/site/jacoco/
+          if-no-files-found: ignore
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore

@@ -1,0 +1,6 @@
+# Not needed to build the image: keeps the build context small and avoids copying local build output.
+target/
+.idea/
+*.iml
+.vscode/
+*.log
