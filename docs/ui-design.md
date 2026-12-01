@@ -1,0 +1,169 @@
+# FitSync – UI Design
+
+Nov 11, 2026 · Design canvas: https://claude.ai/artifact/T7a1NrKs8Dt98dSecUwRsc
+
+This document records the agreed UI design for FitSync. The canvas is the source of truth for visuals; this doc is the reference for building the React + TypeScript PWA (Tailwind + shadcn/ui, Recharts) and for the report and presentation. All UI copy is in English.
+
+## 1. Design principles
+
+- **Dark, focused, mobile-first.** Client screens are designed for 390×844 phones and one-handed use at the gym (CNF-05: log a set in ≤ 3 taps).
+- **Greens only.** No orange anywhere. Lime is the primary accent, green marks active training and records, olive marks deload/hold states. Red is used only for destructive actions (delete account, suspend, block).
+- **Pill shapes and large rounded cards** (radius 20–36 px), big tap targets (≥ 44 px), large numbers for weight/reps.
+- **Illustration first, photo optional.** Every exercise and food has a default line-art illustration; users can add their own photos (machine settings, food), which then appear alongside or instead of it.
+- **Visual inspiration:** the attached fitness app reference (dark ground, lime accent, option rows, weight picker with neighbouring values, vertical progress bars).
+
+## 2. Design tokens
+
+### Colors
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| `ground` | `#0F1012` | App background |
+| `surface` | `#1B1C1F` | Cards, inputs, tab bar |
+| `surface-2` | `#17181B` / `#1E1F23` | Nested cards, table rows, sidebar `#141517` |
+| `line` | `#2A2B30` | Borders, inactive chips, chart tracks |
+| `chalk` | `#FCFCFC` | Primary text, secondary buttons (dark text on it) |
+| `muted` | `#A3A39B` | Secondary text (≥ 4.5:1 on ground) |
+| `lime` (primary) | `#B2EE37` | Primary buttons, active tab, selection, suggestions "Increase" |
+| `pulse` | `#58F670` | Active training cards, personal records, success, water |
+| `moss` | `#1F3311` / `#22301A` | Tinted surfaces, illustration tiles, gradients (`#2A4A0E`) |
+| `olive-text` | `#C6E07A` | Deload / hold chip text, secondary accent text |
+| `danger` | `#FF4D6D` / `#FF6B85` | Destructive actions only |
+
+Chip backgrounds: lime tint `rgba(178,238,55,0.10–0.14)`, pulse tint `rgba(88,246,112,0.14)`. Text on lime/pulse/chalk is always `#0F1012`.
+
+### Typography
+
+- Headings and big numbers: **Inter Tight** 600–800, tight letter-spacing (−0.02 to −0.04 em).
+- Body and UI: **Inter** 400–700.
+- Scale: Display 40–92 (timer, weight), Title 24–36, Body 14–16, Caption 11–13. Uppercase section labels at 12 px, letter-spacing 0.08 em.
+
+### Shape and spacing
+
+- Radius: chips 13–18, inputs/buttons 24–29 (fully round), cards 20–28, hero cards/sheets 32–36.
+- Heights: chips 26–36, buttons 48–58, set rows 44, tab bar 68.
+- Mobile padding 16–24 px, gaps 8–14 px. Desktop: sidebar ≈ 220 px + fluid content with `max-width` sections.
+
+### Tailwind theme sketch
+
+```ts
+// tailwind.config.ts (excerpt)
+theme: {
+  extend: {
+    colors: {
+      ground: '#0F1012', surface: '#1B1C1F', line: '#2A2B30',
+      chalk: '#FCFCFC', muted: '#A3A39B',
+      lime: '#B2EE37', pulse: '#58F670', moss: '#22301A', olive: '#C6E07A',
+      danger: '#FF4D6D',
+    },
+    fontFamily: { display: ['"Inter Tight"', 'Inter', 'sans-serif'], sans: ['Inter', 'system-ui', 'sans-serif'] },
+    borderRadius: { pill: '9999px', card: '28px', sheet: '36px' },
+  },
+}
+```
+
+## 3. Core components
+
+| Component | Description | Where |
+| --- | --- | --- |
+| Bottom tab bar | Floating pill, 5 tabs (Today, Train, Eat, Social, Me); active tab is a lime pill with label | All main client screens |
+| Option row | 64–72 px pill with icon circle, title/subtitle, chevron; selected = lime border or fill | Onboarding goal, formula, register role |
+| Set row | Set number, weight pill, reps pill, RPE, green check | Active workout |
+| Value picker | − / value / + with neighbouring values faded above/below | Active workout (weight, reps) |
+| Stepper card | Large number with − / + (44–56 px buttons) | Profile setup, food grams, log weight, challenge goal |
+| Segmented control | Pill track with white active segment | Tabs, durations, privacy levels, strategies |
+| Status chips | Increase (lime), Hold (grey), Deload (olive), New PR (pulse), visibility | Suggestions, records, privacy |
+| Illustration tile | Moss radial gradient + line-art SVG; optional "My photo" badge | Exercise/food lists, detail screens, rest timer |
+| Ring timer | 300 px progress ring with large countdown | Rest timer |
+| Desktop sidebar | Logo, role badge, nav items (active = lime pill) | Coach and admin pages |
+
+## 4. Screen inventory and requirement coverage
+
+### Client · Access & Today (mobile)
+
+| Screen (canvas file) | Purpose | Requirements |
+| --- | --- | --- |
+| Sign in (`Login`) | Email/password, keep signed in, link to register | CF-01, CF-02 |
+| Create account (`Register`) | Role Client/Coach, credentials, health-data consent | CF-01, CF-02, CF-30 |
+| Onboarding · Body data (`ProfileSetup`) | Sex, age, height, weight; BMR by Mifflin–St Jeor / Harris–Benedict / Katch–McArdle | CF-03, CF-12 (Strategy) |
+| Onboarding · Goal (`Onboarding`) | Cut / bulk / maintain + activity level; goal picks calorie target and default progression | CF-03, CF-12 (Abstract Factory) |
+| Today (`Dashboard`) | Weekly goal, today's workout card with suggestion, calories ring, macros, water, 7-day weight | CF-26 (Facade) |
+| Notifications (`Notifications`) | PR, progression suggestion, challenge invite, new plan | CF-24 |
+
+### Client · Training & progression (mobile)
+
+| Screen | Purpose | Requirements |
+| --- | --- | --- |
+| Workouts · Plan (`Workouts`) | Assigned plan, week selector, day cards | CF-16, CF-17 |
+| Exercise library (`ExerciseLibrary`) | Search, muscle filter, illustrated cards, "My photo" badge | CF-04 |
+| Exercise detail (`ExerciseDetail`) | Default illustration ↔ "My machine" photos + Add photo, machine settings, cues | CF-04, CF-06, CF-23 |
+| Active workout (`ActiveWorkout`) | Illustration header, prefilled suggestion, set rows, value pickers, RPE, undo/redo, offline queue indicator | CF-05, CF-07 (Command), CF-09, CNF-05, CNF-06 |
+| Rest timer (`RestTimer`) | Full-screen ring countdown, pause, ±15 s, next set preview, skip | CF-05 |
+| Workout complete (`WorkoutComplete`) | Summary, PRs, next-session suggestions (Increase / Hold / Deload), share toggle | CF-08, CF-09, CF-20 |
+| Exercise history (`ExerciseHistory`) | Max weight, est. 1RM, volume PRs, chart, strategy selector | CF-08, CF-09 (Strategy) |
+
+### Client · Nutrition & body (mobile)
+
+| Screen | Purpose | Requirements |
+| --- | --- | --- |
+| Nutrition · Day (`Nutrition`) | Calorie target card, macros, water +250 ml, meals | CF-10, CF-12, CF-13 |
+| Add food (`FoodSearch`) | Search local + Open Food Facts, thumbnails, quick-add sheet | CF-10 (Adapter) |
+| Food detail (`FoodDetail`) | Default illustration ↔ your photo, grams stepper, macros, meal type | CF-10, CF-23 |
+| Recipe builder (`RecipeBuilder`) | Foods + nested sub-recipe, macros computed recursively | CF-11 (Composite) |
+| Body metrics (`BodyMetrics`) | 7-day average, daily dots + moving average chart, measurements | CF-14, CF-15 |
+| Log body data (`LogBodyMetrics`) | Weight stepper, measurements, progress photo, visibility note | CF-14, CF-23, CF-20 |
+
+### Client · Social & account (mobile)
+
+| Screen | Purpose | Requirements |
+| --- | --- | --- |
+| Friends · Compare (`Social`) | Pick friend + metric (volume / PRs / consistency), 6-week bars, locked state when data is private | CF-19, CF-21 (Proxy) |
+| Friend profile (`FriendProfile`) | Shared items vs "Not shared" placeholders | CF-20, CF-21 (Proxy) |
+| Challenge (`Challenge`) | State stepper Draft → Inviting → Active → Finished, progress grid, leaderboard | CF-22 (State) |
+| Create challenge (`CreateChallenge`) | Type, goal, duration, invite friends | CF-22 |
+| Privacy (`Privacy`) | Per data type: Private / Coach / Friends / Public, live preview | CF-20 |
+| Profile (`Profile`) | Profile data, reports + CSV/PDF, notification preferences, export/delete data | CF-25, CF-27, CF-28, CF-30 |
+| Weekly report (`WeeklyReport`) | Volume, adherence, nutrition, weight, PRs, export | CF-27, CF-28 (Template Method) |
+
+### Coach (desktop, fluid pages)
+
+| Screen | Purpose | Requirements |
+| --- | --- | --- |
+| Clients & suggestions (`CoachClients`) | KPIs, suggestion queue with Approve / Modify (inline editor) / Block, client table | CF-18 |
+| Plan template builder (`PlanBuilder`) | Weeks → days → exercises with target sets/reps and strategy; clone & assign panel | CF-16, CF-17 (Builder, Prototype) |
+| Client progress (`CoachClientReport`) | KPIs, 12-week volume, sessions with coach comments, export | CF-18, CF-27, CF-28 |
+
+### Administrator (desktop, fluid pages)
+
+| Screen | Purpose | Requirements |
+| --- | --- | --- |
+| Users & roles (`AdminUsers`) | Role filters, user table, change role, suspend | CF-02, CF-29 |
+| Catalog (`AdminCatalog`) | Exercises / foods tabs with illustrations, edit panel (muscle, equipment, type, weight step), replace illustration / upload photo | CF-04, CF-29 |
+| Moderation & GDPR (`AdminModeration`) | Reported content (keep / remove), GDPR export & delete requests | CF-29, CF-30 |
+
+All 30 functional requirements have at least one screen. The style guide is the `Main` artboard.
+
+## 5. Main flows (prototype links)
+
+1. **Onboarding:** Sign in → Create account → Body data → Goal → Today.
+2. **Training:** Today / Workouts → Active workout → Rest timer → Active workout → Workout complete → Today. Exercise library → Exercise detail → Start now.
+3. **Nutrition:** Nutrition → Add food → Food detail → Nutrition; Add food → Recipe builder.
+4. **Body:** Today → Body metrics → Log body data.
+5. **Social:** Social → Friend profile / Create challenge → Challenge; Social → Privacy.
+6. **Coach:** Clients → Client progress; Clients → Plan builder (clone & assign).
+7. **Admin:** Users ↔ Catalog ↔ Moderation & GDPR.
+
+## 6. Illustrations and photos
+
+- 11 line-art SVG illustrations (lime figure `#B2EE37`, equipment `#D9D9D2`, motion arrows `#58F670`, transparent background): bench press, squat, lat pulldown, lateral raise, leg press, deadlift; salmon, oats, yogurt, rice bowl, protein bar. They are uploaded as assets on the canvas; for the codebase, store them in `web/public/illustrations/` and reference them from `Exercise.illustrationKey` / `Food.illustrationKey`.
+- Rule: show the default illustration until the user adds a photo; a "My photo" badge marks items with user photos. Machine photos attach to the exercise (and optionally a session) via the Media module (`PhotoUploaded`, CF-06, CF-23).
+- Photo visibility follows the user's privacy setting for "Photos" (default Private).
+
+## 7. Implementation notes
+
+- **Data-model impact:** add `illustration_key` to `training.exercise` and `nutrition.food`; user photos stay in `media.photo` and are linked via `SessionExercise.PhotoId?` (already in the spec) and a new optional `ExercisePhoto(UserId, ExerciseId, PhotoId, Label)` / `FoodPhoto` link.
+- **Offline (CNF-06):** the Active workout header shows "Offline · N sets queued"; queued `LogCommand`s sync on reconnect (Command pattern).
+- **Rest timer** runs client-side; default rest per exercise comes from the plan template (e.g. 2:30 for compounds).
+- **Privacy (Proxy):** UI never renders hidden data; the API returns explicit "not shared" markers that map to the dashed locked placeholders.
+- **Accessibility:** real buttons/links/inputs, `aria-label` on icon buttons, text contrast ≥ 4.5:1, tap targets ≥ 44 px.
+- **Charts:** Recharts with lime (you / primary) vs grey `#6E6F68` (comparison), dashed grid `#2A2B30`.
