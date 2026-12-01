@@ -16,5 +16,10 @@ dist/
 .env.*
 !.env.example
 
+# Logs and test reports — regenerated on every run
+*.log
+logs/
+coverage/
+
 # OS files
 .DS_Store
