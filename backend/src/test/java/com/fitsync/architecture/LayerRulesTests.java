@@ -15,6 +15,9 @@ import com.tngtech.archunit.lang.ArchRule;
  * classes", and Spring Modulith adds "and only those of its own module", because another module's
  * domain package is internal to that module.
  * <p>
+ * {@code SHARED_KERNEL} is the shared kernel's base package only: domain and application may use its
+ * interfaces, never its Spring-based {@code infrastructure}.
+ * <p>
  * {@code allowEmptyShould(true)} and {@code withOptionalLayers(true)} let the rules pass while
  * a module has no classes in a layer yet; the rules apply as soon as the first class appears.
  */
@@ -25,7 +28,17 @@ class LayerRulesTests {
     private static final String APPLICATION = "com.fitsync.*.application..";
     private static final String INFRASTRUCTURE = "com.fitsync.*.infrastructure..";
     private static final String WEB = "com.fitsync.*.web..";
-    private static final String SHARED_KERNEL = "com.fitsync.sharedkernel..";
+    /** The framework-free part of the shared kernel (its base package, without {@code infrastructure}). */
+    private static final String SHARED_KERNEL = "com.fitsync.sharedkernel";
+
+    /** The shared kernel's own API must stay framework-free, because every domain layer depends on it. */
+    @ArchTest
+    static final ArchRule sharedKernelIsFrameworkFree = classes()
+            .that().resideInAPackage(SHARED_KERNEL)
+            .should().onlyDependOnClassesThat()
+            .resideInAnyPackage("java..", SHARED_KERNEL)
+            .because("domain layers depend on the shared kernel, so Spring must not leak in through it "
+                    + "(specification, section 5); only sharedkernel.infrastructure may use Spring");
 
     /** Rule 1: the domain imports only the JDK, sharedkernel and domain classes. */
     @ArchTest

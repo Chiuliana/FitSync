@@ -1,0 +1,58 @@
+@startuml pattern-observer
+title Pattern 11 – Observer (sharedkernel)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "sharedkernel (framework-free)" {
+  interface DomainEvent {
+    + occurredOn() : Instant
+  }
+
+  interface "DomainEventDispatcher" as Dispatcher <<Subject>> {
+    + dispatch(event : DomainEvent)
+    + dispatchAll(events : Collection<DomainEvent>)
+  }
+
+  interface "DomainEventHandler<E extends DomainEvent>" as Handler <<Observer>> {
+    + eventType() : Class<E>
+    + handle(event : E)
+  }
+}
+
+package "sharedkernel.infrastructure (Spring)" {
+  class SpringDomainEventDispatcher <<ConcreteSubject>> {
+    - publisher : ApplicationEventPublisher
+    + dispatch(event : DomainEvent)
+  }
+
+  class DomainEventRouter {
+    - handlers : List<DomainEventHandler<?>>
+    ~ route(event : DomainEvent)  <<@EventListener>>
+  }
+}
+
+package "modules (examples, built in later weeks)" {
+  class "WorkoutCompleted" as WC <<event, training.contracts>>
+  class ProgressionSuggestionHandler <<ConcreteObserver, training>>
+  class "ProgressionSuggestedListener" as PSL <<ConcreteObserver, notification>>
+}
+
+Dispatcher <|.. SpringDomainEventDispatcher
+SpringDomainEventDispatcher ..> DomainEventRouter : Spring event bus
+DomainEventRouter o--> "*" Handler : notifies matching
+Handler ..> DomainEvent
+Dispatcher ..> DomainEvent
+
+DomainEvent <|.. WC
+Handler <|.. ProgressionSuggestionHandler
+Handler <|.. PSL
+
+note bottom of DomainEventRouter
+  Spring injects every DomainEventHandler bean.
+  Adding an observer = adding a bean;
+  the publisher never changes.
+end note
+
+@enduml
