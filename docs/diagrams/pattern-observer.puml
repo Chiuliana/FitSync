@@ -1,6 +1,8 @@
 @startuml pattern-observer
 title Pattern 11 – Observer (sharedkernel)
 
+' Package names contain dots ("sharedkernel.infrastructure"); without this, PlantUML would nest them.
+set separator none
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 hide empty members
