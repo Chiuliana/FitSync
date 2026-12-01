@@ -1,13 +1,11 @@
 @startuml pattern-observer
 title Pattern 11 – Observer (sharedkernel)
 
-' Package names contain dots ("sharedkernel.infrastructure"); without this, PlantUML would nest them.
-set separator none
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 hide empty members
 
-package "sharedkernel (framework-free)" {
+package "sharedkernel (framework-free)" as SkApi {
   interface DomainEvent {
     + occurredOn() : Instant
   }
@@ -23,7 +21,7 @@ package "sharedkernel (framework-free)" {
   }
 }
 
-package "sharedkernel.infrastructure (Spring)" {
+package "sharedkernel / infrastructure (Spring)" as SkInfra {
   class SpringDomainEventDispatcher <<ConcreteSubject>> {
     - publisher : ApplicationEventPublisher
     + dispatch(event : DomainEvent)
@@ -35,7 +33,7 @@ package "sharedkernel.infrastructure (Spring)" {
   }
 }
 
-package "modules (examples, built in later weeks)" {
+package "modules (planned)" as Modules {
   class "WorkoutCompleted" as WC <<event, training.contracts>>
   class ProgressionSuggestionHandler <<ConcreteObserver, training>>
   class "ProgressionSuggestedListener" as PSL <<ConcreteObserver, notification>>
