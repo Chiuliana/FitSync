@@ -102,5 +102,6 @@ Filled in during implementation: each requirement links to its main classes and 
 | ID | Main classes | Tests |
 |---|---|---|
 | NFR-07 | `FitSyncApplication` (`@Modulithic`), `package-info.java` per module (`@ApplicationModule`) and per `contracts` package (`@NamedInterface`) | `architecture/ModularityTests`, `architecture/LayerRulesTests` |
+| NFR-08 | JaCoCo in `backend/pom.xml` (minimum 70% line coverage on domain, application and `sharedkernel`), `.github/workflows/ci.yml` | `./mvnw verify` locally and on every push (CI) |
 | NFR-09 | `docker-compose.yml` (postgres, mailpit, backend), `backend/Dockerfile`, `.env.example` | Manual: `docker compose up --build`, then `/actuator/health` returns UP |
 | NFR-10 | `application.yml` (Actuator health and probes; ECS JSON logs in the `docker` profile) | `HealthEndpointTest` |

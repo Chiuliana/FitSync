@@ -41,6 +41,14 @@ class EntityTest {
     }
 
     @Test
+    void anEntityIsEqualToItselfAndNeverToNull() {
+        var session = new Session("s-1", "");
+
+        assertThat(session.equals(session)).isTrue();
+        assertThat(session.equals(null)).isFalse();
+    }
+
+    @Test
     void anEntityMustHaveAnId() {
         assertThatNullPointerException().isThrownBy(() -> new Meal(null)).withMessageContaining("id");
     }
