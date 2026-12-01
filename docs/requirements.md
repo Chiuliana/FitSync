@@ -104,5 +104,5 @@ Filled in during implementation: each requirement links to its main classes and 
 
 | ID | Main classes | Tests |
 |---|---|---|
-| FR-09 | | |
+| NFR-07 | `FitSyncApplication` (`@Modulithic`), `package-info.java` per module (`@ApplicationModule`) and per `contracts` package (`@NamedInterface`) | `architecture/ModularityTests`, `architecture/LayerRulesTests` |
  
