@@ -1,5 +1,6 @@
 package com.fitsync.identity.domain;
 
+import com.fitsync.sharedkernel.Choices;
 import com.fitsync.sharedkernel.Result;
 
 /**
