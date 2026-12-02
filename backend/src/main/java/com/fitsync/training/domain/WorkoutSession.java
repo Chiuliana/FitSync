@@ -92,7 +92,7 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
             return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
         }
         Objects.requireNonNull(newValues, "newValues must not be null");
-        return findSet(setId)
+        return findExerciseOfSet(setId)
                 .map(found -> {
                     var before = found.sets().get(found.positionOf(setId));
                     history.perform(new EditSetLogCommand(found.id(), before, before.editedTo(newValues)), this);
@@ -106,7 +106,7 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
         if (isCompleted()) {
             return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
         }
-        return findSet(setId)
+        return findExerciseOfSet(setId)
                 .map(found -> {
                     int position = found.positionOf(setId);
                     history.perform(new RemoveSetLogCommand(found.id(), found.sets().get(position), position), this);
@@ -163,12 +163,12 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
      * alone, so two sets with the same id would make it change the wrong one.
      */
     private boolean containsSet(SetEntryId id) {
-        return findSet(id).isPresent();
+        return findExerciseOfSet(id).isPresent();
     }
 
-    /** The exercise that holds the set with this id. */
-    private Optional<SessionExercise> findSet(SetEntryId id) {
-        return exercises.stream().filter(exercise -> exercise.containsSet(id)).findFirst();
+    /** Used only by {@link WorkoutSessionBuilder}: puts back the undo/redo history saved with the session. */
+    void restoreHistory(List<LogCommand> doneLatestFirst, List<LogCommand> undoneLatestFirst) {
+        history.restore(doneLatestFirst, undoneLatestFirst);
     }
 
     public ClientId clientId() {
@@ -209,6 +209,19 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
     /** The exercises in the order they were done; a read-only copy. */
     public List<SessionExercise> exercises() {
         return List.copyOf(exercises);
+    }
+
+    /** The exercise that holds the set with this id (a set id is unique in the whole session). */
+    public Optional<SessionExercise> findExerciseOfSet(SetEntryId id) {
+        return exercises.stream().filter(exercise -> exercise.containsSet(id)).findFirst();
+    }
+
+    /**
+     * The undo/redo history, to read it (for example, to save it with the session). Only the session can add to it
+     * or move through it: those methods are not public.
+     */
+    public CommandHistory history() {
+        return history;
     }
 
     public Optional<SessionExercise> findExercise(SessionExerciseId id) {

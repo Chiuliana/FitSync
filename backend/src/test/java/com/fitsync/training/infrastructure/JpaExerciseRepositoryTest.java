@@ -57,9 +57,10 @@ class JpaExerciseRepositoryTest {
 
     @Test
     void theCatalogueLivesInTheTrainingSchemaWithItsOwnMigrationHistory() {
-        String version = jdbc.queryForObject(
-                "SELECT max(version) FROM training.flyway_schema_history WHERE type = 'SQL' AND success", String.class);
+        // The catalogue's own migrations (V1 table, V2 seed); later Training migrations must not break this test.
+        var versions = jdbc.queryForList(
+                "SELECT version FROM training.flyway_schema_history WHERE type = 'SQL' AND success", String.class);
 
-        assertThat(version).isEqualTo("3");
+        assertThat(versions).contains("1", "2");
     }
 }

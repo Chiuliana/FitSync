@@ -40,6 +40,8 @@ public final class WorkoutSessionBuilder {
     private String notes;
     private Instant completedAt;
     private final List<SessionExercise> exercises = new ArrayList<>();
+    private List<LogCommand> doneHistory = List.of();
+    private List<LogCommand> undoneHistory = List.of();
     private boolean built;
 
     /** Use {@link WorkoutSession#builder}. */
@@ -93,6 +95,19 @@ public final class WorkoutSessionBuilder {
         return set(SetEntry.warmup(reps, weight));
     }
 
+    /**
+     * The undo/redo history of an existing session (FR-07), used when loading it from the database. The commands
+     * are not executed again: the exercises and sets given to this builder already show their effect.
+     *
+     * @param doneLatestFirst   the actions in effect, the latest first
+     * @param undoneLatestFirst the undone actions, the latest undone first
+     */
+    public WorkoutSessionBuilder history(List<LogCommand> doneLatestFirst, List<LogCommand> undoneLatestFirst) {
+        this.doneHistory = List.copyOf(doneLatestFirst);
+        this.undoneHistory = List.copyOf(undoneLatestFirst);
+        return this;
+    }
+
     /** Creates the session; can be called only once. */
     public WorkoutSession build() {
         if (built) {
@@ -101,6 +116,7 @@ public final class WorkoutSessionBuilder {
         built = true;
         var session = new WorkoutSession(id, clientId, startedAt, notes, completedAt);
         exercises.forEach(session::attach);
+        session.restoreHistory(doneHistory, undoneHistory);
         return session;
     }
 }

@@ -57,6 +57,20 @@ public final class CommandHistory {
         return command;
     }
 
+    /**
+     * Puts back a history that was saved with the session, without executing anything: the session's sets already
+     * show the effect of the done actions. Used only by {@link WorkoutSessionBuilder} when a session is loaded.
+     *
+     * @param doneLatestFirst   the actions in effect, the latest first (as {@link #done()} gives them)
+     * @param undoneLatestFirst the undone actions, the latest undone first (as {@link #undone()} gives them)
+     */
+    void restore(List<LogCommand> doneLatestFirst, List<LogCommand> undoneLatestFirst) {
+        done.clear();
+        undone.clear();
+        done.addAll(doneLatestFirst);       // addAll appends, so the first element stays on top
+        undone.addAll(undoneLatestFirst);
+    }
+
     public boolean canUndo() {
         return !done.isEmpty();
     }

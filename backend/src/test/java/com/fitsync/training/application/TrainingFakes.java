@@ -68,6 +68,7 @@ final class TrainingFakes {
                 builder.exercise(exercise.id(), exercise.exerciseId());
                 exercise.sets().forEach(builder::set);
             });
+            builder.history(session.history().done(), session.history().undone());   // like the log_command rows
             return builder.build();
         }
     }

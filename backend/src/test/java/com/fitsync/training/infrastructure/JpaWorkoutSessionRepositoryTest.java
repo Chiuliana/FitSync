@@ -141,4 +141,55 @@ class JpaWorkoutSessionRepositoryTest {
         Optional<WorkoutSession> forChange = transaction.execute(_ -> sessions.findForChange(WorkoutSessionId.newId()));
         assertThat(forChange).isEmpty();
     }
+
+    @Test
+    void theUndoRedoHistoryIsSavedAndLoadedWithTheSession() {
+        var warmup = SetEntry.warmup(Reps.of(10), Weight.of("40"));
+        var working = SetEntry.working(Reps.of(8), Weight.of("70"), Rpe.of("8"));
+        var extra = SetEntry.working(Reps.of(6), Weight.of("72.5"), Rpe.of("9"));
+        var session = WorkoutSession.builder(client, STARTED).exercise(BENCH).build();
+        var bench = session.exercises().getFirst().id();
+        // One command of each kind is in effect, and one is undone.
+        session.addSet(bench, warmup);
+        session.addSet(bench, working);
+        session.editSet(working.id(), SetEntry.working(Reps.of(8), Weight.of("72.5"), Rpe.of("8.5")));
+        session.removeSet(warmup.id());
+        session.addSet(bench, extra);
+        session.undo();
+
+        sessions.save(session);
+        var loaded = sessions.findById(session.id()).orElseThrow();
+
+        assertThat(loaded.history().done()).isEqualTo(session.history().done());
+        assertThat(loaded.history().undone()).isEqualTo(session.history().undone());
+        // Records compare sets by id only, so check the values that undo will put back, too.
+        loaded.undo();   // the removal: the warm-up comes back first
+        loaded.undo();   // the edit: the working set is 70 kg again
+        assertThat(loaded.exercises().getFirst().sets()).extracting(SetEntry::weight)
+                .containsExactly(Weight.of("40"), Weight.of("70"));
+        assertThat(loaded.exercises().getFirst().sets().getFirst().isWarmup()).isTrue();
+        assertThat(loaded.exercises().getFirst().sets().get(1).rpe()).contains(Rpe.of("8"));
+    }
+
+    @Test
+    void savingAgainReplacesTheStoredHistory() {
+        var session = WorkoutSession.builder(client, STARTED).exercise(BENCH).build();
+        var bench = session.exercises().getFirst().id();
+        session.addSet(bench, SetEntry.working(Reps.of(8), Weight.of("70"), Rpe.of("8")));
+        session.addSet(bench, SetEntry.working(Reps.of(8), Weight.of("70"), Rpe.of("8.5")));
+        sessions.save(session);
+
+        transaction.executeWithoutResult(_ -> {
+            var forChange = sessions.findForChange(session.id()).orElseThrow();
+            forChange.undo();
+            forChange.undo();
+            sessions.save(forChange);
+        });
+
+        var loaded = sessions.findById(session.id()).orElseThrow();
+        assertThat(loaded.history().done()).isEmpty();
+        assertThat(loaded.history().undone()).hasSize(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM training.log_command WHERE session_id = ?",
+                Integer.class, session.id().value())).isEqualTo(2);
+    }
 }

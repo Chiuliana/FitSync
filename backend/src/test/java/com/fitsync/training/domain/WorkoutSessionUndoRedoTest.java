@@ -159,6 +159,46 @@ class WorkoutSessionUndoRedoTest {
     }
 
     @Test
+    void aSessionLoadedWithItsHistoryCanUndoChangesMadeBefore() {
+        session.addSet(squat, working);
+        session.addSet(squat, lastSet);
+        session.undo();
+
+        // What the database adapter does: rebuild the session from its parts, history included.
+        var loaded = WorkoutSession.builder(CLIENT, STARTED)
+                .id(session.id())
+                .exercise(squat, session.findExercise(squat).orElseThrow().exerciseId()).set(working)
+                .history(session.history().done(), session.history().undone())
+                .build();
+
+        assertThat(loaded.canUndo()).isTrue();
+        assertThat(loaded.canRedo()).isTrue();
+        loaded.redo();
+        assertThat(loaded.findExercise(squat).orElseThrow().sets()).containsExactly(working, lastSet);
+        loaded.undo();
+        loaded.undo();
+        assertThat(loaded.findExercise(squat).orElseThrow().sets()).isEmpty();
+    }
+
+    @Test
+    void aSessionBuiltWithoutHistoryHasNothingToUndo() {
+        var loaded = WorkoutSession.builder(CLIENT, STARTED).exercise(squat, new ExerciseId(UUID.randomUUID()))
+                .set(working).build();
+
+        assertThat(loaded.canUndo()).isFalse();
+    }
+
+    @Test
+    void theSetOfAnIdIsFoundInWhicheverExerciseHoldsIt() {
+        var bench = session.addExercise(new ExerciseId(UUID.randomUUID())).orElseThrow();
+        session.addSet(bench, working);
+
+        assertThat(session.findExerciseOfSet(working.id())).hasValueSatisfying(
+                exercise -> assertThat(exercise.id()).isEqualTo(bench));
+        assertThat(session.findExerciseOfSet(SetEntryId.newId())).isEmpty();
+    }
+
+    @Test
     void anEditedSetKeepsItsIdInTheCommandToo() {
         var other = SetEntry.working(Reps.of(5), Weight.of("100"), Rpe.of("8"));
 
