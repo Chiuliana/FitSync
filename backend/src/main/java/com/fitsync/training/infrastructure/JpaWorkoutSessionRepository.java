@@ -1,9 +1,13 @@
 package com.fitsync.training.infrastructure;
 
+import com.fitsync.training.domain.ClientId;
+import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.WorkoutSession;
 import com.fitsync.training.domain.WorkoutSessionId;
 import com.fitsync.training.domain.WorkoutSessionRepository;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +38,18 @@ class JpaWorkoutSessionRepository implements WorkoutSessionRepository {
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<WorkoutSession> findForChange(WorkoutSessionId id) {
         return jpa.findByIdForUpdate(id.value()).map(WorkoutSessionMapper::toDomain);
+    }
+
+    /**
+     * Each session is loaded whole and mapped like any other; its exercises and sets are read lazily, one query per
+     * session. With at most a few dozen sessions per screen that is fast enough, and it keeps one mapping only.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<WorkoutSession> findCompletedWithExercise(ClientId client, ExerciseId exercise, int limit) {
+        return jpa.findCompletedWithExercise(client.value(), exercise.value(), Limit.of(limit)).stream()
+                .map(WorkoutSessionMapper::toDomain)
+                .toList();
     }
 
     /**

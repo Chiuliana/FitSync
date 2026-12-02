@@ -146,6 +146,19 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
         return Result.success(event);
     }
 
+    /**
+     * The heaviest weight of a working set of a catalogue exercise in this session, counting every time the exercise
+     * was done; empty when it has no working set here (FR-08).
+     */
+    public Optional<Weight> heaviestWorkingWeight(ExerciseId exercise) {
+        return exercises.stream()
+                .filter(sessionExercise -> sessionExercise.exerciseId().equals(exercise))
+                .flatMap(sessionExercise -> sessionExercise.sets().stream())
+                .filter(set -> !set.isWarmup())
+                .map(SetEntry::weight)
+                .max(Weight::compareTo);
+    }
+
     /** The catalogue exercises with at least one working set, in session order, without repeats. */
     private List<ExerciseId> exercisesWithWorkingSets() {
         return exercises.stream()

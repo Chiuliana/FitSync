@@ -26,7 +26,14 @@ final class TrainingProblems {
             "training.workout.nothing-to-redo", HttpStatus.CONFLICT);
 
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {
-        HttpStatus status = STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST);
+        return toResponse(error, STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST));
+    }
+
+    /**
+     * With a status chosen by the endpoint, for an error whose status depends on where the id came from: an unknown
+     * exercise is 400 in a request body but 404 when it is the resource named in the URL.
+     */
+    static ResponseEntity<ProblemDetail> toResponse(DomainError error, HttpStatus status) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, error.message());
         problem.setTitle(status.getReasonPhrase());
         problem.setProperty("code", error.code());

@@ -1,5 +1,6 @@
 package com.fitsync.training.domain;
 
+import java.util.List;
 import java.util.Optional;
 
 /** Port: where workout sessions are kept (FR-05). Each call loads or saves a whole session with its exercises and sets. */
@@ -16,6 +17,12 @@ public interface WorkoutSessionRepository {
      * the transaction that will save the session.
      */
     Optional<WorkoutSession> findForChange(WorkoutSessionId id);
+
+    /**
+     * The client's completed sessions that contain the exercise, the most recently completed first, at most
+     * {@code limit} of them (FR-08). Sessions in progress are left out.
+     */
+    List<WorkoutSession> findCompletedWithExercise(ClientId client, ExerciseId exercise, int limit);
 
     /** Inserts a new session or replaces a stored one, including its exercises and sets. */
     void save(WorkoutSession session);

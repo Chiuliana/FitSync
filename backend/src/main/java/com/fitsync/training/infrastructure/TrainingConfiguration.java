@@ -5,6 +5,8 @@ import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.training.application.AddSetHandler;
 import com.fitsync.training.application.CompleteWorkoutHandler;
 import com.fitsync.training.application.EditSetHandler;
+import com.fitsync.training.application.GetExerciseHistoryHandler;
+import com.fitsync.training.application.PersonalRecordDetector;
 import com.fitsync.training.application.GetWorkoutHandler;
 import com.fitsync.training.application.ListExercisesHandler;
 import com.fitsync.training.application.RedoHandler;
@@ -12,6 +14,7 @@ import com.fitsync.training.application.RemoveSetHandler;
 import com.fitsync.training.application.StartWorkoutHandler;
 import com.fitsync.training.application.UndoHandler;
 import com.fitsync.training.domain.ExerciseRepository;
+import com.fitsync.training.domain.PersonalRecordRepository;
 import com.fitsync.training.domain.SetValidationChain;
 import com.fitsync.training.domain.WorkoutSessionRepository;
 import java.time.Clock;
@@ -71,6 +74,23 @@ class TrainingConfiguration {
     CompleteWorkoutHandler completeWorkoutHandler(WorkoutSessionRepository sessions, DomainEventDispatcher events,
                                                   Clock clock) {
         return new CompleteWorkoutHandler(sessions, events, clock);
+    }
+
+    /**
+     * An observer of {@code WorkoutCompleted} (pattern 11). Declaring the bean is all it takes: the event dispatcher
+     * collects every {@code DomainEventHandler} bean, and nothing else changes.
+     */
+    @Bean
+    PersonalRecordDetector personalRecordDetector(WorkoutSessionRepository sessions, PersonalRecordRepository records,
+                                                  DomainEventDispatcher events) {
+        return new PersonalRecordDetector(sessions, records, events);
+    }
+
+    @Bean
+    GetExerciseHistoryHandler getExerciseHistoryHandler(WorkoutSessionRepository sessions,
+                                                        PersonalRecordRepository records,
+                                                        ExerciseRepository exercises) {
+        return new GetExerciseHistoryHandler(sessions, records, exercises);
     }
 
     @Bean

@@ -210,4 +210,29 @@ class JpaWorkoutSessionRepositoryTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM training.log_command WHERE session_id = ?",
                 Integer.class, session.id().value())).isZero();
     }
+
+    @Test
+    void findsTheClientsCompletedWorkoutsWithAnExerciseNewestFirst() {
+        var monday = WorkoutSession.builder(client, STARTED).completedAt(STARTED.plusSeconds(3600))
+                .exercise(SQUAT).workingSet(Reps.of(5), Weight.of("100"), Rpe.of("8")).build();
+        var thursday = WorkoutSession.builder(client, STARTED.plusSeconds(3 * 86400))
+                .completedAt(STARTED.plusSeconds(3 * 86400 + 3600))
+                .exercise(BENCH).workingSet(Reps.of(8), Weight.of("70"), Rpe.of("8"))
+                .exercise(SQUAT).workingSet(Reps.of(5), Weight.of("102.5"), Rpe.of("8")).build();
+        var benchOnly = WorkoutSession.builder(client, STARTED.plusSeconds(86400))
+                .completedAt(STARTED.plusSeconds(86400 + 3600))
+                .exercise(BENCH).workingSet(Reps.of(8), Weight.of("70"), Rpe.of("8")).build();
+        var inProgress = WorkoutSession.builder(client, STARTED.plusSeconds(6 * 86400))
+                .exercise(SQUAT).workingSet(Reps.of(5), Weight.of("105"), Rpe.of("9")).build();
+        var someoneElses = WorkoutSession.builder(new ClientId(UUID.randomUUID()), STARTED)
+                .completedAt(STARTED.plusSeconds(3600))
+                .exercise(SQUAT).workingSet(Reps.of(5), Weight.of("140"), Rpe.of("8")).build();
+        java.util.List.of(monday, thursday, benchOnly, inProgress, someoneElses).forEach(sessions::save);
+
+        var found = sessions.findCompletedWithExercise(client, SQUAT, 10);
+
+        assertThat(found).extracting(WorkoutSession::id).containsExactly(thursday.id(), monday.id());
+        assertThat(sessions.findCompletedWithExercise(client, SQUAT, 1)).extracting(WorkoutSession::id)
+                .containsExactly(thursday.id());
+    }
 }
