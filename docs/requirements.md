@@ -99,8 +99,13 @@ When only part of a requirement is deferred, the deferred part is listed in the 
 | NFR-11 | Documentation | API documented automatically (springdoc-openapi) | | Swagger UI page |
 ## Traceability
 Filled in during implementation: each requirement links to its main classes and the tests that prove it.
+
 | ID | Main classes | Tests |
 |---|---|---|
+| FR-01 | `identity.domain.User`, `Email`, `Password`; `RegisterUserHandler`, `LogInHandler`; `JpaUserRepository`, `JwtAccessTokenIssuer`; `AuthController` (`POST /api/v1/auth/register`, `/login`). Refresh token: Phase 2 | `UserTest`, `EmailTest`, `PasswordTest`, `RegisterUserHandlerTest`, `LogInHandlerTest`, `JpaUserRepositoryTest`, `AuthApiTest` |
+| FR-02 | `identity.domain.Role` (only CLIENT and COACH self-register), `roles` claim in the JWT → `ROLE_*` authorities (`SecurityConfiguration`) | `UserTest`, `AuthApiTest.nobodyCanRegisterAsAdministrator`, `JwtAccessTokenIssuerTest.theRolesClaimBecomesSpringAuthorities` |
+| FR-03 | `identity.domain.Profile`, `BirthDate` (the age is calculated, not stored), `Height`, `Sex`, `ActivityLevel`, `Goal`; `UpdateProfileHandler`, `GetProfileHandler`; `JpaProfileRepository` (migration `identity/V2`); `ProfileController` (`GET`/`PUT /api/v1/me/profile`, user taken from the token's `sub`, a first step towards NFR-02) | `BirthDateTest`, `HeightTest`, `ProfileChoicesTest`, `ProfileHandlersTest`, `JpaProfileRepositoryTest`, `ProfileApiTest.eachUserSeesOnlyTheirOwnProfile` |
+| NFR-01 | `BCryptPasswordHasher`; `JwtAccessTokenIssuer` + `JwtProperties` (HS256, 15 min); `SecurityConfiguration` (stateless, every endpoint except register, login and health needs a token). HTTPS: at deployment. Refresh token: Phase 2 | `BCryptPasswordHasherTest`, `JwtAccessTokenIssuerTest`, `AuthApiTest` (protected endpoints) |
 | NFR-07 | `FitSyncApplication` (`@Modulithic`), `package-info.java` per module (`@ApplicationModule`) and per `contracts` package (`@NamedInterface`) | `architecture/ModularityTests`, `architecture/LayerRulesTests` |
 | NFR-08 | JaCoCo in `backend/pom.xml` (minimum 70% line coverage on domain, application and `sharedkernel`), `.github/workflows/ci.yml` | `./mvnw verify` locally and on every push (CI) |
 | NFR-09 | `docker-compose.yml` (postgres, mailpit, backend), `backend/Dockerfile`, `.env.example` | Manual: `docker compose up --build`, then `/actuator/health` returns UP |

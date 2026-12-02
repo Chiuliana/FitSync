@@ -141,7 +141,7 @@ The backend is Java 25 (LTS) with Spring Boot 4.1, and the frontend is React wit
 | Modularity | Spring Modulith 2.1 | module boundaries, inter-module events, generated documentation |
 | Build | Maven | dependencies, build, reports |
 | Persistence | Spring Data JPA (Hibernate), PostgreSQL 17, Flyway | database, per-schema migrations |
-| Mapping | MapStruct | conversion domain ↔ JPA entities and DTOs |
+| Mapping | hand-written mappers (MapStruct only for flat DTOs, if needed) | conversion domain ↔ JPA entities and DTOs |
 | Authentication | Spring Security + OAuth2 Resource Server (JWT) | accounts, roles |
 | Validation | Jakarta Bean Validation | command validation |
 | Internal messaging | custom command and event dispatcher | Command + Observer visible in the code |
@@ -201,7 +201,7 @@ FitSync/
 2. `*.application` depends only on its own domain and on `sharedkernel`.
 3. A module accesses another module only through that module's `contracts` package and through events; all other packages are internal (`ApplicationModules.verify()`).
 4. Each module has its own PostgreSQL schema (`training`, `nutrition`, `social`, etc.), with separate Flyway migrations; there are no joins across schemas.
-   JPA entities live in `infrastructure` and are mapped to domain objects with MapStruct, so the domain stays free of framework annotations. Unlike separate projects in .NET, these rules are not enforced by the compiler but by tests that fail the build in CI.
+   JPA entities live in `infrastructure` and are mapped to domain objects by small hand-written mappers, so the domain stays free of framework annotations. The mappers call the aggregate's `reconstitute` factory explicitly: aggregates have no public setters or no-argument constructors, which a generated mapper (MapStruct) would need. Unlike separate projects in .NET, these rules are not enforced by the compiler but by tests that fail the build in CI.
 
 ## 7. The progression engine
 

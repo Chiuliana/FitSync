@@ -34,6 +34,9 @@ services:
 
   backend:
     build: ./backend
+    env_file:
+      - path: .env
+        required: false # e.g. FITSYNC_SECURITY_JWT_SECRET; without .env the development defaults are used
     depends_on:
       postgres:
         condition: service_healthy
