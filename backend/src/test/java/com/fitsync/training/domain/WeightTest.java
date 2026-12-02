@@ -1,0 +1,36 @@
+package com.fitsync.training.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import java.math.BigDecimal;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class WeightTest {
+
+    @Test
+    void theSameWeightWrittenDifferentlyIsEqual() {
+        assertThat(Weight.of("2.5")).isEqualTo(Weight.of("2.50")).isEqualTo(new Weight(new BigDecimal("2.500")));
+        assertThat(Weight.of("2.5").kg()).isEqualByComparingTo("2.50").hasToString("2.50");
+    }
+
+    @Test
+    void comparesWeights() {
+        assertThat(Weight.of("62.5")).isGreaterThan(Weight.of("60"));
+        assertThat(Weight.of("0").isPositive()).isFalse();
+        assertThat(Weight.of("1.25").isPositive()).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-1", "1000.01", "60.125"})
+    void refusesANegativeTooHeavyOrTooPreciseWeight(String kg) {
+        assertThatIllegalArgumentException().isThrownBy(() -> Weight.of(kg));
+    }
+
+    @Test
+    void printsInKilograms() {
+        assertThat(Weight.of("60")).hasToString("60.00 kg");
+    }
+}

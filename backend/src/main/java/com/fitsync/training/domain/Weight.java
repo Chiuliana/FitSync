@@ -1,0 +1,46 @@
+package com.fitsync.training.domain;
+
+import com.fitsync.sharedkernel.ValueObject;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Objects;
+
+/**
+ * A weight in kilograms, exact to 0.01 kg. {@link BigDecimal} instead of {@code double}, because weights are
+ * added and compared, and binary floating point cannot store values such as 0.1 exactly.
+ * <p>
+ * The value is always kept with two decimals, so {@code 2.5} and {@code 2.50} are the same weight.
+ */
+public record Weight(BigDecimal kg) implements ValueObject, Comparable<Weight> {
+
+    public static final BigDecimal MAX_KG = new BigDecimal("1000");
+
+    public Weight {
+        Objects.requireNonNull(kg, "kg must not be null");
+        if (kg.signum() < 0 || kg.compareTo(MAX_KG) > 0) {
+            throw new IllegalArgumentException("Weight out of range: " + kg);
+        }
+        if (kg.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Weight more precise than 0.01 kg: " + kg);
+        }
+        kg = kg.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    public static Weight of(String kg) {
+        return new Weight(new BigDecimal(kg));
+    }
+
+    public boolean isPositive() {
+        return kg.signum() > 0;
+    }
+
+    @Override
+    public int compareTo(Weight other) {
+        return kg.compareTo(other.kg);
+    }
+
+    @Override
+    public String toString() {
+        return kg.toPlainString() + " kg";
+    }
+}

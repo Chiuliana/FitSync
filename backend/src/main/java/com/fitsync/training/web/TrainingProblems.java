@@ -1,0 +1,27 @@
+package com.fitsync.training.web;
+
+import com.fitsync.sharedkernel.DomainError;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+
+/**
+ * Turns a Training {@link DomainError} into an HTTP error in the Problem Details format (RFC 9457), with the
+ * stable {@code code} as an extra field. Errors are matched by code: the web layer may not import the domain.
+ */
+final class TrainingProblems {
+
+    private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.of();
+
+    static ResponseEntity<ProblemDetail> toResponse(DomainError error) {
+        HttpStatus status = STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, error.message());
+        problem.setTitle(status.getReasonPhrase());
+        problem.setProperty("code", error.code());
+        return ResponseEntity.status(status).body(problem);
+    }
+
+    private TrainingProblems() {
+    }
+}

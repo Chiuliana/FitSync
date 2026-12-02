@@ -1,5 +1,6 @@
 package com.fitsync.identity.domain;
 
+import com.fitsync.sharedkernel.Choices;
 import com.fitsync.sharedkernel.Result;
 
 /** Biological sex, as used by the calorie formulas (Mifflin–St Jeor and the others have a version for each). */
