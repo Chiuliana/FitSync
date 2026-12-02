@@ -10,6 +10,12 @@ public final class TrainingErrors {
                     "The muscle group must be one of CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, QUADRICEPS, "
                             + "HAMSTRINGS, GLUTES, CALVES or CORE");
 
+    public static final DomainError WORKOUT_COMPLETED =
+            new DomainError("training.workout.completed", "A completed workout can no longer be changed");
+
+    public static final DomainError SESSION_EXERCISE_NOT_FOUND =
+            new DomainError("training.workout.exercise-not-found", "This exercise is not part of the workout");
+
     private TrainingErrors() {
     }
 }
