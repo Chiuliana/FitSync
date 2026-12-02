@@ -55,6 +55,16 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Security (NFR-01): BCrypt passwords, JWT access tokens signed and checked by the backend itself -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
+
 		<!-- Health checks (NFR-10) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -70,6 +80,11 @@
 		<dependency>
 			<groupId>org.springframework.modulith</groupId>
 			<artifactId>spring-modulith-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<!-- A real, throwaway PostgreSQL in Docker for integration tests -->

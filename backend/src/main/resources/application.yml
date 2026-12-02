@@ -21,6 +21,19 @@ spring:
     # src/main/resources/db/migration/<module>/V1__....sql
     locations: classpath:db/migration
 
+  mvc:
+    problemdetails:
+      enabled: true # framework errors (e.g. malformed JSON) use the same RFC 9457 format as our own errors
+
+fitsync:
+  security:
+    jwt:
+      # Development only. Override with the environment variable FITSYNC_SECURITY_JWT_SECRET (see .env.example);
+      # the backend logs a warning while this value is in use.
+      secret: dev-only-secret-do-not-use-in-production-0123456789
+      issuer: fitsync
+      access-token-ttl: 15m # NFR-01
+
 management:
   endpoints:
     web:
