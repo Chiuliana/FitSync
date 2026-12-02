@@ -2,9 +2,13 @@ package com.fitsync.training.infrastructure;
 
 import com.fitsync.training.application.AddExerciseHandler;
 import com.fitsync.training.application.AddSetHandler;
+import com.fitsync.training.application.EditSetHandler;
 import com.fitsync.training.application.GetWorkoutHandler;
 import com.fitsync.training.application.ListExercisesHandler;
+import com.fitsync.training.application.RedoHandler;
+import com.fitsync.training.application.RemoveSetHandler;
 import com.fitsync.training.application.StartWorkoutHandler;
+import com.fitsync.training.application.UndoHandler;
 import com.fitsync.training.domain.ExerciseRepository;
 import com.fitsync.training.domain.SetValidationChain;
 import com.fitsync.training.domain.WorkoutSessionRepository;
@@ -38,6 +42,27 @@ class TrainingConfiguration {
     @Bean
     AddSetHandler addSetHandler(WorkoutSessionRepository sessions, ExerciseRepository exercises) {
         return new AddSetHandler(sessions, exercises, SetValidationChain.standard());
+    }
+
+    /** Editing a set runs the same validation chain as adding one (FR-07). */
+    @Bean
+    EditSetHandler editSetHandler(WorkoutSessionRepository sessions, ExerciseRepository exercises) {
+        return new EditSetHandler(sessions, exercises, SetValidationChain.standard());
+    }
+
+    @Bean
+    RemoveSetHandler removeSetHandler(WorkoutSessionRepository sessions) {
+        return new RemoveSetHandler(sessions);
+    }
+
+    @Bean
+    UndoHandler undoHandler(WorkoutSessionRepository sessions) {
+        return new UndoHandler(sessions);
+    }
+
+    @Bean
+    RedoHandler redoHandler(WorkoutSessionRepository sessions) {
+        return new RedoHandler(sessions);
     }
 
     @Bean

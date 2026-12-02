@@ -1,10 +1,14 @@
 package com.fitsync.training.infrastructure;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -18,6 +22,10 @@ import java.util.UUID;
  * <p>
  * {@code cascade = ALL} saves the exercises (and, through them, the sets) together with the session;
  * {@code orphanRemoval} deletes the rows of the ones that are no longer in the list.
+ * <p>
+ * The undo/redo history (FR-07) is an {@code @ElementCollection}: its rows belong to the session and have no id of
+ * their own. {@code @OrderColumn} writes each row's place in the list to {@code position}, so it loads back in the
+ * same order.
  */
 @Entity
 @Table(name = "workout_session", schema = "training")
@@ -42,6 +50,11 @@ class WorkoutSessionJpaEntity {
     @OrderBy("position")
     private List<SessionExerciseJpaEntity> exercises = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(name = "log_command", schema = "training", joinColumns = @JoinColumn(name = "session_id"))
+    @OrderColumn(name = "position")
+    private List<LogCommandRow> history = new ArrayList<>();
+
     /** Required by JPA. */
     protected WorkoutSessionJpaEntity() {
     }
@@ -56,6 +69,10 @@ class WorkoutSessionJpaEntity {
 
     void addExercise(SessionExerciseJpaEntity exercise) {
         exercises.add(exercise);
+    }
+
+    void addToHistory(LogCommandRow row) {
+        history.add(row);
     }
 
     UUID getId() {
@@ -80,5 +97,9 @@ class WorkoutSessionJpaEntity {
 
     List<SessionExerciseJpaEntity> getExercises() {
         return exercises;
+    }
+
+    List<LogCommandRow> getHistory() {
+        return history;
     }
 }

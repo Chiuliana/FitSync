@@ -25,4 +25,15 @@ public record SetValidationContext(Exercise exercise, List<SetEntry> otherSets) 
         }
         return new SetValidationContext(exercise, sessionExercise.sets());
     }
+
+    /**
+     * The context for the new values of an existing set (FR-07): the other sets of its exercise, without its old
+     * version, so the set is not compared with itself.
+     */
+    public static SetValidationContext forEditedSet(Exercise exercise, SessionExercise sessionExercise,
+                                                    SetEntryId editedSet) {
+        var context = forNewSet(exercise, sessionExercise);
+        return new SetValidationContext(exercise,
+                context.otherSets().stream().filter(set -> !set.id().equals(editedSet)).toList());
+    }
 }

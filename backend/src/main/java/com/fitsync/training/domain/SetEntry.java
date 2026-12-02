@@ -72,6 +72,15 @@ public final class SetEntry extends Entity<SetEntryId> {
         return new SetEntry(id, reps, weight, rpe, warmup);
     }
 
+    /**
+     * The new version of this set when it is edited (FR-07): the values of {@code newValues}, with this set's id.
+     * The id stays, so undo, redo and the client's screen still find the same set.
+     */
+    SetEntry editedTo(SetEntry newValues) {
+        Objects.requireNonNull(newValues, "newValues must not be null");
+        return new SetEntry(id(), newValues.reps, newValues.weight, newValues.rpe, newValues.warmup);
+    }
+
     public Reps reps() {
         return reps;
     }

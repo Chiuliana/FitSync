@@ -288,7 +288,7 @@ The system implements 15 GoF patterns, excluding Singleton: 4 creational, 5 stru
 | 10 | Behavioral | Strategy | Nutrition, Training | Interchangeable calorie formulas and progression methods | `BmrFormula` (`MifflinStJeor`, `HarrisBenedict`, `KatchMcArdle`), `ProgressionStrategy` |
 | 11 | Behavioral | Observer | sharedkernel | Modules react to events without knowing each other | `DomainEventDispatcher`, `DomainEventHandler<T>` |
 | 12 | Behavioral | State | Social | A challenge has different rules at each stage | `ChallengeState`: `Draft`, `Inviting`, `Active`, `Finished`, `Cancelled` |
-| 13 | Behavioral | Command | Training | Undo/redo while logging (offline sync queue – Phase 2) | `LogCommand`, `AddSetCommand`, `EditSetCommand`, `RemoveSetCommand`, `CommandHistory` |
+| 13 | Behavioral | Command | Training | Undo/redo while logging (offline sync queue – Phase 2) | `LogCommand`, `AddSetLogCommand`, `EditSetLogCommand`, `RemoveSetLogCommand`, `CommandHistory` (the `Log` prefix keeps them apart from the dispatcher messages such as `AddSetCommand`) |
 | 14 | Behavioral | Chain of Responsibility | Training | Progression rules and set validation are applied in order | `ProgressionRule` (`DeloadRule`, `IncreaseRule`…), `SetValidationHandler` |
 | 15 | Behavioral | Template Method | Reporting | Reports share the same skeleton but have different content | `ReportGenerator` → `WeeklyReport`, `MonthlyReport`, `CoachClientReport` |
 

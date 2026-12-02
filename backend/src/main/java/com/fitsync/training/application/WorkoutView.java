@@ -15,9 +15,11 @@ import java.util.UUID;
  *
  * @param completedAt {@code null} while the session is in progress
  * @param notes       {@code null} when there are none
+ * @param canUndo     whether there is a set change to undo (FR-07); the screen shows the undo button only then
+ * @param canRedo     whether there is an undone set change to redo
  */
 public record WorkoutView(UUID id, Instant startedAt, Instant completedAt, String notes,
-                          List<SessionExerciseView> exercises) {
+                          List<SessionExerciseView> exercises, boolean canUndo, boolean canRedo) {
 
     /** @param id the id of the exercise inside this session; {@code exerciseId} is the catalogue exercise */
     public record SessionExerciseView(UUID id, UUID exerciseId, List<SetView> sets) {
@@ -33,7 +35,9 @@ public record WorkoutView(UUID id, Instant startedAt, Instant completedAt, Strin
                 session.startedAt(),
                 session.completedAt().orElse(null),
                 session.notes().orElse(null),
-                session.exercises().stream().map(WorkoutView::exercise).toList());
+                session.exercises().stream().map(WorkoutView::exercise).toList(),
+                session.canUndo(),
+                session.canRedo());
     }
 
     private static SessionExerciseView exercise(SessionExercise exercise) {
