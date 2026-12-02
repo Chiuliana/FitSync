@@ -27,6 +27,11 @@ public record WorkoutView(UUID id, Instant startedAt, Instant completedAt, Strin
 
     /** @param rpe {@code null} for a warm-up set */
     public record SetView(UUID id, int reps, BigDecimal weightKg, BigDecimal rpe, boolean warmup) {
+
+        static SetView of(SetEntry set) {
+            return new SetView(set.id().value(), set.reps().value(), set.weight().kg(),
+                    set.rpe().map(Rpe::value).orElse(null), set.isWarmup());
+        }
     }
 
     static WorkoutView of(WorkoutSession session) {
@@ -42,11 +47,6 @@ public record WorkoutView(UUID id, Instant startedAt, Instant completedAt, Strin
 
     private static SessionExerciseView exercise(SessionExercise exercise) {
         return new SessionExerciseView(exercise.id().value(), exercise.exerciseId().value(),
-                exercise.sets().stream().map(WorkoutView::set).toList());
-    }
-
-    private static SetView set(SetEntry set) {
-        return new SetView(set.id().value(), set.reps().value(), set.weight().kg(),
-                set.rpe().map(Rpe::value).orElse(null), set.isWarmup());
+                exercise.sets().stream().map(SetView::of).toList());
     }
 }

@@ -21,6 +21,9 @@ import java.util.Optional;
  * Every change to a set (add, edit, remove) is done through a {@link LogCommand} kept in the session's
  * {@link CommandHistory}, so it can be undone and redone (FR-07, Command pattern). Adding an exercise is not
  * undoable: FR-07 covers the logging of sets.
+ * <p>
+ * {@link #complete} ends the session and records a {@link WorkoutCompleted} event; the application layer publishes it
+ * after saving (see {@code AggregateRoot}).
  */
 public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
 
@@ -29,7 +32,7 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
     private final ClientId clientId;
     private final Instant startedAt;
     private final String notes;         // null when there are none
-    private final Instant completedAt;  // null while the session is in progress
+    private Instant completedAt;        // null while the session is in progress
     private final List<SessionExercise> exercises = new ArrayList<>();
     private final CommandHistory history = new CommandHistory();
 
@@ -113,6 +116,56 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
                     return Result.success(setId);
                 })
                 .orElseGet(() -> Result.failure(TrainingErrors.SET_NOT_FOUND));
+    }
+
+    /**
+     * Completes the session (FR-05): from now on it cannot change, and the progression engine may read it (FR-09).
+     * Records a {@link WorkoutCompleted} event.
+     * <p>
+     * The undo/redo history is emptied: a completed session can no longer undo, so keeping it would only fill the
+     * database.
+     *
+     * @param now when the client completed it; not before the start
+     */
+    public Result<WorkoutCompleted> complete(Instant now) {
+        Objects.requireNonNull(now, "now must not be null");
+        if (isCompleted()) {
+            return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
+        }
+        List<ExerciseId> trained = exercisesWithWorkingSets();
+        if (trained.isEmpty()) {
+            return Result.failure(TrainingErrors.WORKOUT_HAS_NO_WORKING_SET);
+        }
+        if (now.isBefore(startedAt)) {
+            throw new IllegalArgumentException("A session cannot be completed before it started");
+        }
+        completedAt = now;
+        history.clear();
+        var event = new WorkoutCompleted(id(), clientId, trained, now);
+        registerEvent(event);
+        return Result.success(event);
+    }
+
+    /**
+     * The heaviest weight of a working set of a catalogue exercise in this session, counting every time the exercise
+     * was done; empty when it has no working set here (FR-08).
+     */
+    public Optional<Weight> heaviestWorkingWeight(ExerciseId exercise) {
+        return exercises.stream()
+                .filter(sessionExercise -> sessionExercise.exerciseId().equals(exercise))
+                .flatMap(sessionExercise -> sessionExercise.sets().stream())
+                .filter(set -> !set.isWarmup())
+                .map(SetEntry::weight)
+                .max(Weight::compareTo);
+    }
+
+    /** The catalogue exercises with at least one working set, in session order, without repeats. */
+    private List<ExerciseId> exercisesWithWorkingSets() {
+        return exercises.stream()
+                .filter(exercise -> exercise.sets().stream().anyMatch(set -> !set.isWarmup()))
+                .map(SessionExercise::exerciseId)
+                .distinct()
+                .toList();
     }
 
     /** Reverses the latest set change still in effect and returns it (FR-07). */

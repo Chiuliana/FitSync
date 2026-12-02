@@ -71,6 +71,12 @@ public final class CommandHistory {
         undone.addAll(undoneLatestFirst);
     }
 
+    /** Forgets every action; used when the session is completed and can no longer undo. */
+    void clear() {
+        done.clear();
+        undone.clear();
+    }
+
     public boolean canUndo() {
         return !done.isEmpty();
     }

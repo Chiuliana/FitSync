@@ -1,12 +1,20 @@
 package com.fitsync.training.application;
 
+import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.DomainEventDispatcher;
+import com.fitsync.training.domain.ClientId;
 import com.fitsync.training.domain.Exercise;
 import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.ExerciseRepository;
+import com.fitsync.training.domain.PersonalRecord;
+import com.fitsync.training.domain.PersonalRecordId;
+import com.fitsync.training.domain.PersonalRecordRepository;
 import com.fitsync.training.domain.WorkoutSession;
 import com.fitsync.training.domain.WorkoutSessionId;
 import com.fitsync.training.domain.WorkoutSessionRepository;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +62,18 @@ final class TrainingFakes {
         }
 
         @Override
+        public List<WorkoutSession> findCompletedWithExercise(ClientId client, ExerciseId exercise, int limit) {
+            return saved.values().stream()
+                    .filter(session -> session.isOwnedBy(client) && session.isCompleted())
+                    .filter(session -> session.exercises().stream().anyMatch(e -> e.exerciseId().equals(exercise)))
+                    .sorted(Comparator.comparing((WorkoutSession session) -> session.completedAt().orElseThrow())
+                            .reversed())
+                    .limit(limit)
+                    .map(InMemoryWorkoutSessionRepository::copy)
+                    .toList();
+        }
+
+        @Override
         public void save(WorkoutSession session) {
             saves++;
             saved.put(session.id(), copy(session));
@@ -70,6 +90,42 @@ final class TrainingFakes {
             });
             builder.history(session.history().done(), session.history().undone());   // like the log_command rows
             return builder.build();
+        }
+    }
+
+    /** Keeps records in a map and, like a database, hands out a fresh copy on every load. */
+    static final class InMemoryPersonalRecordRepository implements PersonalRecordRepository {
+        final Map<PersonalRecordId, PersonalRecord> saved = new HashMap<>();
+
+        @Override
+        public Optional<PersonalRecord> findById(PersonalRecordId id) {
+            return Optional.ofNullable(saved.get(id)).map(InMemoryPersonalRecordRepository::copy);
+        }
+
+        @Override
+        public List<PersonalRecord> findByClient(ClientId client) {
+            return saved.values().stream().filter(record -> record.id().clientId().equals(client))
+                    .map(InMemoryPersonalRecordRepository::copy).toList();
+        }
+
+        @Override
+        public void save(PersonalRecord record) {
+            saved.put(record.id(), copy(record));
+        }
+
+        private static PersonalRecord copy(PersonalRecord record) {
+            Instant at = record.achievedAt();
+            return PersonalRecord.reconstitute(record.id(), record.value(), record.sessionId(), at);
+        }
+    }
+
+    /** Writes down every published event instead of delivering it, so a test can check what was published. */
+    static final class RecordingEventDispatcher implements DomainEventDispatcher {
+        final List<DomainEvent> published = new ArrayList<>();
+
+        @Override
+        public void dispatch(DomainEvent event) {
+            published.add(event);
         }
     }
 

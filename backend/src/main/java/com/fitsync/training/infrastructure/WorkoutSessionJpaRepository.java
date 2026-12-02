@@ -1,8 +1,10 @@
 package com.fitsync.training.infrastructure;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -17,4 +19,13 @@ interface WorkoutSessionJpaRepository extends JpaRepository<WorkoutSessionJpaEnt
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM WorkoutSessionJpaEntity s WHERE s.id = :id")
     Optional<WorkoutSessionJpaEntity> findByIdForUpdate(@Param("id") UUID id);
+
+    /** The client's completed sessions that contain the exercise, the most recently completed first (FR-08). */
+    @Query("""
+            SELECT s FROM WorkoutSessionJpaEntity s
+            WHERE s.clientId = :clientId AND s.completedAt IS NOT NULL
+              AND EXISTS (SELECT 1 FROM SessionExerciseJpaEntity e WHERE e.session = s AND e.exerciseId = :exerciseId)
+            ORDER BY s.completedAt DESC""")
+    List<WorkoutSessionJpaEntity> findCompletedWithExercise(@Param("clientId") UUID clientId,
+                                                            @Param("exerciseId") UUID exerciseId, Limit limit);
 }
