@@ -17,6 +17,10 @@ import java.util.Optional;
  * <p>
  * A session is created with {@link #builder}, both when a client starts a workout and when a session is loaded
  * from the database (see {@link WorkoutSessionBuilder}).
+ * <p>
+ * Every change to a set (add, edit, remove) is done through a {@link LogCommand} kept in the session's
+ * {@link CommandHistory}, so it can be undone and redone (FR-07, Command pattern). Adding an exercise is not
+ * undoable: FR-07 covers the logging of sets.
  */
 public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
 
@@ -27,6 +31,7 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
     private final String notes;         // null when there are none
     private final Instant completedAt;  // null while the session is in progress
     private final List<SessionExercise> exercises = new ArrayList<>();
+    private final CommandHistory history = new CommandHistory();
 
     /** Used only by {@link WorkoutSessionBuilder}. */
     WorkoutSession(WorkoutSessionId id, ClientId clientId, Instant startedAt, String notes, Instant completedAt) {
@@ -61,7 +66,7 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
         return Result.success(exercise.id());
     }
 
-    /** Adds a set at the end of one of the session's exercises and returns the set's id. */
+    /** Adds a set at the end of one of the session's exercises and returns the set's id; it can be undone. */
     public Result<SetEntryId> addSet(SessionExerciseId target, SetEntry set) {
         if (isCompleted()) {
             return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
@@ -70,12 +75,75 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
         if (containsSet(set.id())) {
             throw new IllegalArgumentException("The set " + set.id() + " is already in this session");
         }
-        return findExercise(target)
-                .map(exercise -> {
-                    exercise.addSet(set);
-                    return Result.success(set.id());
+        if (findExercise(target).isEmpty()) {
+            return Result.failure(TrainingErrors.SESSION_EXERCISE_NOT_FOUND);
+        }
+        history.perform(new AddSetLogCommand(target, set), this);
+        return Result.success(set.id());
+    }
+
+    /**
+     * Changes a set's values (reps, weight, RPE, warm-up) and keeps its id; it can be undone (FR-07).
+     *
+     * @param newValues the values to use; its own id is ignored
+     */
+    public Result<SetEntryId> editSet(SetEntryId setId, SetEntry newValues) {
+        if (isCompleted()) {
+            return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
+        }
+        Objects.requireNonNull(newValues, "newValues must not be null");
+        return findSet(setId)
+                .map(found -> {
+                    var before = found.sets().get(found.positionOf(setId));
+                    history.perform(new EditSetLogCommand(found.id(), before, before.editedTo(newValues)), this);
+                    return Result.success(setId);
                 })
-                .orElseGet(() -> Result.failure(TrainingErrors.SESSION_EXERCISE_NOT_FOUND));
+                .orElseGet(() -> Result.failure(TrainingErrors.SET_NOT_FOUND));
+    }
+
+    /** Removes a set from its exercise; it can be undone, and undo puts it back in the same place (FR-07). */
+    public Result<SetEntryId> removeSet(SetEntryId setId) {
+        if (isCompleted()) {
+            return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
+        }
+        return findSet(setId)
+                .map(found -> {
+                    int position = found.positionOf(setId);
+                    history.perform(new RemoveSetLogCommand(found.id(), found.sets().get(position), position), this);
+                    return Result.success(setId);
+                })
+                .orElseGet(() -> Result.failure(TrainingErrors.SET_NOT_FOUND));
+    }
+
+    /** Reverses the latest set change still in effect and returns it (FR-07). */
+    public Result<LogCommand> undo() {
+        if (isCompleted()) {
+            return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
+        }
+        if (!history.canUndo()) {
+            return Result.failure(TrainingErrors.NOTHING_TO_UNDO);
+        }
+        return Result.success(history.undo(this));
+    }
+
+    /** Does again the latest undone set change and returns it (FR-07). */
+    public Result<LogCommand> redo() {
+        if (isCompleted()) {
+            return Result.failure(TrainingErrors.WORKOUT_COMPLETED);
+        }
+        if (!history.canRedo()) {
+            return Result.failure(TrainingErrors.NOTHING_TO_REDO);
+        }
+        return Result.success(history.redo(this));
+    }
+
+    /**
+     * The exercise a {@link LogCommand} changes. Used only by the commands: the history replays them strictly in
+     * order, so the exercise is always there; if it is not, that is a bug, not a client mistake.
+     */
+    SessionExercise exerciseToChange(SessionExerciseId id) {
+        return findExercise(id).orElseThrow(
+                () -> new IllegalStateException("The exercise " + id + " is not in the session " + id()));
     }
 
     /** Used only by {@link WorkoutSessionBuilder}, which assembles the session before anyone else can see it. */
@@ -95,7 +163,12 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
      * alone, so two sets with the same id would make it change the wrong one.
      */
     private boolean containsSet(SetEntryId id) {
-        return exercises.stream().flatMap(exercise -> exercise.sets().stream()).anyMatch(set -> set.id().equals(id));
+        return findSet(id).isPresent();
+    }
+
+    /** The exercise that holds the set with this id. */
+    private Optional<SessionExercise> findSet(SetEntryId id) {
+        return exercises.stream().filter(exercise -> exercise.containsSet(id)).findFirst();
     }
 
     public ClientId clientId() {
@@ -117,6 +190,16 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
 
     public boolean isCompleted() {
         return completedAt != null;
+    }
+
+    /** Whether there is a set change to undo; the screen shows the undo button only then. */
+    public boolean canUndo() {
+        return !isCompleted() && history.canUndo();
+    }
+
+    /** Whether there is an undone set change to redo. */
+    public boolean canRedo() {
+        return !isCompleted() && history.canRedo();
     }
 
     public boolean isOwnedBy(ClientId client) {

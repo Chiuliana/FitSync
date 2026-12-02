@@ -16,6 +16,15 @@ public final class TrainingErrors {
     public static final DomainError SESSION_EXERCISE_NOT_FOUND =
             new DomainError("training.workout.exercise-not-found", "This exercise is not part of the workout");
 
+    public static final DomainError SET_NOT_FOUND =
+            new DomainError("training.workout.set-not-found", "This set is not part of the workout");
+
+    public static final DomainError NOTHING_TO_UNDO =
+            new DomainError("training.workout.nothing-to-undo", "There is no change to undo");
+
+    public static final DomainError NOTHING_TO_REDO =
+            new DomainError("training.workout.nothing-to-redo", "There is no undone change to redo");
+
     public static final DomainError SET_WEIGHT_REQUIRED =
             new DomainError("training.set.weight-required",
                     "This exercise is done with external weight, so the weight must be greater than zero");
