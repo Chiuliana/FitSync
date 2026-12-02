@@ -1,9 +1,12 @@
 package com.fitsync.identity.infrastructure;
 
+import com.fitsync.identity.application.GetProfileHandler;
 import com.fitsync.identity.application.LogInHandler;
 import com.fitsync.identity.application.RegisterUserHandler;
+import com.fitsync.identity.application.UpdateProfileHandler;
 import com.fitsync.identity.domain.AccessTokenIssuer;
 import com.fitsync.identity.domain.PasswordHasher;
+import com.fitsync.identity.domain.ProfileRepository;
 import com.fitsync.identity.domain.UserRepository;
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.time.Clock;
@@ -27,5 +30,15 @@ class IdentityConfiguration {
     @Bean
     LogInHandler logInHandler(UserRepository users, PasswordHasher passwordHasher, AccessTokenIssuer tokenIssuer) {
         return new LogInHandler(users, passwordHasher, tokenIssuer);
+    }
+
+    @Bean
+    UpdateProfileHandler updateProfileHandler(ProfileRepository profiles, Clock clock) {
+        return new UpdateProfileHandler(profiles, clock);
+    }
+
+    @Bean
+    GetProfileHandler getProfileHandler(ProfileRepository profiles, Clock clock) {
+        return new GetProfileHandler(profiles, clock);
     }
 }

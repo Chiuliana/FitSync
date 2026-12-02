@@ -26,6 +26,25 @@ public final class IdentityErrors {
     public static final DomainError CREDENTIALS_INVALID =
             new DomainError("identity.credentials.invalid", "The email or the password is wrong");
 
+    // ---- profile (FR-03) ----
+    public static final DomainError BIRTH_DATE_INVALID =
+            new DomainError("identity.profile.birth-date.invalid", "The birth date must use the format YYYY-MM-DD");
+    public static final DomainError AGE_OUT_OF_RANGE =
+            new DomainError("identity.profile.age.out-of-range",
+                    "The age must be between " + BirthDate.MIN_AGE + " and " + BirthDate.MAX_AGE + " years");
+    public static final DomainError HEIGHT_OUT_OF_RANGE =
+            new DomainError("identity.profile.height.out-of-range",
+                    "The height must be between " + Height.MIN_CM + " and " + Height.MAX_CM + " cm");
+    public static final DomainError SEX_UNKNOWN =
+            new DomainError("identity.profile.sex.unknown", "The sex must be MALE or FEMALE");
+    public static final DomainError ACTIVITY_LEVEL_UNKNOWN =
+            new DomainError("identity.profile.activity-level.unknown",
+                    "The activity level must be SEDENTARY, LIGHT, MODERATE, ACTIVE or VERY_ACTIVE");
+    public static final DomainError GOAL_UNKNOWN =
+            new DomainError("identity.profile.goal.unknown", "The goal must be CUT, BULK or MAINTAIN");
+    public static final DomainError PROFILE_NOT_FOUND =
+            new DomainError("identity.profile.not-found", "The profile has not been filled in yet");
+
     private IdentityErrors() {
     }
 }

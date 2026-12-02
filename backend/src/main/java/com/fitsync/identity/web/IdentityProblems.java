@@ -16,7 +16,8 @@ final class IdentityProblems {
 
     private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.of(
             "identity.email.taken", HttpStatus.CONFLICT,
-            "identity.credentials.invalid", HttpStatus.UNAUTHORIZED);
+            "identity.credentials.invalid", HttpStatus.UNAUTHORIZED,
+            "identity.profile.not-found", HttpStatus.NOT_FOUND);
 
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {
         HttpStatus status = STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST);

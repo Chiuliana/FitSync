@@ -1,6 +1,7 @@
 package com.fitsync.sharedkernel;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,24 @@ class ResultTest {
 
         assertThat(nextStepRan[0]).isFalse();
         assertThat(chained).isEqualTo(Result.failure("set.reps.negative", "Reps cannot be negative"));
+    }
+
+    @Test
+    void firstFailureReturnsTheErrorOfTheFirstFailedResultInOrder() {
+        Result<Integer> height = Result.success(175);
+        Result<String> goal = Result.failure("goal.unknown", "Unknown goal");
+        Result<String> sex = Result.failure("sex.unknown", "Unknown sex");
+
+        assertThat(Result.firstFailure(height, goal, sex)).contains(new DomainError("goal.unknown", "Unknown goal"));
+        assertThat(Result.firstFailure(height, Result.success("CUT"))).isEmpty();
+    }
+
+    @Test
+    void orElseThrowGivesTheValueOfASuccessAndRefusesAFailure() {
+        assertThat(Result.success(8).orElseThrow()).isEqualTo(8);
+        assertThatIllegalStateException()
+                .isThrownBy(() -> Result.failure("goal.unknown", "Unknown goal").orElseThrow())
+                .withMessageContaining("goal.unknown");
     }
 
     @Test

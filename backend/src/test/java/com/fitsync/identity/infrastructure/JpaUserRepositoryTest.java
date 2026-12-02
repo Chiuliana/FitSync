@@ -80,14 +80,14 @@ class JpaUserRepositoryTest {
     }
 
     @Test
-    void theTableLivesInTheIdentitySchemaWithItsOwnMigrationHistory() {
+    void theTablesLiveInTheIdentitySchemaWithItsOwnMigrationHistory() {
         Integer tables = jdbc.queryForObject(
-                "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'identity' AND table_name = 'user_account'",
+                "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'identity' AND table_name IN ('user_account', 'profile')",
                 Integer.class);
         String version = jdbc.queryForObject(
                 "SELECT max(version) FROM identity.flyway_schema_history WHERE type = 'SQL' AND success", String.class);
 
-        assertThat(tables).isEqualTo(1);
-        assertThat(version).isEqualTo("1");
+        assertThat(tables).isEqualTo(2);
+        assertThat(version).isEqualTo("2");
     }
 }

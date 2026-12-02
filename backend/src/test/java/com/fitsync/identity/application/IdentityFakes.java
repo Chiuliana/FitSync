@@ -6,7 +6,10 @@ import com.fitsync.identity.domain.Email;
 import com.fitsync.identity.domain.Password;
 import com.fitsync.identity.domain.PasswordHash;
 import com.fitsync.identity.domain.PasswordHasher;
+import com.fitsync.identity.domain.Profile;
+import com.fitsync.identity.domain.ProfileRepository;
 import com.fitsync.identity.domain.User;
+import com.fitsync.identity.domain.UserId;
 import com.fitsync.identity.domain.UserRepository;
 import java.time.Instant;
 import java.util.HashMap;
@@ -57,6 +60,20 @@ final class IdentityFakes {
         @Override
         public AccessToken issue(User user) {
             return new AccessToken("token-for-" + user.email().value(), EXPIRES_AT);
+        }
+    }
+
+    static final class InMemoryProfileRepository implements ProfileRepository {
+        final Map<UserId, Profile> profiles = new HashMap<>();
+
+        @Override
+        public Optional<Profile> findByUserId(UserId userId) {
+            return Optional.ofNullable(profiles.get(userId));
+        }
+
+        @Override
+        public void save(Profile profile) {
+            profiles.put(profile.userId(), profile);
         }
     }
 
