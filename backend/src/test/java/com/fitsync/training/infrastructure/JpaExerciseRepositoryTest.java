@@ -60,6 +60,6 @@ class JpaExerciseRepositoryTest {
         String version = jdbc.queryForObject(
                 "SELECT max(version) FROM training.flyway_schema_history WHERE type = 'SQL' AND success", String.class);
 
-        assertThat(version).isEqualTo("2");
+        assertThat(version).isEqualTo("3");
     }
 }

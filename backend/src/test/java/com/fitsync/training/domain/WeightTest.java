@@ -3,6 +3,7 @@ package com.fitsync.training.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import com.fitsync.sharedkernel.Result;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +28,24 @@ class WeightTest {
     @ValueSource(strings = {"-1", "1000.01", "60.125"})
     void refusesANegativeTooHeavyOrTooPreciseWeight(String kg) {
         assertThatIllegalArgumentException().isThrownBy(() -> Weight.of(kg));
+    }
+
+    @Test
+    void knowsWhetherAStepCanReachIt() {
+        assertThat(Weight.of("102.5").isMultipleOf(Weight.of("2.5"))).isTrue();
+        assertThat(Weight.of("0").isMultipleOf(Weight.of("2.5"))).isTrue();
+        assertThat(Weight.of("101").isMultipleOf(Weight.of("2.5"))).isFalse();
+        assertThat(Weight.of("7").isMultipleOf(Weight.of("1"))).isTrue();
+        assertThatIllegalArgumentException().isThrownBy(() -> Weight.of("10").isMultipleOf(Weight.of("0")));
+    }
+
+    @Test
+    void parsesATypedWeightIntoAnErrorInsteadOfAnException() {
+        assertThat(Weight.parse(new BigDecimal("102.5"))).isEqualTo(Result.success(Weight.of("102.5")));
+        for (String bad : new String[] {"-1", "1000.01", "60.125"}) {
+            assertThat(Weight.parse(new BigDecimal(bad))).isEqualTo(Result.failure(TrainingErrors.SET_WEIGHT_INVALID));
+        }
+        assertThat(Weight.parse(null)).isEqualTo(Result.failure(TrainingErrors.SET_WEIGHT_INVALID));
     }
 
     @Test
