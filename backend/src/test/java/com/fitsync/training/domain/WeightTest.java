@@ -30,6 +30,15 @@ class WeightTest {
     }
 
     @Test
+    void knowsWhetherAStepCanReachIt() {
+        assertThat(Weight.of("102.5").isMultipleOf(Weight.of("2.5"))).isTrue();
+        assertThat(Weight.of("0").isMultipleOf(Weight.of("2.5"))).isTrue();
+        assertThat(Weight.of("101").isMultipleOf(Weight.of("2.5"))).isFalse();
+        assertThat(Weight.of("7").isMultipleOf(Weight.of("1"))).isTrue();
+        assertThatIllegalArgumentException().isThrownBy(() -> Weight.of("10").isMultipleOf(Weight.of("0")));
+    }
+
+    @Test
     void printsInKilograms() {
         assertThat(Weight.of("60")).hasToString("60.00 kg");
     }

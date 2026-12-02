@@ -34,6 +34,17 @@ public record Weight(BigDecimal kg) implements ValueObject, Comparable<Weight> {
         return kg.signum() > 0;
     }
 
+    /**
+     * Whether this weight can be reached with the given step, e.g. 102.5 kg with a 2.5 kg step, but not 101 kg.
+     * Exact, because both values are {@link BigDecimal}s: there is no rounding error to hide a wrong weight.
+     */
+    public boolean isMultipleOf(Weight step) {
+        if (!step.isPositive()) {
+            throw new IllegalArgumentException("The step must be greater than zero: " + step);
+        }
+        return kg.remainder(step.kg).signum() == 0;
+    }
+
     @Override
     public int compareTo(Weight other) {
         return kg.compareTo(other.kg);
