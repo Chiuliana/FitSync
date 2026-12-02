@@ -1,7 +1,9 @@
 package com.fitsync.training.infrastructure;
 
 import com.fitsync.training.application.AddExerciseHandler;
+import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.training.application.AddSetHandler;
+import com.fitsync.training.application.CompleteWorkoutHandler;
 import com.fitsync.training.application.EditSetHandler;
 import com.fitsync.training.application.GetWorkoutHandler;
 import com.fitsync.training.application.ListExercisesHandler;
@@ -63,6 +65,12 @@ class TrainingConfiguration {
     @Bean
     RedoHandler redoHandler(WorkoutSessionRepository sessions) {
         return new RedoHandler(sessions);
+    }
+
+    @Bean
+    CompleteWorkoutHandler completeWorkoutHandler(WorkoutSessionRepository sessions, DomainEventDispatcher events,
+                                                  Clock clock) {
+        return new CompleteWorkoutHandler(sessions, events, clock);
     }
 
     @Bean

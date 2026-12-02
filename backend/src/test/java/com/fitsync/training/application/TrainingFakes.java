@@ -1,5 +1,7 @@
 package com.fitsync.training.application;
 
+import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.training.domain.Exercise;
 import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.ExerciseRepository;
@@ -70,6 +72,16 @@ final class TrainingFakes {
             });
             builder.history(session.history().done(), session.history().undone());   // like the log_command rows
             return builder.build();
+        }
+    }
+
+    /** Writes down every published event instead of delivering it, so a test can check what was published. */
+    static final class RecordingEventDispatcher implements DomainEventDispatcher {
+        final List<DomainEvent> published = new ArrayList<>();
+
+        @Override
+        public void dispatch(DomainEvent event) {
+            published.add(event);
         }
     }
 

@@ -12,7 +12,8 @@ import org.springframework.http.ResponseEntity;
  * <p>
  * 404 is used only for the resources named in the URL (the workout, and the set in {@code /sets/{setId}}); an
  * unknown id inside the request body is a bad request (400), like any other invalid field. Changing a completed
- * workout, or asking for undo or redo when there is nothing to undo or redo, is a conflict with its state (409).
+ * workout, completing a workout without a working set, or asking for undo or redo when there is nothing to undo or
+ * redo, is a conflict with its state (409).
  */
 final class TrainingProblems {
 
@@ -20,6 +21,7 @@ final class TrainingProblems {
             "training.workout.not-found", HttpStatus.NOT_FOUND,
             "training.workout.set-not-found", HttpStatus.NOT_FOUND,
             "training.workout.completed", HttpStatus.CONFLICT,
+            "training.workout.no-working-set", HttpStatus.CONFLICT,
             "training.workout.nothing-to-undo", HttpStatus.CONFLICT,
             "training.workout.nothing-to-redo", HttpStatus.CONFLICT);
 

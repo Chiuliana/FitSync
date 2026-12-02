@@ -16,6 +16,10 @@ public final class TrainingErrors {
     public static final DomainError SESSION_EXERCISE_NOT_FOUND =
             new DomainError("training.workout.exercise-not-found", "This exercise is not part of the workout");
 
+    public static final DomainError WORKOUT_HAS_NO_WORKING_SET =
+            new DomainError("training.workout.no-working-set",
+                    "A workout needs at least one working set before it can be completed");
+
     public static final DomainError SET_NOT_FOUND =
             new DomainError("training.workout.set-not-found", "This set is not part of the workout");
 

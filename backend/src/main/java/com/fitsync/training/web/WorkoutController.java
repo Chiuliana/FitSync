@@ -5,6 +5,7 @@ import com.fitsync.sharedkernel.DomainError;
 import com.fitsync.sharedkernel.Result;
 import com.fitsync.training.application.AddExerciseCommand;
 import com.fitsync.training.application.AddSetCommand;
+import com.fitsync.training.application.CompleteWorkoutCommand;
 import com.fitsync.training.application.EditSetCommand;
 import com.fitsync.training.application.GetWorkoutHandler;
 import com.fitsync.training.application.GetWorkoutQuery;
@@ -130,6 +131,15 @@ class WorkoutController {
     @PostMapping("/{workoutId}/redo")
     ResponseEntity<?> redo(@AuthenticationPrincipal Jwt token, @PathVariable UUID workoutId) {
         return toResponse(commands.dispatch(new RedoCommand(clientId(token), workoutId)), HttpStatus.OK);
+    }
+
+    /**
+     * {@code POST /api/v1/workouts/{id}/complete}: completes the workout now (FR-05). From then on it cannot change,
+     * and the progression engine reads it (FR-09).
+     */
+    @PostMapping("/{workoutId}/complete")
+    ResponseEntity<?> complete(@AuthenticationPrincipal Jwt token, @PathVariable UUID workoutId) {
+        return toResponse(commands.dispatch(new CompleteWorkoutCommand(clientId(token), workoutId)), HttpStatus.OK);
     }
 
     private static UUID clientId(Jwt token) {

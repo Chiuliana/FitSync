@@ -192,4 +192,22 @@ class JpaWorkoutSessionRepositoryTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM training.log_command WHERE session_id = ?",
                 Integer.class, session.id().value())).isEqualTo(2);
     }
+
+    @Test
+    void completingAWorkoutDeletesItsSavedHistory() {
+        var session = WorkoutSession.builder(client, STARTED).exercise(BENCH).build();
+        var bench = session.exercises().getFirst().id();
+        session.addSet(bench, SetEntry.working(Reps.of(8), Weight.of("70"), Rpe.of("8")));
+        sessions.save(session);
+
+        transaction.executeWithoutResult(_ -> {
+            var forChange = sessions.findForChange(session.id()).orElseThrow();
+            forChange.complete(STARTED.plusSeconds(3600));
+            sessions.save(forChange);
+        });
+
+        assertThat(sessions.findById(session.id()).orElseThrow().isCompleted()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM training.log_command WHERE session_id = ?",
+                Integer.class, session.id().value())).isZero();
+    }
 }
