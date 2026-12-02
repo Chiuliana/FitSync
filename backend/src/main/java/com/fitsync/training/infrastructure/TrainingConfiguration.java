@@ -1,7 +1,14 @@
 package com.fitsync.training.infrastructure;
 
+import com.fitsync.training.application.AddExerciseHandler;
+import com.fitsync.training.application.AddSetHandler;
+import com.fitsync.training.application.GetWorkoutHandler;
 import com.fitsync.training.application.ListExercisesHandler;
+import com.fitsync.training.application.StartWorkoutHandler;
 import com.fitsync.training.domain.ExerciseRepository;
+import com.fitsync.training.domain.SetValidationChain;
+import com.fitsync.training.domain.WorkoutSessionRepository;
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -15,5 +22,26 @@ class TrainingConfiguration {
     @Bean
     ListExercisesHandler listExercisesHandler(ExerciseRepository exercises) {
         return new ListExercisesHandler(exercises);
+    }
+
+    @Bean
+    StartWorkoutHandler startWorkoutHandler(WorkoutSessionRepository sessions, Clock clock) {
+        return new StartWorkoutHandler(sessions, clock);
+    }
+
+    @Bean
+    AddExerciseHandler addExerciseHandler(WorkoutSessionRepository sessions, ExerciseRepository exercises) {
+        return new AddExerciseHandler(sessions, exercises);
+    }
+
+    /** The set validation chain (pattern 14) is built once, in its standard order, and given to the handler. */
+    @Bean
+    AddSetHandler addSetHandler(WorkoutSessionRepository sessions, ExerciseRepository exercises) {
+        return new AddSetHandler(sessions, exercises, SetValidationChain.standard());
+    }
+
+    @Bean
+    GetWorkoutHandler getWorkoutHandler(WorkoutSessionRepository sessions) {
+        return new GetWorkoutHandler(sessions);
     }
 }

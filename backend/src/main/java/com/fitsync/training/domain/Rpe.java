@@ -1,5 +1,6 @@
 package com.fitsync.training.domain;
 
+import com.fitsync.sharedkernel.Result;
 import com.fitsync.sharedkernel.ValueObject;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -31,6 +32,15 @@ public record Rpe(BigDecimal value) implements ValueObject, Comparable<Rpe> {
 
     public static Rpe of(String value) {
         return new Rpe(new BigDecimal(value));
+    }
+
+    /** An RPE typed by a client: an error instead of an exception when it is out of range or not in half steps. */
+    public static Result<Rpe> parse(BigDecimal raw) {
+        if (raw == null || raw.compareTo(MIN) < 0 || raw.compareTo(MAX) > 0
+                || raw.multiply(TWO).stripTrailingZeros().scale() > 0) {
+            return Result.failure(TrainingErrors.SET_RPE_INVALID);
+        }
+        return Result.success(new Rpe(raw));
     }
 
     @Override

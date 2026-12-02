@@ -119,6 +119,10 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
         return completedAt != null;
     }
 
+    public boolean isOwnedBy(ClientId client) {
+        return clientId.equals(client);
+    }
+
     /** The exercises in the order they were done; a read-only copy. */
     public List<SessionExercise> exercises() {
         return List.copyOf(exercises);

@@ -24,6 +24,32 @@ public final class TrainingErrors {
             new DomainError("training.set.warmup-too-heavy",
                     "A warm-up set must be lighter than the heaviest working set of the exercise");
 
+    public static final DomainError SET_REPS_INVALID =
+            new DomainError("training.set.reps.invalid", "Reps must be a whole number from 1 to " + Reps.MAX);
+
+    public static final DomainError SET_WEIGHT_INVALID =
+            new DomainError("training.set.weight.invalid",
+                    "The weight must be from 0 to " + Weight.MAX_KG + " kg, with at most two decimals");
+
+    public static final DomainError SET_RPE_INVALID =
+            new DomainError("training.set.rpe.invalid", "The RPE must be from 1 to 10, in steps of 0.5");
+
+    public static final DomainError SET_RPE_REQUIRED =
+            new DomainError("training.set.rpe.required", "A working set needs an RPE");
+
+    public static final DomainError SET_WARMUP_HAS_RPE =
+            new DomainError("training.set.warmup-has-rpe", "A warm-up set has no RPE");
+
+    public static final DomainError WORKOUT_NOT_FOUND =
+            new DomainError("training.workout.not-found", "There is no such workout");
+
+    public static final DomainError WORKOUT_NOTES_TOO_LONG =
+            new DomainError("training.workout.notes.too-long",
+                    "Notes must have at most " + WorkoutSession.MAX_NOTES_LENGTH + " characters");
+
+    public static final DomainError EXERCISE_NOT_FOUND =
+            new DomainError("training.exercise.not-found", "There is no such exercise in the catalogue");
+
     /** The message names the step, so the client sees which weights are possible. */
     public static DomainError setWeightNotOnStep(Weight step) {
         return new DomainError("training.set.weight-step",

@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -30,10 +31,13 @@ import org.springframework.security.web.SecurityFilterChain;
  *       {@code Authorization} header by itself, so another site cannot make it send one.</li>
  * </ul>
  * The {@code roles} claim becomes Spring authorities ({@code ROLE_CLIENT}, {@code ROLE_COACH}, {@code ROLE_ADMIN}),
- * so later endpoints can be restricted per role (FR-02).
+ * so endpoints can be restricted per role (FR-02). {@code @EnableMethodSecurity} lets each module state its own
+ * rule next to its endpoints, e.g. {@code @PreAuthorize("hasRole('CLIENT')")} on a controller; a logged-in user
+ * without the role gets 403.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(JwtProperties.class)
+@EnableMethodSecurity
 class SecurityConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfiguration.class);
