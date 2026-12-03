@@ -61,6 +61,14 @@ public final class NutritionErrors {
     public static final DomainError WATER_ML_INVALID =
             new DomainError("nutrition.water.ml.invalid", "Water must be 1 to " + WaterEntry.MAX_ML + " ml");
 
+    public static final DomainError BODY_FAT_REQUIRED =
+            new DomainError("nutrition.formula.body-fat-required",
+                    "The Katch-McArdle formula needs your body fat percentage; choose another formula or give it");
+
+    public static final DomainError FORMULA_UNKNOWN =
+            new DomainError("nutrition.formula.unknown",
+                    "The formula must be MIFFLIN_ST_JEOR, HARRIS_BENEDICT or KATCH_MCARDLE");
+
     private NutritionErrors() {
     }
 }
