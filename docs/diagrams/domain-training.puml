@@ -1,0 +1,142 @@
+@startuml domain-training
+title FitSync – Domain model of the Training module (training.domain)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Catalogue (FR-04)" {
+  class Exercise <<AggregateRoot>> {
+    name : String
+    muscleGroup : MuscleGroup
+    equipment : Equipment
+    type : ExerciseType
+    weightStep : Weight
+  }
+  enum MuscleGroup
+  enum Equipment
+  enum ExerciseType {
+    COMPOUND
+    ISOLATION
+  }
+}
+
+package "Workout logging (FR-05, FR-07)" {
+  class WorkoutSession <<AggregateRoot>> {
+    clientId : ClientId
+    startedAt : Instant
+    completedAt : Instant [0..1]
+    notes : String [0..1]
+    + addSet() / editSet() / removeSet()
+    + undo() / redo()
+    + complete(now) : Result<WorkoutCompleted>
+  }
+  class SessionExercise <<Entity>> {
+    exerciseId : ExerciseId
+  }
+  class SetEntry <<Entity>> {
+    reps : Reps
+    weight : Weight
+    rpe : Rpe [0..1]
+    warmup : boolean
+  }
+  class CommandHistory {
+    done / undone stacks
+  }
+  interface LogCommand <<sealed>>
+}
+
+package "Records (FR-08)" {
+  class PersonalRecord <<AggregateRoot>> {
+    id : PersonalRecordId
+    value : Weight
+    sessionId : WorkoutSessionId
+    achievedAt : Instant
+    + tryToBeat(weight, session, at) : boolean
+  }
+  class PersonalRecordId <<ValueObject>> {
+    clientId : ClientId
+    exerciseId : ExerciseId
+    kind : RecordKind
+  }
+  class ExerciseHistory <<read model>> {
+    exerciseId : ExerciseId
+  }
+  class ExercisePerformance <<read model>> {
+    sessionId : WorkoutSessionId
+    completedAt : Instant
+  }
+}
+
+package "Progression (FR-09)" {
+  class ProgressionSuggestion <<AggregateRoot>> {
+    clientId : ClientId
+    exerciseId : ExerciseId
+    basedOn : WorkoutSessionId
+    createdAt : Instant
+    status : SuggestionStatus
+    + supersede() : boolean
+  }
+  class NextTarget <<ValueObject>> {
+    weight : Weight
+    reps : Reps
+    reason : ProgressionReason
+  }
+  enum ProgressionReason {
+    DELOAD
+    TOO_HARD
+    INCREASE
+    HOLD
+  }
+  enum SuggestionStatus {
+    PROPOSED
+    SUPERSEDED
+  }
+  class ProgressionEngine <<domain service>>
+}
+
+package "Value objects" {
+  class Weight <<ValueObject>> {
+    kg : BigDecimal (0.01 kg)
+  }
+  class Reps <<ValueObject>>
+  class Rpe <<ValueObject>>
+  class ClientId <<ValueObject>>
+}
+
+package "Domain events" {
+  class WorkoutCompleted <<DomainEvent>>
+  class PersonalRecordAchieved <<DomainEvent>>
+  class ProgressionSuggested <<DomainEvent>>
+}
+
+Exercise --> MuscleGroup
+Exercise --> Equipment
+Exercise --> ExerciseType
+
+WorkoutSession *-- "0..*" SessionExercise : ordered
+SessionExercise *-- "0..*" SetEntry : ordered
+WorkoutSession *-- "1" CommandHistory
+CommandHistory o-- "0..*" LogCommand
+SessionExercise ..> Exercise : exerciseId
+WorkoutSession ..> WorkoutCompleted : records
+
+PersonalRecord *-- PersonalRecordId
+PersonalRecord ..> PersonalRecordAchieved : records
+ExerciseHistory *-- "0..*" ExercisePerformance : newest first
+ExercisePerformance o-- "1..*" SetEntry
+
+ProgressionSuggestion *-- NextTarget
+NextTarget --> ProgressionReason
+ProgressionSuggestion --> SuggestionStatus
+ProgressionSuggestion ..> ProgressionSuggested : records
+ProgressionEngine ..> ExerciseHistory : reads
+ProgressionEngine ..> NextTarget : produces
+
+note bottom of ProgressionSuggestion
+  Aggregates refer to each other by id only
+  (ExerciseId, WorkoutSessionId, ClientId):
+  each one is loaded and saved on its own.
+end note
+
+@enduml

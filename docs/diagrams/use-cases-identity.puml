@@ -1,0 +1,41 @@
+@startuml use-cases-identity
+title FitSync – Use cases: Identity & Access (FR-01 – FR-03, FR-29)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<Phase 2>> #EEEEEE
+  BorderColor<<Phase 2>> #999999
+  FontColor<<Phase 2>> #777777
+}
+
+actor Client
+actor Coach
+actor Administrator as Admin
+actor User
+User <|-- Client
+User <|-- Coach
+User <|-- Admin
+
+rectangle "Identity & Access" {
+  usecase "Register\nFR-01" as Register
+  usecase "Log in (JWT)\nFR-01" as Login
+  usecase "Refresh the session\nFR-01" as Refresh <<Phase 2>>
+  usecase "Edit profile and goal\nFR-03" as Profile
+  usecase "Manage users and roles\nFR-29" as Manage <<Phase 2>>
+}
+
+User --> Register
+User --> Login
+User --> Refresh
+User --> Profile
+Admin --> Manage
+
+note right of Register
+  Only Client and Coach can register
+  themselves; the role decides what
+  each user may do (FR-02).
+end note
+
+@enduml

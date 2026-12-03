@@ -1,0 +1,40 @@
+@startuml use-cases-social
+title FitSync – Use cases: Social (FR-19 – FR-22)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<Phase 2>> #EEEEEE
+  BorderColor<<Phase 2>> #999999
+  FontColor<<Phase 2>> #777777
+}
+
+actor Client
+
+rectangle Social {
+  usecase "Send a friend request\nFR-19" as Send
+  usecase "Accept / reject\na friend request\nFR-19" as Answer
+  usecase "Block a user\nFR-19" as Block <<Phase 2>>
+  usecase "Set visibility per data type\n(Private, Coach, Friends, Public)\nFR-20" as Privacy
+  usecase "View a friend's progress\nFR-20" as ViewFriend
+  usecase "Create / join a challenge\nFR-22" as Challenge
+  usecase "Compare with friends\nFR-21" as Compare <<Phase 2>>
+  usecase "Challenge leaderboard\nFR-22" as Leaderboard <<Phase 2>>
+}
+
+Client --> Send
+Client --> Answer
+Client --> Block
+Client --> Privacy
+Client --> ViewFriend
+Client --> Challenge
+Client --> Compare
+Client --> Leaderboard
+
+legend bottom left
+  A friend's progress is shown only as their visibility
+  settings allow (Proxy pattern).
+endlegend
+
+@enduml
