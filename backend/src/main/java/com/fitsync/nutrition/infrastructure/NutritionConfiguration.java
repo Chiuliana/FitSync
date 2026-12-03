@@ -1,8 +1,11 @@
 package com.fitsync.nutrition.infrastructure;
 
+import com.fitsync.nutrition.application.CreateRecipeHandler;
+import com.fitsync.nutrition.application.GetRecipeHandler;
 import com.fitsync.nutrition.application.SearchFoodsHandler;
 import com.fitsync.nutrition.domain.FoodCatalog;
 import com.fitsync.nutrition.domain.FoodRepository;
+import com.fitsync.nutrition.domain.RecipeRepository;
 import java.net.http.HttpClient;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -23,6 +26,16 @@ class NutritionConfiguration {
     @Bean
     SearchFoodsHandler searchFoodsHandler(FoodRepository foods, FoodCatalog externalCatalog) {
         return new SearchFoodsHandler(foods, externalCatalog);
+    }
+
+    @Bean
+    CreateRecipeHandler createRecipeHandler(RecipeRepository recipes, FoodRepository foods) {
+        return new CreateRecipeHandler(recipes, foods);
+    }
+
+    @Bean
+    GetRecipeHandler getRecipeHandler(RecipeRepository recipes) {
+        return new GetRecipeHandler(recipes);
     }
 
     /**

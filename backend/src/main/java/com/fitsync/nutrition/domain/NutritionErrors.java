@@ -21,6 +21,23 @@ public final class NutritionErrors {
             new DomainError("nutrition.recipe.too-many-items",
                     "A recipe can have at most " + Recipe.MAX_ITEMS + " ingredients");
 
+    public static final DomainError RECIPE_NAME_INVALID =
+            new DomainError("nutrition.recipe.name.invalid",
+                    "A recipe needs a name of 1 to " + Recipe.MAX_NAME_LENGTH + " characters");
+
+    public static final DomainError RECIPE_EMPTY =
+            new DomainError("nutrition.recipe.empty", "A recipe needs at least one ingredient");
+
+    public static final DomainError RECIPE_ITEM_INVALID =
+            new DomainError("nutrition.recipe.item.invalid",
+                    "Each ingredient is either a food (foodId) or a recipe (recipeId), not both and not neither");
+
+    public static final DomainError FOOD_NOT_FOUND =
+            new DomainError("nutrition.food.not-found", "There is no such food in the catalogue");
+
+    public static final DomainError RECIPE_NOT_FOUND =
+            new DomainError("nutrition.recipe.not-found", "There is no such recipe");
+
     private NutritionErrors() {
     }
 }

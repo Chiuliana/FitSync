@@ -45,6 +45,19 @@ public final class Recipe extends AggregateRoot<RecipeId> implements NutritionIt
         return new Recipe(id, owner, name);
     }
 
+    /** A new recipe with a name typed by a client: an error instead of an exception when the name is not valid. */
+    public static Result<Recipe> named(RecipeId id, ClientId owner, String name) {
+        if (name == null || name.isBlank() || name.strip().length() > MAX_NAME_LENGTH) {
+            return Result.failure(NutritionErrors.RECIPE_NAME_INVALID);
+        }
+        return Result.success(new Recipe(id, owner, name));
+    }
+
+    /** Whether this client may see and use the recipe: each client's recipes are their own (NFR-02). */
+    public boolean isOwnedBy(ClientId client) {
+        return ownerId.equals(client);
+    }
+
     /**
      * Adds a part: a {@link FoodPortion} or a {@link RecipePortion}. Fails when the part would make the recipe contain
      * itself, or when the recipe is full.
