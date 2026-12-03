@@ -80,6 +80,13 @@ package "Targets (FR-12, FR-13)" {
   interface ClientWeights <<port>>
 }
 
+package "Domain events" {
+  class DailyTargetReached <<DomainEvent>> {
+    clientId, date
+    targetKcal, eatenKcal : int
+  }
+}
+
 Food *-- Macros : per100g
 NutritionItem <|.. FoodPortion
 NutritionItem <|.. RecipePortion
@@ -99,6 +106,7 @@ EnergyExpenditure ..> BmrFormula
 NutritionTarget ..> GoalProfileFactory
 BmrFormula ..> BodyStats
 ClientProfiles ..> BodyProfile
+DailyTarget ..> DailyTargetReached : reachedBy(meal)\nonce a day
 
 legend bottom left
   Aggregates reference each other by id only, except inside a recipe tree, which is loaded whole.

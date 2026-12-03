@@ -16,6 +16,7 @@ import com.fitsync.nutrition.domain.FoodRepository;
 import com.fitsync.nutrition.domain.MealEntryRepository;
 import com.fitsync.nutrition.domain.RecipeRepository;
 import com.fitsync.nutrition.domain.WaterEntryRepository;
+import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.util.List;
@@ -51,8 +52,8 @@ class NutritionConfiguration {
 
     @Bean
     LogMealHandler logMealHandler(MealEntryRepository meals, FoodRepository foods, RecipeRepository recipes,
-                                  Clock clock) {
-        return new LogMealHandler(meals, foods, recipes, clock);
+                                  DailyTargetRepository targets, DomainEventDispatcher events, Clock clock) {
+        return new LogMealHandler(meals, foods, recipes, targets, events, clock);
     }
 
     @Bean

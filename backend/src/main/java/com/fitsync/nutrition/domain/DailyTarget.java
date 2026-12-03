@@ -2,6 +2,7 @@ package com.fitsync.nutrition.domain;
 
 import com.fitsync.sharedkernel.AggregateRoot;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -93,5 +94,26 @@ public final class DailyTarget extends AggregateRoot<ClientId> {
 
     public Instant calculatedAt() {
         return calculatedAt;
+    }
+
+    /**
+     * Whether a meal reached the calorie target: the day was below it before the meal, and is at the target or above
+     * after it. Only the meal that crosses the line gives the event, so it happens at most once a day without
+     * remembering anything; the meals after it start above the line. Calories are compared in whole kcal, rounded
+     * like the day summary ({@link #wholeKcal}), so "0 kcal left" and "target reached" always agree.
+     */
+    public Optional<DailyTargetReached> reachedBy(LogDate date, BigDecimal kcalBefore, BigDecimal kcalAfter,
+                                                  Instant now) {
+        int before = wholeKcal(kcalBefore);
+        int after = wholeKcal(kcalAfter);
+        int goal = target.kcal();
+        return before < goal && after >= goal
+                ? Optional.of(new DailyTargetReached(ownerId(), date, goal, after, now))
+                : Optional.empty();
+    }
+
+    /** Calories as the client sees them: whole kcal, half up. */
+    public static int wholeKcal(BigDecimal kcal) {
+        return kcal.setScale(0, RoundingMode.HALF_UP).intValueExact();
     }
 }
