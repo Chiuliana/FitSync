@@ -23,7 +23,8 @@ import org.springframework.security.web.SecurityFilterChain;
 /**
  * Who may call what (NFR-01, NFR-02). The Identity module owns authentication for the whole API.
  * <ul>
- *   <li>Open to everyone: registration, login and the health check.</li>
+ *   <li>Open to everyone: registration, login, the health check and the API documentation (NFR-11). The
+ *       documentation lists the endpoints, never data; each endpoint still needs its token.</li>
  *   <li>Everything else needs a valid access token in the {@code Authorization: Bearer ...} header:
  *       correct signature, not expired, issued by FitSync. Otherwise the answer is 401.</li>
  *   <li>Stateless: no server session; every request carries its own token.</li>
@@ -50,6 +51,8 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+                                "/swagger-ui/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer
