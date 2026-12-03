@@ -34,6 +34,23 @@ public final class CoachingErrors {
     public static final DomainError TEMPLATE_NOT_FOUND =
             new DomainError("coaching.template.not-found", "No such plan template");
 
+    public static final DomainError CLIENT_NOT_FOUND =
+            new DomainError("coaching.client.not-found", "No client is registered with this email");
+
+    public static final DomainError ALREADY_LINKED =
+            new DomainError("coaching.link.exists",
+                    "This client already has an invitation from you or is already your client");
+
+    public static final DomainError INVITATION_NOT_FOUND =
+            new DomainError("coaching.link.not-found", "No such invitation");
+
+    public static final DomainError INVITATION_ANSWERED =
+            new DomainError("coaching.link.answered", "This invitation has already been answered");
+
+    public static final DomainError CLIENT_HAS_COACH =
+            new DomainError("coaching.link.client-has-coach",
+                    "A client has one coach at a time: you already have a coach");
+
     private CoachingErrors() {
     }
 }
