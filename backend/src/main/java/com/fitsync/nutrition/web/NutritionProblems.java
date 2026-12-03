@@ -16,7 +16,14 @@ final class NutritionProblems {
     private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.of();
 
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {
-        HttpStatus status = STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST);
+        return toResponse(error, STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST));
+    }
+
+    /**
+     * With the status chosen by the caller. A "not found" is 404 when the missing thing is in the URL
+     * ({@code GET /recipes/{id}}), but 400 when it is an id inside the request body, as in Training.
+     */
+    static ResponseEntity<ProblemDetail> toResponse(DomainError error, HttpStatus status) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, error.message());
         problem.setTitle(status.getReasonPhrase());
         problem.setProperty("code", error.code());
