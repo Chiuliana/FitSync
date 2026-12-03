@@ -5,8 +5,8 @@ Each entry follows the same structure: **problem → why this pattern (and the r
 
 | # | Pattern | Module | Status |
 |---|---|---|---|
-| 1 | [Builder](#1-builder) | Training, Coaching | **Implemented** (Training); Coaching planned (week 5) |
-| 2 | Prototype | Coaching | Planned (week 5) |
+| 1 | [Builder](#1-builder) | Training, Coaching | **Implemented** |
+| 2 | [Prototype](#2-prototype) | Coaching | **Implemented** |
 | 3 | Factory Method | Notification | Planned (week 7) |
 | 4 | [Abstract Factory](#4-abstract-factory) | Nutrition + Training | **Implemented** |
 | 5 | [Composite](#5-composite) | Nutrition | **Implemented** |
@@ -25,7 +25,8 @@ Each entry follows the same structure: **problem → why this pattern (and the r
 
 ## 1. Builder
 
-**Category:** creational · **Module:** `training.domain` · **Requirements:** FR-05 (workout logging), FR-07, FR-08
+**Category:** creational · **Modules:** `training.domain` (workouts), `coaching.domain` (plan templates) ·
+**Requirements:** FR-05 (workout logging), FR-07, FR-08, FR-16 (plan templates)
 
 ### Problem
 A `WorkoutSession` has two required values (the client, the start time) and many optional ones: its own id, notes,
@@ -58,13 +59,35 @@ once: a second `build()` is refused.
 - *Lombok `@Builder`:* generates a builder of fields, not of a workout: it cannot express "this set belongs to the
   last exercise", and puts a library into the domain.
 
+### Second use: plan templates (Coaching, FR-16)
+A coach's plan template is a deeper tree: **weeks → days → exercises**, each exercise with a prescription (sets and a
+rep range). It is built from a coach's request over HTTP, from the database, and in tests, and it has limits at every
+level (1–12 weeks, 1–7 days a week, 1–15 exercises a day, names of the right length). `PlanTemplateBuilder` follows
+the same idea, with two differences that fit this product:
+
+```java
+PlanTemplate.builder(maria, "Beginner full body", now)
+        .week()
+            .day("Full body A").exercise(squat, Prescription.of(3, 5))
+                               .exercise(bench, Prescription.of(3, 8, 12))
+            .day("Full body B").exercise(deadlift, Prescription.of(1, 5))
+        .week()
+            .day("Full body A").exercise(squat, Prescription.of(4, 5))
+        .build();                                   // Result<PlanTemplate>
+```
+
+- **`build()` returns a `Result`, not an exception**, because the input comes from a coach typing a plan: an empty
+  week or a 16th exercise is a mistake to report (400 with a stable code), not a bug. Building the parts in the wrong
+  order (a day before any week) *is* a programming bug, so that throws.
+- The checks run **from the top down**, so the coach is told about the first problem in the order they read the plan.
+
 ### Participants
 
 | GoF role | FitSync class |
 |---|---|
-| Builder / ConcreteBuilder | `WorkoutSessionBuilder` (one concrete builder, so no separate interface) |
-| Product | `WorkoutSession` (with its `SessionExercise`s and `SetEntry`s) |
-| Director | `WorkoutSessionMapper.toDomain` (rebuilds a saved session), the tests and `TrainingFakes` |
+| Builder / ConcreteBuilder | `WorkoutSessionBuilder`; `PlanTemplateBuilder` (one concrete builder each, so no separate interface) |
+| Product | `WorkoutSession` (with its `SessionExercise`s and `SetEntry`s); `PlanTemplate` (with its `PlanWeek`s, `PlanDay`s and `PlanExercise`s) |
+| Director | `WorkoutSessionMapper.toDomain` (rebuilds a saved session), the tests and `TrainingFakes`; `CreatePlanTemplateHandler` (from a coach's request) and `JpaPlanTemplateRepository` (rebuilds a saved template, with its ids) |
 
 ### Class diagram
 Source: [`diagrams/pattern-builder.puml`](diagrams/pattern-builder.puml) · PNG: `diagrams/png/pattern-builder.png`
@@ -73,6 +96,10 @@ Source: [`diagrams/pattern-builder.puml`](diagrams/pattern-builder.puml) · PNG:
 - [`WorkoutSessionBuilder`](../backend/src/main/java/com/fitsync/training/domain/WorkoutSessionBuilder.java)
 - [`WorkoutSession.builder`](../backend/src/main/java/com/fitsync/training/domain/WorkoutSession.java)
 - [`WorkoutSessionMapper`](../backend/src/main/java/com/fitsync/training/infrastructure/WorkoutSessionMapper.java)
+- [`PlanTemplateBuilder`](../backend/src/main/java/com/fitsync/coaching/domain/PlanTemplateBuilder.java),
+  [`PlanTemplate.builder`](../backend/src/main/java/com/fitsync/coaching/domain/PlanTemplate.java),
+  [`CreatePlanTemplateHandler`](../backend/src/main/java/com/fitsync/coaching/application/CreatePlanTemplateHandler.java),
+  [`JpaPlanTemplateRepository`](../backend/src/main/java/com/fitsync/coaching/infrastructure/JpaPlanTemplateRepository.java)
 
 ### Tests
 - [`WorkoutSessionBuilderTest`](../backend/src/test/java/com/fitsync/training/domain/WorkoutSessionBuilderTest.java):
@@ -80,6 +107,78 @@ Source: [`diagrams/pattern-builder.puml`](diagrams/pattern-builder.puml) · PNG:
   used only once.
 - [`JpaWorkoutSessionRepositoryTest`](../backend/src/test/java/com/fitsync/training/infrastructure/JpaWorkoutSessionRepositoryTest.java):
   the mapper, as a director, rebuilds a saved session identical to the original.
+- [`PlanTemplateBuilderTest`](../backend/src/test/java/com/fitsync/coaching/domain/PlanTemplateBuilderTest.java):
+  a template of several weeks and days reads like the plan, a loaded template keeps every id, the limits of every
+  level are checked and reported with a stable code, parts in the wrong order are a programming error, a builder
+  builds only once.
+- [`JpaPlanTemplateRepositoryTest`](../backend/src/test/java/com/fitsync/coaching/infrastructure/JpaPlanTemplateRepositoryTest.java),
+  [`PlanTemplateApiTest`](../backend/src/test/java/com/fitsync/coaching/web/PlanTemplateApiTest.java): a template
+  created over HTTP is saved and rebuilt, through the builder, as the same tree.
+
+---
+
+## 2. Prototype
+
+**Category:** creational · **Module:** `coaching.domain` · **Requirements:** FR-17 (assign a personalised copy of a
+plan to each client)
+
+### Problem
+A coach writes one plan template ("Beginner full body") and gives it to many clients. Each client then needs small
+changes: Ana does 4 × 3 squats instead of 3 × 5, Dan keeps the template's numbers. The template must stay as the
+coach wrote it, and changing Ana's plan must never change Dan's. A template is a tree of parts that can change
+(weeks → days → exercises), so handing every client a reference to the same tree, or a shallow copy that still shares
+the weeks and days, means one client's change shows up in everybody's plan.
+
+### Why Prototype
+The template knows how to copy itself: `PlanTemplate.deepCopy()` (from `Prototype<T>`) returns a new, independent
+plan. **Each level copies itself and its children** with new ids: `PlanWeek.copy()` → `PlanDay.copy()` →
+`PlanExercise.copy()`. Only values that can never change are shared (names, exercise ids, `Prescription`s, which are
+value objects). The copy remembers where it came from (`copiedFrom`, the specification's `TemplateCopyId`), so the
+coach's template list leaves copies out.
+
+The copy is then personalised on its own: the coach names an exercise by its id **in the template** (the ids they
+see), `positionOf` finds its place (week, day, position), and `copy.prescribe(position, newPrescription)` changes the
+same place in the copy. `AssignPlanHandler` copies, personalises, and creates a `PlanAssignment` (which records
+`PlanAssigned`) in one transaction.
+
+**Rejected alternatives:**
+- *Rebuilding the plan field by field in the use case:* the code that copies would have to know every level of the
+  tree and change with it; the tree is the only one that knows its parts.
+- *A shallow copy (or `clone()`):* the copy's weeks and days would be the template's; personalising one client's plan
+  would change the template and every other client's plan. `Cloneable` is also fragile in Java (no constructor runs,
+  final fields cannot be given new ids).
+- *Giving clients a reference to the template and storing their changes as a separate "diff":* every read would have
+  to merge the template with the diff, and a later edit of the template would silently change plans already given.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Prototype | `Prototype<T>` (`deepCopy()`) |
+| ConcretePrototype | `PlanTemplate` (aggregate root), which copies `PlanWeek`, `PlanDay` and `PlanExercise` |
+| Client | `AssignPlanHandler` (copies, personalises with `prescribe`, assigns) |
+
+### Class diagram
+Source: [`diagrams/pattern-prototype.puml`](diagrams/pattern-prototype.puml) · PNG: `diagrams/png/pattern-prototype.png`
+
+### Code
+- [`Prototype`](../backend/src/main/java/com/fitsync/coaching/domain/Prototype.java),
+  [`PlanTemplate`](../backend/src/main/java/com/fitsync/coaching/domain/PlanTemplate.java) (`deepCopy`, `positionOf`,
+  `prescribe`), [`PlanWeek`](../backend/src/main/java/com/fitsync/coaching/domain/PlanWeek.java),
+  [`PlanDay`](../backend/src/main/java/com/fitsync/coaching/domain/PlanDay.java),
+  [`PlanExercise`](../backend/src/main/java/com/fitsync/coaching/domain/PlanExercise.java)
+- [`AssignPlanHandler`](../backend/src/main/java/com/fitsync/coaching/application/AssignPlanHandler.java),
+  [`PlanAssignment`](../backend/src/main/java/com/fitsync/coaching/domain/PlanAssignment.java)
+
+### Tests
+- [`PlanTemplatePrototypeTest`](../backend/src/test/java/com/fitsync/coaching/domain/PlanTemplatePrototypeTest.java):
+  the copy is the same plan with **no id in common**; **personalising one copy changes neither the template nor
+  another copy**; an exercise is found by its place; a place outside the plan is refused.
+- [`PlanAssignmentHandlersTest`](../backend/src/test/java/com/fitsync/coaching/application/PlanAssignmentHandlersTest.java):
+  the client gets a personalised copy and the template stays as it was; a copy cannot be assigned as a template.
+- [`JpaPlanAssignmentRepositoryTest`](../backend/src/test/java/com/fitsync/coaching/infrastructure/JpaPlanAssignmentRepositoryTest.java),
+  [`PlanAssignmentApiTest`](../backend/src/test/java/com/fitsync/coaching/web/PlanAssignmentApiTest.java): over HTTP,
+  two clients get their own copies, one personalised, and the template and the coach's template list do not change.
 
 ---
 

@@ -1,0 +1,77 @@
+@startuml pattern-prototype
+title Pattern 2 – Prototype (coaching.domain): a personalised copy of a plan for each client (FR-17)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "coaching.domain" {
+  interface "Prototype<T>" as Prototype <<Prototype>> {
+    + deepCopy() : T
+  }
+
+  class PlanTemplate <<ConcretePrototype>> <<AggregateRoot>> {
+    - ownerId : CoachId
+    - name : String
+    - copiedFrom : PlanTemplateId
+    - weeks : List<PlanWeek>
+    + deepCopy() : PlanTemplate
+    + positionOf(id : PlanExerciseId) : Optional<Position>
+    + prescribe(at : Position, p : Prescription) : Result<PlanTemplate>
+    + copiedFrom() : Optional<PlanTemplateId>
+    + isCopy() : boolean
+  }
+
+  class PlanWeek <<Entity>> {
+    ~ copy() : PlanWeek
+  }
+
+  class PlanDay <<Entity>> {
+    - name : String
+    ~ copy() : PlanDay
+  }
+
+  class PlanExercise <<Entity>> {
+    - exerciseId : ExerciseId
+    - prescription : Prescription
+    ~ copy() : PlanExercise
+    ~ prescribe(p : Prescription)
+  }
+
+  class Prescription <<ValueObject>> {
+    sets, minReps, maxReps
+  }
+
+  class PlanAssignment <<AggregateRoot>> {
+    - templateCopyId : PlanTemplateId
+    - startDate : LocalDate
+    - status : AssignmentStatus
+    + {static} assign(..., copy, startDate, ...) : Result<PlanAssignment>
+  }
+}
+
+package "coaching.application" {
+  class AssignPlanHandler <<Client>> {
+    + handle(AssignPlanCommand) : Result<PlanAssignmentView>
+  }
+}
+
+Prototype <|.. PlanTemplate
+PlanTemplate *-- "1..12" PlanWeek
+PlanWeek *-- "1..7" PlanDay
+PlanDay *-- "1..15" PlanExercise
+PlanExercise --> Prescription : shared (immutable)
+AssignPlanHandler ..> PlanTemplate : 1. deepCopy()\n2. prescribe(positionOf(id), ...)
+AssignPlanHandler ..> PlanAssignment : 3. assign(copy)
+PlanAssignment ..> PlanTemplate : the client's copy
+
+note right of PlanTemplate
+  deepCopy(): every level copies itself and its
+  children with NEW ids; only immutable values
+  (names, exercise ids, Prescriptions) are shared.
+  The copy keeps copiedFrom = the template's id.
+  Personalising one copy changes neither the
+  template nor any other client's copy.
+end note
+
+@enduml

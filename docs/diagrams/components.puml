@@ -29,7 +29,7 @@ node "FitSync backend (Spring Boot, one deployable)" as Backend {
   [Training\n(progression engine)] as Training <<highlight>>
   [Nutrition] as Nutrition
   [Body Metrics] as Metrics
-  [Coaching] as Coaching
+  [Coaching] as Coaching <<highlight>>
   [Social] as Social
   [Media] as Media <<Phase 2>>
   [Notification] as Notification
@@ -72,6 +72,9 @@ Reporting --> Training : contracts
 Reporting --> Nutrition : contracts
 Reporting --> Metrics : contracts
 Social --> Metrics : contracts\n(through the Proxy)
+Coaching --> Training : contracts\n(exercises, suggestions,\nworkouts)
+Coaching --> Identity : contracts\n(accounts)
+Coaching --> Metrics : contracts\n(the weight)
 
 Identity --> Db
 Training --> Db
