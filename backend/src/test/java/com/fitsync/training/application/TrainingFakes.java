@@ -9,6 +9,10 @@ import com.fitsync.training.domain.ExerciseRepository;
 import com.fitsync.training.domain.PersonalRecord;
 import com.fitsync.training.domain.PersonalRecordId;
 import com.fitsync.training.domain.PersonalRecordRepository;
+import com.fitsync.training.domain.ProgressionSuggestion;
+import com.fitsync.training.domain.ProgressionSuggestionId;
+import com.fitsync.training.domain.ProgressionSuggestionRepository;
+import com.fitsync.training.domain.SuggestionStatus;
 import com.fitsync.training.domain.WorkoutSession;
 import com.fitsync.training.domain.WorkoutSessionId;
 import com.fitsync.training.domain.WorkoutSessionRepository;
@@ -116,6 +120,47 @@ final class TrainingFakes {
         private static PersonalRecord copy(PersonalRecord record) {
             Instant at = record.achievedAt();
             return PersonalRecord.reconstitute(record.id(), record.value(), record.sessionId(), at);
+        }
+    }
+
+    /**
+     * Keeps suggestions in a map and, like a database, hands out a fresh copy on every load. Like the unique index of
+     * migration V6, it refuses a second PROPOSED suggestion for the same client and exercise.
+     */
+    static final class InMemoryProgressionSuggestionRepository implements ProgressionSuggestionRepository {
+        final Map<ProgressionSuggestionId, ProgressionSuggestion> saved = new HashMap<>();
+
+        @Override
+        public Optional<ProgressionSuggestion> findLatest(ClientId client, ExerciseId exercise) {
+            return saved.values().stream()
+                    .filter(s -> s.clientId().equals(client) && s.exerciseId().equals(exercise))
+                    .max(Comparator.comparing(ProgressionSuggestion::createdAt))
+                    .map(InMemoryProgressionSuggestionRepository::copy);
+        }
+
+        @Override
+        public void save(ProgressionSuggestion suggestion) {
+            boolean anotherProposed = suggestion.status() == SuggestionStatus.PROPOSED && saved.values().stream()
+                    .anyMatch(s -> !s.id().equals(suggestion.id()) && s.status() == SuggestionStatus.PROPOSED
+                            && s.clientId().equals(suggestion.clientId())
+                            && s.exerciseId().equals(suggestion.exerciseId()));
+            if (anotherProposed) {
+                throw new IllegalStateException("Two PROPOSED suggestions for " + suggestion.exerciseId());
+            }
+            saved.put(suggestion.id(), copy(suggestion));
+        }
+
+        /** All the client's suggestions on the exercise, the oldest first. */
+        List<ProgressionSuggestion> all(ClientId client, ExerciseId exercise) {
+            return saved.values().stream()
+                    .filter(s -> s.clientId().equals(client) && s.exerciseId().equals(exercise))
+                    .sorted(Comparator.comparing(ProgressionSuggestion::createdAt))
+                    .toList();
+        }
+
+        private static ProgressionSuggestion copy(ProgressionSuggestion s) {
+            return ProgressionSuggestion.reconstitute(s.id(), s.clientId(), s.exerciseId(), s.target(), s.basedOn(),
+                    s.createdAt(), s.status());
         }
     }
 

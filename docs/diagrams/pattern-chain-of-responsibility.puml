@@ -1,0 +1,77 @@
+@startuml pattern-chain-of-responsibility
+title Pattern 14 – Chain of Responsibility (training.domain): two chains
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Set validation (FR-05, FR-07)" {
+  abstract class SetValidationHandler <<Handler>> {
+    - next : SetValidationHandler
+    + setNext(next) : SetValidationHandler
+    + validate(set, context) : Result<SetEntry>
+    # {abstract} check(set, context) : Optional<DomainError>
+  }
+  class WeightRequiredRule <<ConcreteHandler>>
+  class WeightStepRule <<ConcreteHandler>>
+  class WarmupLighterRule <<ConcreteHandler>>
+  class SetValidationChain {
+    + {static} standard() : SetValidationHandler
+  }
+  class SetValidationContext <<record>> {
+    + exercise : Exercise
+    + otherSets : List<SetEntry>
+  }
+}
+
+package "Progression rules (FR-09)" {
+  abstract class ProgressionRule <<Handler>> {
+    - next : ProgressionRule
+    + setNext(next) : ProgressionRule
+    + evaluate(context) : NextTarget
+    # {abstract} tryApply(context) : Optional<NextTarget>
+  }
+  class DeloadRule <<ConcreteHandler>>
+  class TooHardRule <<ConcreteHandler>>
+  class IncreaseRule <<ConcreteHandler>>
+  class HoldRule <<ConcreteHandler>>
+  class ProgressionChain {
+    + {static} standard() : ProgressionRule
+  }
+  class ProgressionEngine <<Client>> {
+    + suggest(exercise, history, strategy) : Optional<NextTarget>
+  }
+}
+
+class AddSetHandler <<Client, application>>
+class EditSetHandler <<Client, application>>
+
+SetValidationHandler --> "0..1" SetValidationHandler : next
+SetValidationHandler <|-- WeightRequiredRule
+SetValidationHandler <|-- WeightStepRule
+SetValidationHandler <|-- WarmupLighterRule
+SetValidationChain ..> SetValidationHandler : builds in order
+SetValidationHandler ..> SetValidationContext
+AddSetHandler --> SetValidationHandler
+EditSetHandler --> SetValidationHandler
+
+ProgressionRule --> "0..1" ProgressionRule : next
+ProgressionRule <|-- DeloadRule
+ProgressionRule <|-- TooHardRule
+ProgressionRule <|-- IncreaseRule
+ProgressionRule <|-- HoldRule
+ProgressionChain ..> ProgressionRule : builds in order
+ProgressionEngine --> ProgressionRule
+
+note bottom of SetValidationChain
+  WeightRequired → WeightStep → WarmupLighter
+  every rule runs; the FIRST error stops the chain
+end note
+
+note bottom of ProgressionChain
+  Deload → TooHard → Increase → Hold
+  the FIRST rule that applies answers;
+  Hold always applies (the fallback)
+end note
+
+@enduml

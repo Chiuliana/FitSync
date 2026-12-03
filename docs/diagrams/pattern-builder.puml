@@ -1,0 +1,63 @@
+@startuml pattern-builder
+title Pattern 1 – Builder (training.domain)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "training.domain" {
+  class WorkoutSessionBuilder <<Builder>> {
+    - clientId : ClientId
+    - startedAt : Instant
+    - id : WorkoutSessionId
+    - notes : String
+    - completedAt : Instant
+    - exercises : List<SessionExercise>
+    - doneHistory : List<LogCommand>
+    - undoneHistory : List<LogCommand>
+    + id(id : WorkoutSessionId) : WorkoutSessionBuilder
+    + notes(notes : String) : WorkoutSessionBuilder
+    + completedAt(at : Instant) : WorkoutSessionBuilder
+    + exercise(exerciseId : ExerciseId) : WorkoutSessionBuilder
+    + set(set : SetEntry) : WorkoutSessionBuilder
+    + workingSet(reps, weight, rpe) : WorkoutSessionBuilder
+    + warmupSet(reps, weight) : WorkoutSessionBuilder
+    + history(done, undone) : WorkoutSessionBuilder
+    + build() : WorkoutSession
+  }
+
+  class WorkoutSession <<Product, AggregateRoot>> {
+    - history : CommandHistory
+    + {static} builder(clientId, startedAt) : WorkoutSessionBuilder
+  }
+
+  class SessionExercise <<Entity>>
+  class SetEntry <<Entity>>
+}
+
+package "training.infrastructure" {
+  class WorkoutSessionMapper <<Director>> {
+    ~ {static} toDomain(entity) : WorkoutSession
+  }
+}
+
+package "tests" {
+  class "Tests / TrainingFakes" as Tests <<Director>>
+}
+
+WorkoutSession ..> WorkoutSessionBuilder : creates
+WorkoutSessionBuilder ..> WorkoutSession : build()
+WorkoutSession *-- "*" SessionExercise
+SessionExercise *-- "*" SetEntry
+WorkoutSessionMapper ..> WorkoutSessionBuilder : rebuilds a saved session
+Tests ..> WorkoutSessionBuilder : hand-built sessions
+
+note right of WorkoutSessionBuilder
+  Each call adds one part; the rules are checked
+  while building (a set needs an exercise before it,
+  completedAt not before startedAt). Only build()
+  hands out the aggregate: no half-built session
+  exists, and a builder builds only once.
+end note
+
+@enduml

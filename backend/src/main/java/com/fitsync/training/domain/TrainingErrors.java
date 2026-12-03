@@ -63,6 +63,10 @@ public final class TrainingErrors {
     public static final DomainError EXERCISE_NOT_FOUND =
             new DomainError("training.exercise.not-found", "There is no such exercise in the catalogue");
 
+    public static final DomainError SUGGESTION_NOT_FOUND =
+            new DomainError("training.suggestion.not-found",
+                    "There is no suggestion for this exercise yet: complete a workout with it first");
+
     /** The message names the step, so the client sees which weights are possible. */
     public static DomainError setWeightNotOnStep(Weight step) {
         return new DomainError("training.set.weight-step",

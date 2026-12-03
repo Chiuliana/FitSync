@@ -1,0 +1,80 @@
+@startuml pattern-command
+title Pattern 13 – Command (training.domain): undo / redo of set logging (FR-07)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "training.domain" {
+  interface LogCommand <<Command, sealed>> {
+    + execute(session : WorkoutSession)
+    + undo(session : WorkoutSession)
+  }
+
+  class AddSetLogCommand <<ConcreteCommand, record>> {
+    + exercise : SessionExerciseId
+    + set : SetEntry
+  }
+  class EditSetLogCommand <<ConcreteCommand, record>> {
+    + exercise : SessionExerciseId
+    + before : SetEntry
+    + after : SetEntry
+  }
+  class RemoveSetLogCommand <<ConcreteCommand, record>> {
+    + exercise : SessionExerciseId
+    + set : SetEntry
+    + position : int
+  }
+
+  class CommandHistory <<Invoker>> {
+    - done : Deque<LogCommand>
+    - undone : Deque<LogCommand>
+    ~ perform(command, session)
+    ~ undo(session) : LogCommand
+    ~ redo(session) : LogCommand
+    ~ clear()
+    + canUndo() : boolean
+    + canRedo() : boolean
+  }
+
+  class WorkoutSession <<Client, AggregateRoot>> {
+    + addSet(target, set) : Result<SetEntryId>
+    + editSet(setId, newValues) : Result<SetEntryId>
+    + removeSet(setId) : Result<SetEntryId>
+    + undo() : Result<LogCommand>
+    + redo() : Result<LogCommand>
+  }
+
+  class SessionExercise <<Receiver>> {
+    ~ addSet(set)
+    ~ insertSet(position, set)
+    ~ removeSet(id) : int
+    ~ replaceSet(newVersion)
+  }
+}
+
+package "training.infrastructure" {
+  class LogCommandRow <<@Embeddable>>
+}
+
+LogCommand <|.. AddSetLogCommand
+LogCommand <|.. EditSetLogCommand
+LogCommand <|.. RemoveSetLogCommand
+WorkoutSession *-- CommandHistory
+CommandHistory o-- "*" LogCommand
+WorkoutSession ..> AddSetLogCommand : creates
+WorkoutSession ..> EditSetLogCommand : creates
+WorkoutSession ..> RemoveSetLogCommand : creates
+AddSetLogCommand ..> SessionExercise : acts on
+EditSetLogCommand ..> SessionExercise : acts on
+RemoveSetLogCommand ..> SessionExercise : acts on
+LogCommandRow ..> LogCommand : persists both stacks\n(table log_command, V4)
+
+note bottom of CommandHistory
+  perform: execute, push on done, empty undone.
+  undo: pop done, command.undo, push on undone.
+  redo: the reverse. Saved with the session, so
+  undo works across HTTP requests.
+end note
+
+@enduml
