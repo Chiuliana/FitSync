@@ -5,6 +5,7 @@ target/
 # Node / frontend — dependencies and build output
 node_modules/
 dist/
+*.tsbuildinfo
 
 # IDE settings — personal, differ per machine
 .idea/

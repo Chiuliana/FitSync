@@ -1,5 +1,5 @@
 @startuml pattern-builder
-title Pattern 1 – Builder (training.domain)
+title Pattern 1 – Builder (training.domain: workouts; coaching.domain: plan templates)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -41,6 +41,37 @@ package "training.infrastructure" {
   }
 }
 
+package "coaching.domain" {
+  class PlanTemplateBuilder <<Builder>> {
+    - owner : CoachId
+    - name : String
+    - createdAt : Instant
+    - weeks : List<PlanWeek>
+    + id(id : PlanTemplateId) : PlanTemplateBuilder
+    + copiedFrom(template : PlanTemplateId) : PlanTemplateBuilder
+    + week() : PlanTemplateBuilder
+    + day(name : String) : PlanTemplateBuilder
+    + exercise(exerciseId, prescription) : PlanTemplateBuilder
+    + build() : Result<PlanTemplate>
+  }
+
+  class PlanTemplate <<Product, AggregateRoot>> {
+    + {static} builder(owner, name, createdAt) : PlanTemplateBuilder
+  }
+
+  class PlanWeek <<Entity>>
+  class PlanDay <<Entity>>
+  class PlanExercise <<Entity>>
+}
+
+package "coaching.application" {
+  class CreatePlanTemplateHandler <<Director>>
+}
+
+package "coaching.infrastructure" {
+  class JpaPlanTemplateRepository <<Director>>
+}
+
 package "tests" {
   class "Tests / TrainingFakes" as Tests <<Director>>
 }
@@ -52,6 +83,14 @@ SessionExercise *-- "*" SetEntry
 WorkoutSessionMapper ..> WorkoutSessionBuilder : rebuilds a saved session
 Tests ..> WorkoutSessionBuilder : hand-built sessions
 
+PlanTemplate ..> PlanTemplateBuilder : creates
+PlanTemplateBuilder ..> PlanTemplate : build()
+PlanTemplate *-- "1..12" PlanWeek
+PlanWeek *-- "1..7" PlanDay
+PlanDay *-- "1..15" PlanExercise
+CreatePlanTemplateHandler ..> PlanTemplateBuilder : from the coach's request
+JpaPlanTemplateRepository ..> PlanTemplateBuilder : rebuilds a saved template
+
 note right of WorkoutSessionBuilder
   Each call adds one part; the rules are checked
   while building (a set needs an exercise before it,
@@ -59,5 +98,12 @@ note right of WorkoutSessionBuilder
   hands out the aggregate: no half-built session
   exists, and a builder builds only once.
 end note
+
+legend bottom right
+  PlanTemplateBuilder.build() returns a Result: a coach's mistake
+  (an empty week, a 16th exercise) is reported with a stable code,
+  not thrown. Parts in the wrong order (a day before any week)
+  are a programming error and throw.
+endlegend
 
 @enduml

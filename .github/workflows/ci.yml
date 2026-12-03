@@ -1,6 +1,8 @@
 # Continuous integration: on every push, build the backend, run all tests
-# (including Testcontainers + PostgreSQL) and enforce coverage (NFR-08).
-# It runs the same command as locally: `cd backend && ./mvnw verify`.
+# (including Testcontainers + PostgreSQL) and enforce coverage (NFR-08),
+# and type-check, test and build the frontend. The two jobs run side by side.
+# They run the same commands as locally: `cd backend && ./mvnw verify` and
+# `cd web && npm ci && npm run typecheck && npm test && npm run build`.
 
 name: CI
 
@@ -78,3 +80,34 @@ jobs:
           name: test-results
           path: backend/target/surefire-reports/
           if-no-files-found: ignore
+
+  web:
+    name: Frontend – type check, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install the exact locked dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
