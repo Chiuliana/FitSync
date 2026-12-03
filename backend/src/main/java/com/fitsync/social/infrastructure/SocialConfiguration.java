@@ -1,0 +1,36 @@
+package com.fitsync.social.infrastructure;
+
+import com.fitsync.social.application.AnswerFriendRequestHandler;
+import com.fitsync.social.application.GetFriendsHandler;
+import com.fitsync.social.application.SendFriendRequestHandler;
+import com.fitsync.social.domain.FriendshipRepository;
+import com.fitsync.social.domain.UserDirectory;
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Wires the Social use cases. The application layer has no Spring annotations (specification, section 6), so its
+ * handlers become beans here; command handlers are then found by the {@code CommandDispatcher}.
+ */
+@Configuration
+class SocialConfiguration {
+
+    /** Friend requests (FR-19). */
+    @Bean
+    SendFriendRequestHandler sendFriendRequestHandler(FriendshipRepository friendships, UserDirectory users,
+                                                      Clock clock) {
+        return new SendFriendRequestHandler(friendships, users, clock);
+    }
+
+    @Bean
+    AnswerFriendRequestHandler answerFriendRequestHandler(FriendshipRepository friendships, UserDirectory users,
+                                                          Clock clock) {
+        return new AnswerFriendRequestHandler(friendships, users, clock);
+    }
+
+    @Bean
+    GetFriendsHandler getFriendsHandler(FriendshipRepository friendships, UserDirectory users) {
+        return new GetFriendsHandler(friendships, users);
+    }
+}
