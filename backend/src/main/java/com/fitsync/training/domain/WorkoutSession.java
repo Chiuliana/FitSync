@@ -2,11 +2,13 @@ package com.fitsync.training.domain;
 
 import com.fitsync.sharedkernel.AggregateRoot;
 import com.fitsync.sharedkernel.Result;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * A workout: the exercises a client did in one visit to the gym, each with its sets (FR-05).
@@ -253,6 +255,24 @@ public final class WorkoutSession extends AggregateRoot<WorkoutSessionId> {
     /** Whether there is an undone set change to redo. */
     public boolean canRedo() {
         return !isCompleted() && history.canRedo();
+    }
+
+    /** How many working sets the session has; warm-ups do not count (FR-18, the coach's progress view). */
+    public int workingSetCount() {
+        return (int) workingSets().count();
+    }
+
+    /**
+     * The training volume of the session: the sum of weight × reps over the working sets, in kg. Warm-ups are left
+     * out: they prepare the body and would make a session look harder than it was.
+     */
+    public BigDecimal workingVolumeKg() {
+        return workingSets().map(set -> set.weight().kg().multiply(BigDecimal.valueOf(set.reps().value())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Stream<SetEntry> workingSets() {
+        return exercises.stream().flatMap(exercise -> exercise.sets().stream()).filter(set -> !set.isWarmup());
     }
 
     public boolean isOwnedBy(ClientId client) {

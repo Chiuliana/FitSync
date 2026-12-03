@@ -5,6 +5,7 @@ import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.WorkoutSession;
 import com.fitsync.training.domain.WorkoutSessionId;
 import com.fitsync.training.domain.WorkoutSessionRepository;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
@@ -48,6 +49,14 @@ class JpaWorkoutSessionRepository implements WorkoutSessionRepository {
     @Transactional(readOnly = true)
     public List<WorkoutSession> findCompletedWithExercise(ClientId client, ExerciseId exercise, int limit) {
         return jpa.findCompletedWithExercise(client.value(), exercise.value(), Limit.of(limit)).stream()
+                .map(WorkoutSessionMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<WorkoutSession> findCompletedSince(ClientId client, Instant since) {
+        return jpa.findByClientIdAndCompletedAtGreaterThanEqualOrderByCompletedAtDesc(client.value(), since).stream()
                 .map(WorkoutSessionMapper::toDomain)
                 .toList();
     }

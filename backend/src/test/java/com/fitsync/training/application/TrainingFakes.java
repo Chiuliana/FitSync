@@ -79,6 +79,15 @@ final class TrainingFakes {
         }
 
         @Override
+        public List<WorkoutSession> findCompletedSince(ClientId client, Instant since) {
+            return saved.values().stream()
+                    .filter(s -> s.isOwnedBy(client) && s.completedAt().filter(at -> !at.isBefore(since)).isPresent())
+                    .sorted(Comparator.comparing((WorkoutSession s) -> s.completedAt().orElseThrow()).reversed())
+                    .map(InMemoryWorkoutSessionRepository::copy)
+                    .toList();
+        }
+
+        @Override
         public void save(WorkoutSession session) {
             saves++;
             saved.put(session.id(), copy(session));
