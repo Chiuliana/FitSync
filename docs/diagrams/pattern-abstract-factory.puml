@@ -1,0 +1,97 @@
+@startuml pattern-abstract-factory
+title Pattern 4 – Abstract Factory (nutrition + training): one goal, one family, in two halves (FR-09, FR-12)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "identity.contracts" {
+  interface Profiles {
+    + find(userId) : Optional<ClientProfile>
+  }
+  class ClientProfile <<record>> {
+    goal : String
+  }
+}
+
+package "nutrition.domain" {
+  enum "Goal" as NGoal {
+    CUT
+    BULK
+    MAINTAIN
+    + factory() : GoalProfileFactory
+  }
+  interface "GoalProfileFactory" as NFactory <<AbstractFactory>> {
+    + goal() : Goal
+    + calorieAdjustment() : CalorieAdjustment
+    + macroSplit() : MacroSplit
+  }
+  class "CutProfileFactory" as NCut <<ConcreteFactory>>
+  class "BulkProfileFactory" as NBulk <<ConcreteFactory>>
+  class "MaintainProfileFactory" as NMaintain <<ConcreteFactory>>
+  class CalorieAdjustment <<Product>> {
+    percent : BigDecimal
+    + targetKcal(energy) : int
+  }
+  class MacroSplit <<Product>> {
+    proteinGPerKg : BigDecimal
+    fatShare : BigDecimal
+    + split(kcal, weightKg) : MacroGrams
+  }
+  class NutritionTarget <<Client>> {
+    + {static} calculate(energy, weightKg, factory)
+  }
+}
+
+package "training.domain" {
+  enum "Goal" as TGoal {
+    CUT
+    BULK
+    MAINTAIN
+    + factory() : GoalProfileFactory
+  }
+  interface "GoalProfileFactory" as TFactory <<AbstractFactory>> {
+    + goal() : Goal
+    + compoundStrategy() : ProgressionStrategy
+    + isolationStrategy() : ProgressionStrategy
+    + strategyFor(exercise) : ProgressionStrategy
+  }
+  class "CutProfileFactory" as TCut <<ConcreteFactory>>
+  class "BulkProfileFactory" as TBulk <<ConcreteFactory>>
+  class "MaintainProfileFactory" as TMaintain <<ConcreteFactory>>
+  interface ProgressionStrategy <<Product>>
+}
+
+package "training.application" {
+  class ProgressionSuggestionHandler <<Client>>
+}
+
+NFactory <|.. NCut
+NFactory <|.. NBulk
+NFactory <|.. NMaintain
+NFactory ..> CalorieAdjustment : creates
+NFactory ..> MacroSplit : creates
+NGoal ..> NFactory
+NutritionTarget ..> NFactory
+
+TFactory <|.. TCut
+TFactory <|.. TBulk
+TFactory <|.. TMaintain
+TFactory ..> ProgressionStrategy : creates
+TGoal ..> TFactory
+ProgressionSuggestionHandler ..> TFactory : one factory per workout
+
+Profiles ..> ClientProfile
+NGoal ..> Profiles : read through ClientProfiles\n(IdentityClientProfiles)
+TGoal ..> Profiles : read through ClientGoals\n(ProfileClientGoals)
+
+legend bottom left
+  |= Goal |= Calories |= Protein, fat |= Compound lifts |= Isolation lifts |
+  | CUT | −20 %, never below BMR | 2.2 g/kg, 25 % | RPE-based | double |
+  | BULK | +10 % | 1.8 g/kg, 25 % | linear | double |
+  | MAINTAIN (also no goal) | ±0 | 1.8 g/kg, 30 % | double | double |
+  Modules may not share classes, so the family is split: each module has its half, and both read the
+  same goal from identity.contracts. A client of either half can only ever get products of one goal.
+endlegend
+
+@enduml

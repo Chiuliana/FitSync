@@ -9,14 +9,17 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Phase 1, end of week 3 — backend for the first half of the demo flow:
-- **Identity:** registration, JWT login, roles (client, coach, admin), profile
+Phase 1, end of week 4 — backend for the client's daily flow (training, nutrition, body weight):
+- **Identity:** registration, JWT login, roles (client, coach, admin), profile with the client's goal
 - **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
-  and the progression engine that suggests the next weight and reps after each workout
-- **Patterns implemented:** Builder, Strategy, Observer, Command, Chain of Responsibility
-  (see [`docs/patterns.md`](docs/patterns.md))
+  and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
+- **Nutrition:** food search (local catalogue + Open Food Facts), recipes made of foods and sub-recipes,
+  meal and water logging, and daily calorie, macro and water targets from the chosen BMR formula and the goal
+- **Body Metrics:** body weight with a 7-day moving average
+- **Patterns implemented (8 of 15):** Builder, Abstract Factory, Composite, Adapter, Strategy, Observer, Command,
+  Chain of Responsibility (see [`docs/patterns.md`](docs/patterns.md))
 
-Next: week 4, Nutrition and Body Metrics.
+Next: week 5, Coaching (plan templates, cloning and assignment, coach approval of suggestions) and the first screen (workout logging).
 
 ## Run it
 ```bash

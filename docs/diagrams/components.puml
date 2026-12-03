@@ -65,6 +65,9 @@ Identity --> Kernel : UserRegistered
 Kernel --> Notification : events
 Kernel --> Social : WorkoutCompleted\n(challenge progress)
 
+Training --> Identity : contracts\n(the goal)
+Nutrition --> Identity : contracts\n(the profile)
+Nutrition --> Metrics : contracts\n(the weight)
 Reporting --> Training : contracts
 Reporting --> Nutrition : contracts
 Reporting --> Metrics : contracts

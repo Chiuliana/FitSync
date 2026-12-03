@@ -1,0 +1,82 @@
+@startuml pattern-adapter
+title Pattern 7 – Adapter (nutrition): Open Food Facts behind the FoodCatalog port (FR-10)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "nutrition.domain" {
+  interface FoodCatalog <<Target>> {
+    + search(search : FoodSearch, limit : int) : List<Food>
+  }
+  class Food <<AggregateRoot>> {
+    + {static} external(id, name, per100g, externalId) : Food
+  }
+  interface FoodRepository {
+    + search(search, limit) : List<Food>
+    + findByExternalIds(ids) : List<Food>
+    + add(food : Food)
+  }
+}
+
+package "nutrition.application" {
+  class SearchFoodsHandler <<Client>> {
+    ~ MAX_RESULTS = 20
+    ~ ASK_EXTERNAL_BELOW = 5
+    + handle(query) : Result<List<FoodView>>
+  }
+}
+
+package "nutrition.infrastructure" {
+  class OpenFoodFactsAdapter <<Adapter>> {
+    - http : RestClient
+    + search(search, limit) : List<Food>
+    ~ {static} toFood(product) : Optional<Food>
+  }
+  class "OpenFoodFactsAdapter.SearchResponse" as SearchResponse <<record>> {
+    hits : List<Product>
+  }
+  class "OpenFoodFactsAdapter.Product" as Product <<record>> {
+    code : String
+    {field} productName : String  (JSON "product_name")
+    brands : Object
+    nutriments : Map<String, Object>
+  }
+  class OpenFoodFactsProperties <<record>> {
+    enabled : boolean
+    baseUrl : URI
+    userAgent : String
+    connectTimeout, readTimeout : Duration
+  }
+  class NutritionConfiguration {
+    + externalFoodCatalog(props) : FoodCatalog
+  }
+}
+
+package "external system" {
+  class "Open Food Facts Search API" as Off <<Adaptee>> {
+    GET search.openfoodfacts.org/search
+    ?q=...&page_size=...&fields=...
+    → JSON: hits[ ].nutriments
+  }
+}
+
+SearchFoodsHandler --> FoodCatalog : only when < 5 local results
+SearchFoodsHandler --> FoodRepository : local first; saves external foods once
+FoodCatalog <|.. OpenFoodFactsAdapter
+OpenFoodFactsAdapter ..> Off : HTTP + JSON
+OpenFoodFactsAdapter ..> SearchResponse
+SearchResponse *--> Product
+OpenFoodFactsAdapter ..> Food : creates
+NutritionConfiguration ..> OpenFoodFactsAdapter : enabled
+NutritionConfiguration ..> OpenFoodFactsProperties
+
+legend bottom left
+  The domain asks in its own words (FoodCatalog, Food, Macros per 100 g); only the adapter knows
+  Open Food Facts' JSON. It translates hits/nutriments, kJ → kcal, rounds float noise to 0.01,
+  skips products with missing or impossible values, and turns any failure into an empty list.
+  Switching from /cgi/search.pl to search.openfoodfacts.org changed only this class.
+  Disabled (tests): NutritionConfiguration returns a catalogue that finds nothing.
+endlegend
+
+@enduml
