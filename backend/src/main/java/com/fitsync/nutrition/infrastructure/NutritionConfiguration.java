@@ -1,12 +1,18 @@
 package com.fitsync.nutrition.infrastructure;
 
 import com.fitsync.nutrition.application.CreateRecipeHandler;
+import com.fitsync.nutrition.application.GetNutritionDayHandler;
 import com.fitsync.nutrition.application.GetRecipeHandler;
+import com.fitsync.nutrition.application.LogMealHandler;
+import com.fitsync.nutrition.application.LogWaterHandler;
 import com.fitsync.nutrition.application.SearchFoodsHandler;
 import com.fitsync.nutrition.domain.FoodCatalog;
 import com.fitsync.nutrition.domain.FoodRepository;
+import com.fitsync.nutrition.domain.MealEntryRepository;
 import com.fitsync.nutrition.domain.RecipeRepository;
+import com.fitsync.nutrition.domain.WaterEntryRepository;
 import java.net.http.HttpClient;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -36,6 +42,22 @@ class NutritionConfiguration {
     @Bean
     GetRecipeHandler getRecipeHandler(RecipeRepository recipes) {
         return new GetRecipeHandler(recipes);
+    }
+
+    @Bean
+    LogMealHandler logMealHandler(MealEntryRepository meals, FoodRepository foods, RecipeRepository recipes,
+                                  Clock clock) {
+        return new LogMealHandler(meals, foods, recipes, clock);
+    }
+
+    @Bean
+    LogWaterHandler logWaterHandler(WaterEntryRepository water, Clock clock) {
+        return new LogWaterHandler(water, clock);
+    }
+
+    @Bean
+    GetNutritionDayHandler getNutritionDayHandler(MealEntryRepository meals, WaterEntryRepository water) {
+        return new GetNutritionDayHandler(meals, water);
     }
 
     /**

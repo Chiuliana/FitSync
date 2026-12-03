@@ -142,8 +142,8 @@ class RecipeHandlersTest {
         return new CreateRecipeCommand.Item(null, id, new BigDecimal(grams));
     }
 
-    private static RecipeView.MacrosView macros(String kcal, String protein, String carbs, String fat) {
-        return new RecipeView.MacrosView(new BigDecimal(kcal), new BigDecimal(protein), new BigDecimal(carbs),
+    private static MacrosView macros(String kcal, String protein, String carbs, String fat) {
+        return new MacrosView(new BigDecimal(kcal), new BigDecimal(protein), new BigDecimal(carbs),
                 new BigDecimal(fat));
     }
 

@@ -1,5 +1,6 @@
 package com.fitsync.nutrition.domain;
 
+import com.fitsync.sharedkernel.Result;
 import com.fitsync.sharedkernel.ValueObject;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -26,6 +27,16 @@ public record Macros(BigDecimal kcal, BigDecimal proteinG, BigDecimal carbsG, Bi
     public static Macros of(String kcal, String proteinG, String carbsG, String fatG) {
         return new Macros(new BigDecimal(kcal), new BigDecimal(proteinG), new BigDecimal(carbsG),
                 new BigDecimal(fatG));
+    }
+
+    /** Macros typed by a client: an error instead of an exception when one is missing, negative or too precise. */
+    public static Result<Macros> parse(BigDecimal kcal, BigDecimal proteinG, BigDecimal carbsG, BigDecimal fatG) {
+        for (var value : new BigDecimal[] {kcal, proteinG, carbsG, fatG}) {
+            if (value == null || value.signum() < 0 || value.stripTrailingZeros().scale() > 2) {
+                return Result.failure(NutritionErrors.MACROS_INVALID);
+            }
+        }
+        return Result.success(new Macros(kcal, proteinG, carbsG, fatG));
     }
 
     /** These macros and {@code other} together, e.g. two ingredients of a recipe (FR-11). */

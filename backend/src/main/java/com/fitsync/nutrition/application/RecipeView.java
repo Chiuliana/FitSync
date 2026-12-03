@@ -1,7 +1,6 @@
 package com.fitsync.nutrition.application;
 
 import com.fitsync.nutrition.domain.FoodPortion;
-import com.fitsync.nutrition.domain.Macros;
 import com.fitsync.nutrition.domain.NutritionItem;
 import com.fitsync.nutrition.domain.Recipe;
 import com.fitsync.nutrition.domain.RecipePortion;
@@ -17,14 +16,6 @@ import java.util.UUID;
  */
 public record RecipeView(UUID id, String name, BigDecimal weightG, MacrosView total, MacrosView per100g,
                          List<ItemView> items) {
-
-    /** Energy in kcal, the rest in grams. */
-    public record MacrosView(BigDecimal kcal, BigDecimal proteinG, BigDecimal carbsG, BigDecimal fatG) {
-
-        static MacrosView of(Macros macros) {
-            return new MacrosView(macros.kcal(), macros.proteinG(), macros.carbsG(), macros.fatG());
-        }
-    }
 
     /**
      * @param kind     {@code FOOD} or {@code RECIPE}
