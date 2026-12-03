@@ -28,9 +28,33 @@ public record Macros(BigDecimal kcal, BigDecimal proteinG, BigDecimal carbsG, Bi
                 new BigDecimal(fatG));
     }
 
+    /** These macros and {@code other} together, e.g. two ingredients of a recipe (FR-11). */
+    public Macros plus(Macros other) {
+        return new Macros(kcal.add(other.kcal), proteinG.add(other.proteinG), carbsG.add(other.carbsG),
+                fatG.add(other.fatG));
+    }
+
+    /**
+     * These macros multiplied by {@code factor}, each rounded to two decimals (half up): 40 g of a food is its values
+     * per 100 g times 0.4. Rounding each portion, not only the total, keeps every stored and shown value exact to
+     * 0.01; the difference to the unrounded total is at most 0.005 per ingredient.
+     */
+    public Macros times(BigDecimal factor) {
+        Objects.requireNonNull(factor, "factor must not be null");
+        if (factor.signum() < 0) {
+            throw new IllegalArgumentException("factor must not be negative: " + factor);
+        }
+        return new Macros(scaled(kcal, factor), scaled(proteinG, factor), scaled(carbsG, factor),
+                scaled(fatG, factor));
+    }
+
     /** Protein, carbohydrates and fat together, in grams. */
     public BigDecimal totalGrams() {
         return proteinG.add(carbsG).add(fatG);
+    }
+
+    private static BigDecimal scaled(BigDecimal value, BigDecimal factor) {
+        return value.multiply(factor).setScale(2, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal normalised(BigDecimal value, String name) {
