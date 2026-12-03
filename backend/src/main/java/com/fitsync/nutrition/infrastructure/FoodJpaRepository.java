@@ -1,5 +1,6 @@
 package com.fitsync.nutrition.infrastructure;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
@@ -19,4 +20,6 @@ interface FoodJpaRepository extends JpaRepository<FoodJpaEntity, UUID> {
             ORDER BY CASE WHEN LOWER(f.name) LIKE :startsWith ESCAPE '\\' THEN 0 ELSE 1 END, f.name""")
     List<FoodJpaEntity> search(@Param("contains") String contains, @Param("startsWith") String startsWith,
                                Limit limit);
+
+    List<FoodJpaEntity> findByExternalIdIn(Collection<String> externalIds);
 }

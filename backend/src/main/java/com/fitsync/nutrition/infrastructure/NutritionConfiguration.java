@@ -1,19 +1,49 @@
 package com.fitsync.nutrition.infrastructure;
 
 import com.fitsync.nutrition.application.SearchFoodsHandler;
+import com.fitsync.nutrition.domain.FoodCatalog;
 import com.fitsync.nutrition.domain.FoodRepository;
+import java.net.http.HttpClient;
+import java.util.List;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
 /**
  * Plugs the Nutrition use cases into Spring. The handlers carry no Spring annotations, so they are declared here
  * with the adapters that implement their ports.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(OpenFoodFactsProperties.class)
 class NutritionConfiguration {
 
     @Bean
-    SearchFoodsHandler searchFoodsHandler(FoodRepository foods) {
-        return new SearchFoodsHandler(foods);
+    SearchFoodsHandler searchFoodsHandler(FoodRepository foods, FoodCatalog externalCatalog) {
+        return new SearchFoodsHandler(foods, externalCatalog);
+    }
+
+    /**
+     * The external food database (pattern 7): Open Food Facts when enabled; otherwise a catalogue that finds nothing,
+     * so the search uses only the local foods. The handler cannot tell the difference.
+     * <p>
+     * Spring Framework's own {@code RestClient.builder()} is used: Spring Boot 4 moved its auto-configured builder to a
+     * separate starter, which this single client does not need.
+     */
+    @Bean
+    FoodCatalog externalFoodCatalog(OpenFoodFactsProperties properties) {
+        if (!properties.enabled()) {
+            return (search, limit) -> List.of();
+        }
+        var connection = HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
+        var requests = new JdkClientHttpRequestFactory(connection);
+        requests.setReadTimeout(properties.readTimeout());
+        return new OpenFoodFactsAdapter(RestClient.builder()
+                .baseUrl(properties.baseUrl().toString())
+                .defaultHeader(HttpHeaders.USER_AGENT, properties.userAgent())
+                .requestFactory(requests)
+                .build());
     }
 }

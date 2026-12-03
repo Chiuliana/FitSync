@@ -1,5 +1,6 @@
 package com.fitsync.nutrition.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,4 +14,10 @@ public interface FoodRepository {
     List<Food> search(FoodSearch search, int limit);
 
     Optional<Food> findById(FoodId id);
+
+    /** The stored foods among these external ids; ids not stored yet are simply missing from the list. */
+    List<Food> findByExternalIds(Collection<String> externalIds);
+
+    /** Inserts a new food. */
+    void add(Food food);
 }

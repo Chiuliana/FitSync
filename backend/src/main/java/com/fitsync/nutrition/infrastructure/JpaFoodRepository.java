@@ -5,6 +5,7 @@ import com.fitsync.nutrition.domain.FoodId;
 import com.fitsync.nutrition.domain.FoodRepository;
 import com.fitsync.nutrition.domain.FoodSearch;
 import com.fitsync.nutrition.domain.Macros;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -35,6 +36,23 @@ class JpaFoodRepository implements FoodRepository {
     @Transactional(readOnly = true)
     public Optional<Food> findById(FoodId id) {
         return jpa.findById(id.value()).map(JpaFoodRepository::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Food> findByExternalIds(Collection<String> externalIds) {
+        if (externalIds.isEmpty()) {
+            return List.of();
+        }
+        return jpa.findByExternalIdIn(externalIds).stream().map(JpaFoodRepository::toDomain).toList();
+    }
+
+    @Override
+    @Transactional
+    public void add(Food food) {
+        var per100g = food.per100g();
+        jpa.save(new FoodJpaEntity(food.id().value(), food.name(), per100g.kcal(), per100g.proteinG(),
+                per100g.carbsG(), per100g.fatG(), food.externalId().orElse(null)));
     }
 
     /**

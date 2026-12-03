@@ -34,6 +34,16 @@ fitsync:
       issuer: fitsync
       access-token-ttl: 15m # NFR-01
 
+  nutrition:
+    open-food-facts:
+      # External food search (FR-10). Asked only when the local catalogue finds fewer than 5 foods: the API allows
+      # about 10 searches per minute. Turn off with FITSYNC_NUTRITION_OPEN_FOOD_FACTS_ENABLED=false.
+      enabled: true
+      base-url: https://search.openfoodfacts.org # the search service; the legacy /cgi/search.pl was unreliable
+      user-agent: FitSync/0.1 (master's project) # Open Food Facts asks clients to name themselves; no personal data
+      connect-timeout: 2s
+      read-timeout: 3s
+
 management:
   endpoints:
     web:

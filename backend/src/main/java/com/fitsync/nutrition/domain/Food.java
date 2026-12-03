@@ -52,6 +52,11 @@ public final class Food extends AggregateRoot<FoodId> {
         return new Food(id, name, per100g, null);
     }
 
+    /** A food found in an external food database, identified there by {@code externalId} (FR-10). */
+    public static Food external(FoodId id, String name, Macros per100g, String externalId) {
+        return new Food(id, name, per100g, Objects.requireNonNull(externalId, "externalId must not be null"));
+    }
+
     /** A food loaded from the database; {@code externalId} is {@code null} for a local one. */
     public static Food reconstitute(FoodId id, String name, Macros per100g, String externalId) {
         return new Food(id, name, per100g, externalId);
