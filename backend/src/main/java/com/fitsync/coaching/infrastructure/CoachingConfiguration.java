@@ -1,14 +1,18 @@
 package com.fitsync.coaching.infrastructure;
 
 import com.fitsync.coaching.application.AnswerInvitationHandler;
+import com.fitsync.coaching.application.AssignPlanHandler;
 import com.fitsync.coaching.application.CreatePlanTemplateHandler;
 import com.fitsync.coaching.application.GetCoachLinksHandler;
+import com.fitsync.coaching.application.GetMyPlanHandler;
 import com.fitsync.coaching.application.GetPlanTemplateHandler;
 import com.fitsync.coaching.application.InviteClientHandler;
 import com.fitsync.coaching.domain.CoachClientRepository;
 import com.fitsync.coaching.domain.ExerciseCatalog;
+import com.fitsync.coaching.domain.PlanAssignmentRepository;
 import com.fitsync.coaching.domain.PlanTemplateRepository;
 import com.fitsync.coaching.domain.UserDirectory;
+import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -41,6 +45,18 @@ class CoachingConfiguration {
     @Bean
     AnswerInvitationHandler answerInvitationHandler(CoachClientRepository links, UserDirectory users, Clock clock) {
         return new AnswerInvitationHandler(links, users, clock);
+    }
+
+    /** Plan assignment: Prototype (pattern 2) (FR-17). */
+    @Bean
+    AssignPlanHandler assignPlanHandler(PlanTemplateRepository templates, PlanAssignmentRepository assignments,
+                                        CoachClientRepository links, DomainEventDispatcher events, Clock clock) {
+        return new AssignPlanHandler(templates, assignments, links, events, clock);
+    }
+
+    @Bean
+    GetMyPlanHandler getMyPlanHandler(PlanAssignmentRepository assignments, PlanTemplateRepository templates) {
+        return new GetMyPlanHandler(assignments, templates);
     }
 
     @Bean

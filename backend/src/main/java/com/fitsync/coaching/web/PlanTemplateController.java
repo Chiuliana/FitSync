@@ -1,14 +1,17 @@
 package com.fitsync.coaching.web;
 
+import com.fitsync.coaching.application.AssignPlanCommand;
 import com.fitsync.coaching.application.CreatePlanTemplateCommand;
 import com.fitsync.coaching.application.GetPlanTemplateHandler;
 import com.fitsync.coaching.application.GetPlanTemplateQuery;
+import com.fitsync.coaching.application.PlanAssignmentView;
 import com.fitsync.coaching.application.PlanTemplateSummary;
 import com.fitsync.coaching.application.PlanTemplateView;
 import com.fitsync.sharedkernel.CommandDispatcher;
 import com.fitsync.sharedkernel.DomainError;
 import com.fitsync.sharedkernel.Result;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -45,6 +48,13 @@ class PlanTemplateController {
     record ExerciseRequest(UUID exerciseId, Integer sets, Integer minReps, Integer maxReps) {
     }
 
+    /** {@code startDate} left out means today; {@code changes} personalise exercises named by their template id. */
+    record AssignRequest(UUID clientId, LocalDate startDate, List<ChangeRequest> changes) {
+    }
+
+    record ChangeRequest(UUID planExerciseId, Integer sets, Integer minReps, Integer maxReps) {
+    }
+
     private final CommandDispatcher commands;
     private final GetPlanTemplateHandler getTemplate;
 
@@ -78,6 +88,25 @@ class PlanTemplateController {
             case Result.Success<PlanTemplateView>(PlanTemplateView template) -> ResponseEntity.ok(template);
             case Result.Failure<PlanTemplateView>(DomainError error) ->
                     CoachingProblems.toResponse(error, HttpStatus.NOT_FOUND);
+        };
+    }
+
+    /**
+     * {@code POST /api/v1/coach/templates/{id}/assign}: gives one of the coach's clients a personalised copy of the
+     * template (FR-17; Prototype, pattern 2). Replaces the client's previous plan.
+     */
+    @PostMapping("/{id}/assign")
+    ResponseEntity<?> assign(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
+                             @RequestBody AssignRequest request) {
+        var changes = request.changes() == null ? null : request.changes().stream()
+                .map(change -> change == null ? null : new AssignPlanCommand.Change(change.planExerciseId(),
+                        change.sets(), change.minReps(), change.maxReps()))
+                .toList();
+        var command = new AssignPlanCommand(coachId(token), id, request.clientId(), request.startDate(), changes);
+        return switch (commands.dispatch(command)) {
+            case Result.Success<PlanAssignmentView>(PlanAssignmentView assignment) ->
+                    ResponseEntity.status(HttpStatus.CREATED).body(assignment);
+            case Result.Failure<PlanAssignmentView>(DomainError error) -> CoachingProblems.toResponse(error);
         };
     }
 

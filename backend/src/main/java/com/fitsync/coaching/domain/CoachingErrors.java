@@ -51,6 +51,22 @@ public final class CoachingErrors {
             new DomainError("coaching.link.client-has-coach",
                     "A client has one coach at a time: you already have a coach");
 
+    public static final DomainError PLAN_EXERCISE_NOT_FOUND =
+            new DomainError("coaching.assignment.exercise-not-found",
+                    "A personalised exercise must be one of the template's exercises");
+
+    public static final DomainError CLIENT_NOT_LINKED =
+            new DomainError("coaching.assignment.client-not-linked",
+                    "A plan can be assigned only to one of your clients (an accepted invitation)");
+
+    public static final DomainError START_DATE_INVALID =
+            new DomainError("coaching.assignment.start-date-invalid",
+                    "The plan starts at most one day before today and at most "
+                            + PlanAssignment.MAX_DAYS_AHEAD + " days after today");
+
+    public static final DomainError PLAN_NOT_ASSIGNED =
+            new DomainError("coaching.assignment.not-found", "No plan is assigned to you yet");
+
     private CoachingErrors() {
     }
 }

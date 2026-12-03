@@ -30,6 +30,9 @@ class PlanTemplateJpaEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "copied_from")
+    private UUID copiedFrom;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "template_id", nullable = false)
     @OrderColumn(name = "position", nullable = false)
@@ -39,8 +42,10 @@ class PlanTemplateJpaEntity {
     protected PlanTemplateJpaEntity() {
     }
 
-    PlanTemplateJpaEntity(UUID id, UUID ownerId, String name, Instant createdAt, List<PlanWeekJpaEntity> weeks) {
+    PlanTemplateJpaEntity(UUID id, UUID ownerId, String name, Instant createdAt, UUID copiedFrom,
+                          List<PlanWeekJpaEntity> weeks) {
         this.id = id;
+        this.copiedFrom = copiedFrom;
         this.ownerId = ownerId;
         this.name = name;
         this.createdAt = createdAt;
@@ -61,6 +66,10 @@ class PlanTemplateJpaEntity {
 
     Instant getCreatedAt() {
         return createdAt;
+    }
+
+    UUID getCopiedFrom() {
+        return copiedFrom;
     }
 
     List<PlanWeekJpaEntity> getWeeks() {

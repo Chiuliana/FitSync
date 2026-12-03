@@ -7,5 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 /** Spring Data access to {@code coaching.plan_template}; used only by {@link JpaPlanTemplateRepository}. */
 interface PlanTemplateJpaRepository extends JpaRepository<PlanTemplateJpaEntity, UUID> {
 
-    List<PlanTemplateJpaEntity> findByOwnerIdOrderByNameAsc(UUID ownerId);
+    List<PlanTemplateJpaEntity> findByOwnerIdAndCopiedFromIsNullOrderByNameAsc(UUID ownerId);
 }

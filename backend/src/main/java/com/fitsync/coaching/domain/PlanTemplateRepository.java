@@ -10,6 +10,6 @@ public interface PlanTemplateRepository {
 
     Optional<PlanTemplate> findById(PlanTemplateId id);
 
-    /** The coach's templates, by name. */
+    /** The coach's own templates, by name: clients' copies are not listed. */
     List<PlanTemplate> findByOwner(CoachId owner);
 }

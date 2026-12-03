@@ -23,7 +23,7 @@ public final class GetPlanTemplateHandler {
     public Result<PlanTemplateView> handle(GetPlanTemplateQuery query) {
         var coach = new CoachId(query.coachId());
         return templates.findById(new PlanTemplateId(query.templateId()))
-                .filter(template -> template.isOwnedBy(coach))
+                .filter(template -> template.isOwnedBy(coach) && !template.isCopy())   // a client's copy is not a template
                 .map(template -> Result.success(PlanTemplateView.of(template)))
                 .orElseGet(() -> Result.failure(CoachingErrors.TEMPLATE_NOT_FOUND));
     }

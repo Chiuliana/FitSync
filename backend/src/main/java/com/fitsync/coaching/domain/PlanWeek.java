@@ -21,6 +21,13 @@ public final class PlanWeek extends Entity<PlanWeekId> {
         days.add(Objects.requireNonNull(day, "day must not be null"));
     }
 
+    /** The same week with a copy of each day, all with new ids (Prototype, pattern 2). */
+    PlanWeek copy() {
+        var copy = new PlanWeek(PlanWeekId.newId());
+        days.forEach(day -> copy.add(day.copy()));
+        return copy;
+    }
+
     public List<PlanDay> days() {
         return Collections.unmodifiableList(days);
     }
