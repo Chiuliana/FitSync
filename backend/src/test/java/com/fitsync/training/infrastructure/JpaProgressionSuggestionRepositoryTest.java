@@ -9,12 +9,14 @@ import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.NextTarget;
 import com.fitsync.training.domain.ProgressionReason;
 import com.fitsync.training.domain.ProgressionSuggestion;
+import com.fitsync.training.domain.ProgressionSuggestionId;
 import com.fitsync.training.domain.Reps;
 import com.fitsync.training.domain.SuggestionStatus;
 import com.fitsync.training.domain.Weight;
 import com.fitsync.training.domain.WorkoutSession;
 import com.fitsync.training.domain.WorkoutSessionId;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -105,5 +107,38 @@ class JpaProgressionSuggestionRepositoryTest {
         suggestions.save(ProgressionSuggestion.propose(client, BENCH, HOLD, savedWorkout(), AT));
 
         assertThat(suggestions.findLatest(new ClientId(UUID.randomUUID()), BENCH)).isEmpty();
+    }
+
+    @Test
+    void aReviewIsStoredWithTheSuggestion() {
+        var modified = ProgressionSuggestion.propose(client, BENCH, INCREASE, savedWorkout(), AT);
+        modified.modify(Weight.of("100"), Reps.of(6), AT.plusSeconds(60)).orElseThrow();
+        suggestions.save(modified);
+
+        var loaded = suggestions.findById(modified.id()).orElseThrow();
+
+        assertThat(loaded.status()).isEqualTo(SuggestionStatus.MODIFIED);
+        assertThat(loaded.target()).isEqualTo(INCREASE);
+        assertThat(loaded.targetForClient())
+                .hasValue(new NextTarget(Weight.of("100"), Reps.of(6), ProgressionReason.INCREASE));
+        assertThat(loaded.reviewedAt()).hasValue(AT.plusSeconds(60));
+        assertThat(suggestions.findById(ProgressionSuggestionId.newId())).isEmpty();
+    }
+
+    @Test
+    void theQueueListsOnlyTheseClientsProposedSuggestionsTheOldestFirst() {
+        var squat = new ExerciseId(UUID.fromString("e0000000-0000-0000-0000-000000000001"));
+        var newer = ProgressionSuggestion.propose(client, BENCH, HOLD, savedWorkout(), AT.plusSeconds(60));
+        var older = ProgressionSuggestion.propose(client, squat, HOLD, savedWorkout(), AT);
+        var approved = ProgressionSuggestion.propose(client, new ExerciseId(
+                UUID.fromString("e0000000-0000-0000-0000-000000000003")), HOLD, savedWorkout(), AT);
+        approved.approve(AT.plusSeconds(120)).orElseThrow();
+        suggestions.save(newer);
+        suggestions.save(older);
+        suggestions.save(approved);
+
+        assertThat(suggestions.findProposedByClients(List.of(client, new ClientId(UUID.randomUUID()))))
+                .extracting(ProgressionSuggestion::id).containsExactly(older.id(), newer.id());
+        assertThat(suggestions.findProposedByClients(List.of())).isEmpty();
     }
 }

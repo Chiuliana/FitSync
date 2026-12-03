@@ -16,6 +16,9 @@ final class CoachingProblems {
             "coaching.link.not-found", HttpStatus.NOT_FOUND,
             "coaching.template.not-found", HttpStatus.NOT_FOUND,
             "coaching.assignment.not-found", HttpStatus.NOT_FOUND,
+            "coaching.client.not-coached", HttpStatus.NOT_FOUND,
+            "training.suggestion.unknown", HttpStatus.NOT_FOUND,             // Training's code, kept by the adapter
+            "training.suggestion.already-reviewed", HttpStatus.CONFLICT,
             // the request is fine, but the links as they stand do not allow it
             "coaching.link.exists", HttpStatus.CONFLICT,
             "coaching.link.answered", HttpStatus.CONFLICT,

@@ -40,12 +40,22 @@ class ProgressionSuggestionJpaEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "coach_weight_kg", precision = 6, scale = 2)
+    private BigDecimal coachWeightKg;
+
+    @Column(name = "coach_target_reps")
+    private Integer coachTargetReps;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
+
     /** Required by JPA. */
     protected ProgressionSuggestionJpaEntity() {
     }
 
     ProgressionSuggestionJpaEntity(UUID id, UUID clientId, UUID exerciseId, BigDecimal weightKg, int targetReps,
-                                   String reason, String status, UUID sessionId, Instant createdAt) {
+                                   String reason, String status, UUID sessionId, Instant createdAt,
+                                   BigDecimal coachWeightKg, Integer coachTargetReps, Instant reviewedAt) {
         this.id = id;
         this.clientId = clientId;
         this.exerciseId = exerciseId;
@@ -55,6 +65,9 @@ class ProgressionSuggestionJpaEntity {
         this.status = status;
         this.sessionId = sessionId;
         this.createdAt = createdAt;
+        this.coachWeightKg = coachWeightKg;
+        this.coachTargetReps = coachTargetReps;
+        this.reviewedAt = reviewedAt;
     }
 
     UUID getId() {
@@ -91,5 +104,17 @@ class ProgressionSuggestionJpaEntity {
 
     Instant getCreatedAt() {
         return createdAt;
+    }
+
+    BigDecimal getCoachWeightKg() {
+        return coachWeightKg;
+    }
+
+    Integer getCoachTargetReps() {
+        return coachTargetReps;
+    }
+
+    Instant getReviewedAt() {
+        return reviewedAt;
     }
 }

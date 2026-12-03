@@ -49,8 +49,9 @@ class GetSuggestionHandlerTest {
 
         var view = handler.handle(new GetSuggestionQuery(ANA, BENCH.id().value())).orElseThrow();
 
-        assertThat(view).isEqualTo(new SuggestionView(newest.id().value(), BENCH.id().value(),
-                new BigDecimal("102.50"), 5, "INCREASE", "PROPOSED", workout.value(), AT.plusSeconds(3600)));
+        assertThat(view).isEqualTo(new SuggestionView(newest.id().value(), ANA, BENCH.id().value(),
+                new BigDecimal("102.50"), 5, "INCREASE", "PROPOSED", workout.value(), AT.plusSeconds(3600),
+                new BigDecimal("102.50"), 5, null));
     }
 
     @Test

@@ -67,6 +67,18 @@ public final class TrainingErrors {
             new DomainError("training.suggestion.not-found",
                     "There is no suggestion for this exercise yet: complete a workout with it first");
 
+    public static final DomainError SUGGESTION_UNKNOWN =
+            new DomainError("training.suggestion.unknown", "There is no such suggestion for this client");
+
+    public static final DomainError SUGGESTION_ALREADY_REVIEWED =
+            new DomainError("training.suggestion.already-reviewed",
+                    "Only a proposed suggestion can be reviewed: this one was already reviewed or replaced by a "
+                            + "newer workout");
+
+    public static final DomainError REVIEW_DECISION_UNKNOWN =
+            new DomainError("training.suggestion.decision-unknown",
+                    "The decision must be APPROVE, MODIFY or BLOCK");
+
     /** The message names the step, so the client sees which weights are possible. */
     public static DomainError setWeightNotOnStep(Weight step) {
         return new DomainError("training.set.weight-step",

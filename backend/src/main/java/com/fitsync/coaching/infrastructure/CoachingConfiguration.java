@@ -6,11 +6,14 @@ import com.fitsync.coaching.application.CreatePlanTemplateHandler;
 import com.fitsync.coaching.application.GetCoachLinksHandler;
 import com.fitsync.coaching.application.GetMyPlanHandler;
 import com.fitsync.coaching.application.GetPlanTemplateHandler;
+import com.fitsync.coaching.application.GetSuggestionQueueHandler;
+import com.fitsync.coaching.application.ReviewClientSuggestionHandler;
 import com.fitsync.coaching.application.InviteClientHandler;
 import com.fitsync.coaching.domain.CoachClientRepository;
 import com.fitsync.coaching.domain.ExerciseCatalog;
 import com.fitsync.coaching.domain.PlanAssignmentRepository;
 import com.fitsync.coaching.domain.PlanTemplateRepository;
+import com.fitsync.coaching.domain.SuggestionReviews;
 import com.fitsync.coaching.domain.UserDirectory;
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.time.Clock;
@@ -62,5 +65,17 @@ class CoachingConfiguration {
     @Bean
     GetCoachLinksHandler getCoachLinksHandler(CoachClientRepository links, UserDirectory users) {
         return new GetCoachLinksHandler(links, users);
+    }
+
+    @Bean
+    ReviewClientSuggestionHandler reviewClientSuggestionHandler(CoachClientRepository links,
+                                                                SuggestionReviews reviews, UserDirectory users) {
+        return new ReviewClientSuggestionHandler(links, reviews, users);
+    }
+
+    @Bean
+    GetSuggestionQueueHandler getSuggestionQueueHandler(CoachClientRepository links, SuggestionReviews reviews,
+                                                        UserDirectory users) {
+        return new GetSuggestionQueueHandler(links, reviews, users);
     }
 }
