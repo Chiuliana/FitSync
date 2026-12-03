@@ -73,7 +73,7 @@ describe('a signed-in user', () => {
     localStorage.setItem('fitsync.accessToken', clientToken())
     renderAt('/login')                                           // already signed in: no sign-in form
 
-    expect(await screen.findByText('Your workout will appear here.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Start workout' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()

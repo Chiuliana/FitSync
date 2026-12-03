@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router'
 import { LoginPage } from '../features/auth/LoginPage'
+import { ActiveWorkoutPage } from '../features/training/ActiveWorkoutPage'
 import { HomePage } from '../features/training/HomePage'
 import { RequireAuth } from './RequireAuth'
 
@@ -11,6 +12,14 @@ export const routes: RouteObject[] = [
     element: (
       <RequireAuth>
         <HomePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/workouts/:workoutId',
+    element: (
+      <RequireAuth>
+        <ActiveWorkoutPage />
       </RequireAuth>
     ),
   },
