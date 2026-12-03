@@ -1,6 +1,7 @@
 package com.fitsync.nutrition.application;
 
 import com.fitsync.nutrition.domain.ClientId;
+import com.fitsync.nutrition.domain.DailyTargetRepository;
 import com.fitsync.nutrition.domain.LogDate;
 import com.fitsync.nutrition.domain.Macros;
 import com.fitsync.nutrition.domain.MealEntry;
@@ -8,6 +9,7 @@ import com.fitsync.nutrition.domain.MealEntryRepository;
 import com.fitsync.nutrition.domain.MealType;
 import com.fitsync.nutrition.domain.WaterEntry;
 import com.fitsync.nutrition.domain.WaterEntryRepository;
+import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,10 +20,13 @@ public final class GetNutritionDayHandler {
 
     private final MealEntryRepository meals;
     private final WaterEntryRepository water;
+    private final DailyTargetRepository targets;
 
-    public GetNutritionDayHandler(MealEntryRepository meals, WaterEntryRepository water) {
+    public GetNutritionDayHandler(MealEntryRepository meals, WaterEntryRepository water,
+                                  DailyTargetRepository targets) {
         this.meals = meals;
         this.water = water;
+        this.targets = targets;
     }
 
     public NutritionDayView handle(GetNutritionDayQuery query) {
@@ -38,9 +43,15 @@ public final class GetNutritionDayHandler {
                     .map(MealEntry::macros).reduce(Macros.ZERO, Macros::plus)));
         }
         var total = entries.stream().map(MealEntry::macros).reduce(Macros.ZERO, Macros::plus);
+        int waterMl = drinks.stream().mapToInt(WaterEntry::ml).sum();
+        var target = targets.findByOwner(owner).map(daily -> {
+            var goal = daily.target();
+            int eatenKcal = total.kcal().setScale(0, RoundingMode.HALF_UP).intValueExact();
+            return new NutritionDayView.TargetView(goal.kcal(), goal.proteinG(), goal.carbsG(), goal.fatG(),
+                    daily.waterMl(), goal.kcal() - eatenKcal, daily.waterMl() - waterMl);
+        }).orElse(null);
         return new NutritionDayView(date.value(), MacrosView.of(total), byMealType,
-                entries.stream().map(MealView::of).toList(),
-                drinks.stream().mapToInt(WaterEntry::ml).sum(),
-                drinks.stream().map(WaterView::of).toList());
+                entries.stream().map(MealView::of).toList(), waterMl,
+                drinks.stream().map(WaterView::of).toList(), target);
     }
 }

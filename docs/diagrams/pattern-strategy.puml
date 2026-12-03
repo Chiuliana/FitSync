@@ -1,5 +1,5 @@
 @startuml pattern-strategy
-title Pattern 10 – Strategy (training.domain): progression strategies (FR-09)
+title Pattern 10 – Strategy: progression strategies (training, FR-09) and BMR formulas (nutrition, FR-12)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -10,53 +10,41 @@ package "training.domain" {
     + repRange(history : ExerciseHistory) : RepRange
     + increase(context : ProgressionContext) : NextTarget
   }
-
-  class LinearProgression <<ConcreteStrategy>> {
-    + repRange(history) : RepRange
-    + increase(context) : NextTarget
-  }
-  note bottom of LinearProgression
-    +2.5 kg upper / +5 kg legs,
-    rounded up to the exercise's step;
-    reps stay the same
-  end note
-
-  class DoubleProgression <<ConcreteStrategy>> {
-    + repRange(history) : RepRange
-    + increase(context) : NextTarget
-  }
-  note bottom of DoubleProgression
-    8–12 reps; at 12 on all sets:
-    + one step, back to 8
-  end note
-
-  class RpeBasedProgression <<ConcreteStrategy>> {
-    + repRange(history) : RepRange
-    + increase(context) : NextTarget
-  }
-  note bottom of RpeBasedProgression
-    ≈4% per RPE point below 8,
-    at least one step
-  end note
-
-  class ProgressionContext <<record>> {
+  class LinearProgression <<ConcreteStrategy>>
+  class DoubleProgression <<ConcreteStrategy>>
+  class RpeBasedProgression <<ConcreteStrategy>>
+  class ProgressionContext <<Context>> <<record>> {
     + exercise : Exercise
     + history : ExerciseHistory
     + strategy : ProgressionStrategy
-    + repRange() : RepRange
-    + lastWeight() : Weight
   }
-
-  class IncreaseRule <<Context user>>
+  class IncreaseRule
   class HoldRule
   class TooHardRule
-  class DefaultProgressionStrategy {
-    + {static} forExercise(exercise) : ProgressionStrategy
-  }
+  interface "GoalProfileFactory" as TFactory <<chooses, pattern 4>>
 }
 
-package "training.application" {
-  class ProgressionSuggestionHandler <<Client>>
+package "nutrition.domain" {
+  interface BmrFormula <<Strategy>> {
+    + type() : BmrFormulaType
+    + bmr(body : BodyStats) : Result<BigDecimal>
+  }
+  class MifflinStJeor <<ConcreteStrategy>>
+  class HarrisBenedict <<ConcreteStrategy>>
+  class KatchMcArdle <<ConcreteStrategy>>
+  class EnergyExpenditure <<Context>> <<record>> {
+    + formula : BmrFormulaType
+    + bmrKcal : int
+    + tdeeKcal : int
+    + {static} of(formula, body, activity) : Result<EnergyExpenditure>
+  }
+  enum BmrFormulaType {
+    MIFFLIN_ST_JEOR
+    HARRIS_BENEDICT
+    KATCH_MCARDLE
+    + formula() : BmrFormula
+  }
+  class BodyStats <<record>>
 }
 
 ProgressionStrategy <|.. LinearProgression
@@ -66,14 +54,21 @@ ProgressionContext o--> ProgressionStrategy
 IncreaseRule ..> ProgressionContext : strategy.increase(context)
 HoldRule ..> ProgressionContext : repRange()
 TooHardRule ..> ProgressionContext : repRange()
-DefaultProgressionStrategy ..> ProgressionStrategy : COMPOUND → Linear\nISOLATION → Double
-ProgressionSuggestionHandler ..> DefaultProgressionStrategy : chooses
+TFactory ..> ProgressionStrategy : creates the goal's strategies
 
-note top of ProgressionStrategy
-  The rules decide WHETHER to go up;
-  the strategy decides HOW MUCH.
-  Week 4: an Abstract Factory chosen by
-  the client's goal replaces DefaultProgressionStrategy.
-end note
+BmrFormula <|.. MifflinStJeor
+BmrFormula <|.. HarrisBenedict
+BmrFormula <|.. KatchMcArdle
+EnergyExpenditure ..> BmrFormula : formula.bmr(body)
+BmrFormula ..> BodyStats
+BmrFormulaType ..> BmrFormula : chooses
+
+legend bottom left
+  Training: the rules decide WHETHER to go up, the strategy decides HOW MUCH.
+  Linear +2.5 kg upper / +5 kg legs · Double 8–12 reps then + one step · RPE-based ≈4 % per RPE point below 8.
+  The client's goal chooses the strategies (Abstract Factory, pattern 4).
+  Nutrition: Mifflin-St Jeor (default) 10·kg + 6.25·cm − 5·age + 5 / −161 · Harris-Benedict (Roza–Shizgal)
+  · Katch-McArdle 370 + 21.6 · lean kg (needs body fat). TDEE = BMR × activity (1.2 … 1.9), rounded at the end.
+endlegend
 
 @enduml

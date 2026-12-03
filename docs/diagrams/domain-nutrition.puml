@@ -1,0 +1,110 @@
+@startuml domain-nutrition
+title FitSync – Domain model of the Nutrition module (nutrition.domain)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Foods (FR-10)" {
+  class Food <<AggregateRoot>> {
+    name : String
+    per100g : Macros
+    externalId : String [0..1]
+  }
+  class Macros <<ValueObject>> {
+    kcal, proteinG, carbsG, fatG : BigDecimal
+    + plus(other) / times(factor)
+  }
+  interface FoodRepository <<port>>
+  interface FoodCatalog <<port, Adapter target>>
+}
+
+package "Recipes (FR-11, Composite)" {
+  interface NutritionItem {
+    + macros() : Macros
+    + weight() : Grams
+  }
+  class FoodPortion
+  class RecipePortion
+  class Recipe <<AggregateRoot>> {
+    ownerId : ClientId
+    name : String
+    items : List<NutritionItem>
+  }
+  interface RecipeRepository <<port>>
+}
+
+package "Daily logging (FR-10, FR-13)" {
+  class MealEntry <<AggregateRoot>> {
+    ownerId : ClientId
+    date : LogDate
+    mealType : MealType
+    source : FOOD | RECIPE | MANUAL
+    foodId / recipeId [0..1]
+    grams : Grams [0..1]
+    macros : Macros
+  }
+  class WaterEntry <<AggregateRoot>> {
+    ownerId : ClientId
+    date : LogDate
+    ml : int
+  }
+  enum MealType {
+    BREAKFAST
+    LUNCH
+    DINNER
+    SNACK
+  }
+}
+
+package "Targets (FR-12, FR-13)" {
+  class DailyTarget <<AggregateRoot>> {
+    id = ownerId : ClientId
+    formula : BmrFormulaType
+    bodyFatPercent [0..1]
+    weightKg : BigDecimal
+    waterMl : int
+  }
+  class EnergyExpenditure <<ValueObject>> {
+    bmrKcal, tdeeKcal : int
+  }
+  class NutritionTarget <<ValueObject>> {
+    goal : Goal
+    kcal, proteinG, carbsG, fatG : int
+  }
+  interface BmrFormula <<Strategy>>
+  interface GoalProfileFactory <<AbstractFactory>>
+  class BodyStats <<ValueObject>>
+  class BodyProfile <<ValueObject>>
+  interface ClientProfiles <<port>>
+  interface ClientWeights <<port>>
+}
+
+Food *-- Macros : per100g
+NutritionItem <|.. FoodPortion
+NutritionItem <|.. RecipePortion
+NutritionItem <|.. Recipe
+Recipe o--> NutritionItem
+FoodPortion --> Food
+RecipePortion --> Recipe
+
+MealEntry ..> FoodPortion : macros when logged
+MealEntry ..> RecipePortion : macros when logged
+MealEntry --> MealType
+MealEntry *-- Macros
+
+DailyTarget *-- EnergyExpenditure
+DailyTarget *-- NutritionTarget
+EnergyExpenditure ..> BmrFormula
+NutritionTarget ..> GoalProfileFactory
+BmrFormula ..> BodyStats
+ClientProfiles ..> BodyProfile
+
+legend bottom left
+  Aggregates reference each other by id only, except inside a recipe tree, which is loaded whole.
+  A meal keeps the macros worked out when it was logged, so the history never changes.
+  Ports implemented in nutrition.infrastructure: JPA repositories, OpenFoodFactsAdapter,
+  IdentityClientProfiles (identity.contracts), MetricsClientWeights (metrics.contracts).
+endlegend
+
+@enduml

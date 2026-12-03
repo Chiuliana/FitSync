@@ -2,9 +2,10 @@ package com.fitsync.training.application;
 
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.sharedkernel.DomainEventHandler;
-import com.fitsync.training.domain.DefaultProgressionStrategy;
+import com.fitsync.training.domain.ClientGoals;
 import com.fitsync.training.domain.ExerciseHistory;
 import com.fitsync.training.domain.ExerciseId;
+import com.fitsync.training.domain.GoalProfileFactory;
 import com.fitsync.training.domain.ExerciseRepository;
 import com.fitsync.training.domain.ProgressionEngine;
 import com.fitsync.training.domain.ProgressionSuggestion;
@@ -36,15 +37,17 @@ public final class ProgressionSuggestionHandler implements DomainEventHandler<Wo
     private final ExerciseRepository exercises;
     private final ProgressionSuggestionRepository suggestions;
     private final ProgressionEngine engine;
+    private final ClientGoals goals;
     private final DomainEventDispatcher events;
 
     public ProgressionSuggestionHandler(WorkoutSessionRepository sessions, ExerciseRepository exercises,
                                         ProgressionSuggestionRepository suggestions, ProgressionEngine engine,
-                                        DomainEventDispatcher events) {
+                                        ClientGoals goals, DomainEventDispatcher events) {
         this.sessions = sessions;
         this.exercises = exercises;
         this.suggestions = suggestions;
         this.engine = engine;
+        this.goals = goals;
         this.events = events;
     }
 
@@ -55,19 +58,22 @@ public final class ProgressionSuggestionHandler implements DomainEventHandler<Wo
 
     @Override
     public void handle(WorkoutCompleted event) {
+        // Abstract Factory (pattern 4): the client's goal gives one factory, and every exercise of the workout gets
+        // its strategy from that same factory, so the strategies always belong to one goal.
+        var factory = goals.goalOf(event.clientId()).factory();
         for (var exerciseId : event.exercises()) {
-            suggestNext(event, exerciseId);
+            suggestNext(event, exerciseId, factory);
         }
     }
 
-    private void suggestNext(WorkoutCompleted event, ExerciseId exerciseId) {
+    private void suggestNext(WorkoutCompleted event, ExerciseId exerciseId, GoalProfileFactory factory) {
         // A session can only contain catalogue exercises (checked when the exercise was added), so it exists.
         var exercise = exercises.findById(exerciseId).orElseThrow(
                 () -> new IllegalStateException("The exercise " + exerciseId + " is not in the catalogue"));
         // The completed workout is already saved, so it is the newest entry of the history.
         var history = ExerciseHistory.of(exerciseId,
                 sessions.findCompletedWithExercise(event.clientId(), exerciseId, WORKOUTS_TO_ANALYSE));
-        var strategy = DefaultProgressionStrategy.forExercise(exercise);
+        var strategy = factory.strategyFor(exercise);
 
         // The event lists only exercises with a working set, so the engine always has something to decide from.
         engine.suggest(exercise, history, strategy).ifPresent(target -> {

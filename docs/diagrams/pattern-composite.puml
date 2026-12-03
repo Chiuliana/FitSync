@@ -1,0 +1,67 @@
+@startuml pattern-composite
+title Pattern 5 – Composite (nutrition.domain): recipes made of foods and sub-recipes (FR-11)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "nutrition.domain" {
+  interface NutritionItem <<Component>> {
+    + macros() : Macros
+    + weight() : Grams
+  }
+
+  class FoodPortion <<Leaf>> {
+    + food : Food
+    + weight : Grams
+    + macros() : Macros
+  }
+
+  class RecipePortion <<Leaf wrapping a Composite>> {
+    + recipe : Recipe
+    + weight : Grams
+    + macros() : Macros
+  }
+
+  class Recipe <<Composite>> <<AggregateRoot>> {
+    - items : List<NutritionItem>
+    + add(item : NutritionItem) : Result<Recipe>
+    + macros() : Macros
+    + weight() : Grams
+    + per100g() : Macros
+    ~ containsOrIs(id : RecipeId) : boolean
+  }
+
+  class Food <<AggregateRoot>> {
+    + per100g() : Macros
+  }
+
+  class MealEntry <<AggregateRoot>> {
+    + {static} ofFood(..., food, grams, ...)
+    + {static} ofRecipe(..., recipe, grams, ...)
+  }
+}
+
+package "nutrition.application" {
+  class CreateRecipeHandler <<Client>>
+}
+
+NutritionItem <|.. FoodPortion
+NutritionItem <|.. RecipePortion
+NutritionItem <|.. Recipe
+Recipe "1" o--> "1..50" NutritionItem : items
+FoodPortion --> Food
+RecipePortion --> Recipe : sub-recipe
+CreateRecipeHandler ..> Recipe : add(FoodPortion | RecipePortion)
+MealEntry ..> FoodPortion : macros of a meal
+MealEntry ..> RecipePortion : macros of a meal
+
+legend bottom left
+  Recipe.macros() = sum of items' macros(); a RecipePortion asks its recipe,
+  which asks its own items: the recursion needs no "is it a food or a recipe?".
+  FoodPortion: per100g × grams / 100.  RecipePortion: recipe.macros() × grams / recipe.weight().
+  add() refuses a part that would make the recipe contain itself, directly or through a sub-recipe.
+  Step 5 reuses the same portions to work out the macros of a meal.
+endlegend
+
+@enduml

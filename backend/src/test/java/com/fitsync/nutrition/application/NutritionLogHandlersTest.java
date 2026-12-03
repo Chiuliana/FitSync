@@ -2,18 +2,24 @@ package com.fitsync.nutrition.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitsync.nutrition.domain.BmrFormulaType;
 import com.fitsync.nutrition.domain.ClientId;
+import com.fitsync.nutrition.domain.DailyTarget;
+import com.fitsync.nutrition.domain.DailyTargetRepository;
+import com.fitsync.nutrition.domain.EnergyExpenditure;
 import com.fitsync.nutrition.domain.Food;
 import com.fitsync.nutrition.domain.FoodId;
 import com.fitsync.nutrition.domain.FoodPortion;
 import com.fitsync.nutrition.domain.FoodRepository;
 import com.fitsync.nutrition.domain.FoodSearch;
+import com.fitsync.nutrition.domain.Goal;
 import com.fitsync.nutrition.domain.Grams;
 import com.fitsync.nutrition.domain.LogDate;
 import com.fitsync.nutrition.domain.Macros;
 import com.fitsync.nutrition.domain.MealEntry;
 import com.fitsync.nutrition.domain.MealEntryRepository;
 import com.fitsync.nutrition.domain.NutritionErrors;
+import com.fitsync.nutrition.domain.NutritionTarget;
 import com.fitsync.nutrition.domain.Recipe;
 import com.fitsync.nutrition.domain.RecipeId;
 import com.fitsync.nutrition.domain.RecipeRepository;
@@ -48,7 +54,8 @@ class NutritionLogHandlersTest {
     private final InMemoryRecipes recipes = new InMemoryRecipes();
     private final LogMealHandler logMeal = new LogMealHandler(meals, new InMemoryFoods(), recipes, CLOCK);
     private final LogWaterHandler logWater = new LogWaterHandler(water, CLOCK);
-    private final GetNutritionDayHandler getDay = new GetNutritionDayHandler(meals, water);
+    private final InMemoryTargets targets = new InMemoryTargets();
+    private final GetNutritionDayHandler getDay = new GetNutritionDayHandler(meals, water, targets);
 
     @Test
     void logsAFoodARecipeAndAManualMeal() {
@@ -148,6 +155,24 @@ class NutritionLogHandlersTest {
     }
 
     @Test
+    void aDayComparesWithTheClientsTargets() {
+        targets.saved = DailyTarget.reconstitute(new ClientId(ANA), BmrFormulaType.MIFFLIN_ST_JEOR, null,
+                new BigDecimal("60"), new EnergyExpenditure(BmrFormulaType.MIFFLIN_ST_JEOR, 1320, 2046),
+                new NutritionTarget(Goal.MAINTAIN, BmrFormulaType.MIFFLIN_ST_JEOR, 2046, 108, 251, 68), 2100,
+                CLOCK.instant());
+        logMeal.handle(food("BREAKFAST", OATS.id().value(), "40"));          // 151.60 kcal
+        logWater.handle(new LogWaterCommand(ANA, TODAY, 500));
+
+        var target = getDay.handle(new GetNutritionDayQuery(ANA, TODAY)).target();
+
+        assertThat(target.kcal()).isEqualTo(2046);
+        assertThat(target.remainingKcal()).isEqualTo(2046 - 152);            // 151.60 rounds to 152
+        assertThat(target.waterMl()).isEqualTo(2100);
+        assertThat(target.remainingWaterMl()).isEqualTo(1600);
+        assertThat(getDay.handle(new GetNutritionDayQuery(UUID.randomUUID(), TODAY)).target()).isNull();
+    }
+
+    @Test
     void anEmptyDayIsAllZeros() {
         var day = getDay.handle(new GetNutritionDayQuery(ANA, TODAY));
 
@@ -195,6 +220,20 @@ class NutritionLogHandlersTest {
         @Override
         public List<WaterEntry> findByOwnerAndDate(ClientId owner, LogDate date) {
             return stored.stream().filter(e -> e.ownerId().equals(owner) && e.date().equals(date)).toList();
+        }
+    }
+
+    private static final class InMemoryTargets implements DailyTargetRepository {
+        DailyTarget saved;
+
+        @Override
+        public Optional<DailyTarget> findByOwner(ClientId owner) {
+            return Optional.ofNullable(saved).filter(target -> target.ownerId().equals(owner));
+        }
+
+        @Override
+        public void save(DailyTarget target) {
+            saved = target;
         }
     }
 

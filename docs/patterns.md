@@ -8,13 +8,13 @@ Each entry follows the same structure: **problem → why this pattern (and the r
 | 1 | [Builder](#1-builder) | Training, Coaching | **Implemented** (Training); Coaching planned (week 5) |
 | 2 | Prototype | Coaching | Planned (week 5) |
 | 3 | Factory Method | Notification | Planned (week 7) |
-| 4 | Abstract Factory | Nutrition + Training | Planned (week 4) |
-| 5 | Composite | Nutrition | Planned (week 4) |
+| 4 | [Abstract Factory](#4-abstract-factory) | Nutrition + Training | **Implemented** |
+| 5 | [Composite](#5-composite) | Nutrition | **Implemented** |
 | 6 | Proxy (protection) | Social | Planned (week 6) |
-| 7 | Adapter | Nutrition | Planned (week 4) |
+| 7 | [Adapter](#7-adapter) | Nutrition | **Implemented** |
 | 8 | Facade | Reporting | Planned (week 7) |
 | 9 | Decorator | Notification | Planned (week 7) |
-| 10 | [Strategy](#10-strategy) | Nutrition, Training | **Implemented** (Training); Nutrition planned (week 4) |
+| 10 | [Strategy](#10-strategy) | Nutrition, Training | **Implemented** |
 | 11 | [Observer](#11-observer) | sharedkernel | **Implemented** |
 | 12 | State | Social | Planned (week 6) |
 | 13 | [Command](#13-command) | Training | **Implemented** |
@@ -83,9 +83,232 @@ Source: [`diagrams/pattern-builder.puml`](diagrams/pattern-builder.puml) · PNG:
 
 ---
 
+## 4. Abstract Factory
+
+**Category:** creational · **Modules:** `nutrition.domain` + `training.domain` · **Requirements:** FR-09 (progression), FR-12 (calorie and macro targets)
+
+### Problem
+The client's goal (cut, bulk, maintain) changes several things at once, and they must always belong together
+(specification, section 7):
+
+| Goal | Calories | Protein, fat | Compound lifts | Isolation lifts |
+|---|---|---|---|---|
+| Cut | −20 %, never below the BMR | 2.2 g/kg, 25 % of kcal | RPE-based | double |
+| Bulk | +10 % | 1.8 g/kg, 25 % | linear | double |
+| Maintain (also: no goal yet) | ±0 | 1.8 g/kg, 30 % | double | double |
+
+Written as `if (goal == CUT) ... else if ...` in every place that needs one of these values, the same `switch`
+appears in the calorie target, the macro split and the progression engine. A new goal would have to be added in
+each of them, and nothing would stop a cut's deficit from being combined with a bulk's strategy.
+
+### Why Abstract Factory
+A `GoalProfileFactory` creates **a family of related products**: one concrete factory per goal
+(`CutProfileFactory`, `BulkProfileFactory`, `MaintainProfileFactory`). Each `Goal` value knows its factory
+(`goal.factory()`). The code that uses the products asks the factory it was given and never asks which goal it is,
+so it can only ever receive products of one goal. A new goal is one new factory and one enum value.
+
+**One family, in two halves.** The specification places this pattern in "Nutrition + Training". Modules may not share
+classes, and the products are business rules, so they cannot live in `sharedkernel`. The family is therefore split
+along the module boundary, one half in each module:
+
+- `nutrition.domain.GoalProfileFactory` creates the **calorie adjustment** and the **macro split**, used by
+  `NutritionTarget.calculate`.
+- `training.domain.GoalProfileFactory` creates the **progression strategies** (pattern 10) for compound and isolation
+  exercises, used by `ProgressionSuggestionHandler`. It replaced the week 3 `DefaultProgressionStrategy`.
+
+Both halves are chosen by **the same goal**, read from Identity's public contract (`identity.contracts.Profiles`),
+each through its own port (`ClientProfiles` in Nutrition, `ClientGoals` in Training). So the two halves always match:
+a client on a cut gets a cut's deficit *and* a cut's strategy.
+
+**Rejected alternatives:**
+- *A `switch` on the goal wherever a value is needed:* the same decision in several places, and every new goal edits
+  all of them.
+- *One factory for both modules in `sharedkernel`:* puts nutrition and training rules into the shared kernel and
+  makes it depend on both modules (a dependency cycle).
+- *A factory only in Nutrition, read by Training:* Training would depend on Nutrition, and the specification says the
+  goal chooses Training's default strategy (section 7).
+- *Factory Method (one method per product, chosen by subclassing the user):* fits one product. Here several products
+  must change together, which is exactly what Abstract Factory guarantees.
+
+### Participants
+
+| GoF role | Nutrition half | Training half |
+|---|---|---|
+| AbstractFactory | `GoalProfileFactory` | `GoalProfileFactory` |
+| ConcreteFactory | `CutProfileFactory`, `BulkProfileFactory`, `MaintainProfileFactory` | `CutProfileFactory`, `BulkProfileFactory`, `MaintainProfileFactory` |
+| AbstractProduct / ConcreteProduct | `CalorieAdjustment`, `MacroSplit` (records, values per goal) | `ProgressionStrategy` / `LinearProgression`, `DoubleProgression`, `RpeBasedProgression` |
+| Factory chooser | `Goal.factory()`, the goal from `ClientProfiles` | `Goal.factory()`, the goal from `ClientGoals` (no profile → `MAINTAIN`) |
+| Client | `NutritionTarget.calculate`, called by `SetDailyTargetHandler` | `ProgressionSuggestionHandler` (one factory per workout) |
+
+### Class diagram
+Source: [`diagrams/pattern-abstract-factory.puml`](diagrams/pattern-abstract-factory.puml) ·
+PNG: `diagrams/png/pattern-abstract-factory.png`
+
+### Code
+- Nutrition: [`GoalProfileFactory`](../backend/src/main/java/com/fitsync/nutrition/domain/GoalProfileFactory.java),
+  [`CutProfileFactory`](../backend/src/main/java/com/fitsync/nutrition/domain/CutProfileFactory.java),
+  [`BulkProfileFactory`](../backend/src/main/java/com/fitsync/nutrition/domain/BulkProfileFactory.java),
+  [`MaintainProfileFactory`](../backend/src/main/java/com/fitsync/nutrition/domain/MaintainProfileFactory.java),
+  [`Goal`](../backend/src/main/java/com/fitsync/nutrition/domain/Goal.java), [`NutritionTarget`](../backend/src/main/java/com/fitsync/nutrition/domain/NutritionTarget.java)
+- Training: [`GoalProfileFactory`](../backend/src/main/java/com/fitsync/training/domain/GoalProfileFactory.java),
+  [`CutProfileFactory`](../backend/src/main/java/com/fitsync/training/domain/CutProfileFactory.java),
+  [`BulkProfileFactory`](../backend/src/main/java/com/fitsync/training/domain/BulkProfileFactory.java),
+  [`MaintainProfileFactory`](../backend/src/main/java/com/fitsync/training/domain/MaintainProfileFactory.java),
+  [`Goal`](../backend/src/main/java/com/fitsync/training/domain/Goal.java)
+- Where the goal comes from: [`Profiles`](../backend/src/main/java/com/fitsync/identity/contracts/Profiles.java) (Identity's contract),
+  [`IdentityClientProfiles`](../backend/src/main/java/com/fitsync/nutrition/infrastructure/IdentityClientProfiles.java),
+  [`ProfileClientGoals`](../backend/src/main/java/com/fitsync/training/infrastructure/ProfileClientGoals.java)
+
+### Tests
+- Nutrition [`GoalProfileFactoryTest`](../backend/src/test/java/com/fitsync/nutrition/domain/GoalProfileFactoryTest.java): the three goals checked by
+  hand (Ana: TDEE 2046 → cut 1637 kcal, maintain 2046, bulk 2251), **the client works with any factory without
+  knowing its goal**, a deficit never goes below the BMR, the macros add up to the calories, every formula combines
+  with every goal.
+- Training [`GoalProfileFactoryTest`](../backend/src/test/java/com/fitsync/training/domain/GoalProfileFactoryTest.java): each goal creates its own
+  family, and the families really differ.
+- [`ProfileClientGoalsTest`](../backend/src/test/java/com/fitsync/training/infrastructure/ProfileClientGoalsTest.java),
+  [`ContractAdaptersTest`](../backend/src/test/java/com/fitsync/nutrition/infrastructure/ContractAdaptersTest.java): both halves read the goal from
+  Identity's contract; Training falls back to `MAINTAIN`, Nutrition refuses to guess.
+- [`SuggestionApiTest`](../backend/src/test/java/com/fitsync/training/web/SuggestionApiTest.java) and
+  [`DailyTargetApiTest`](../backend/src/test/java/com/fitsync/nutrition/web/DailyTargetApiTest.java): over HTTP, the goal saved in the profile changes
+  both the progression strategy and the calorie target.
+
+---
+
+## 5. Composite
+
+**Category:** structural · **Module:** `nutrition.domain` · **Requirements:** FR-11 (recipes), FR-10 (meal logging)
+
+### Problem
+A recipe is made of foods ("40 g oats, 200 ml milk, 1 banana"), but it can also contain another recipe ("granola"
+inside "breakfast bowl"), which contains its own foods, and so on. The calories and macros of a recipe are the sum of
+its parts, whatever each part is. Code that asks "is this part a food or a recipe?" at every level needs a separate
+loop for each depth, and a recipe inside a recipe inside a recipe breaks it.
+
+### Why Composite
+`NutritionItem` is the one question everybody asks: *what are your macros, and how much do you weigh?*
+- A **leaf** answers alone: a `FoodPortion` is the food's values per 100 g × grams / 100.
+- A **composite** answers by asking its parts: `Recipe.macros()` is the sum of its items' `macros()`.
+- A `RecipePortion` (an amount of a recipe used inside another one) asks its recipe and scales the answer.
+
+So a recipe of any depth is added up by one line of code, and the recursion happens by itself. The tree also
+protects itself: `Recipe.add` refuses a part that would make the recipe contain itself, directly or through a
+sub-recipe (otherwise the sum would never end), and a recipe has at most 50 items.
+
+The pattern pays off a second time in meal logging: a meal of "250 g of the breakfast bowl" is a `RecipePortion`, and
+a meal of "40 g of oats" is a `FoodPortion`. `MealEntry` asks the portion for its macros, without knowing which kind
+it is, and stores them so the history never changes when a recipe is edited later.
+
+**Rejected alternatives:**
+- *Two lists in a recipe (`foods` and `subRecipes`) with two loops:* every user of a recipe needs both loops, and the
+  depth is limited by how many loops were written.
+- *Saving the totals in the recipe:* the totals would go stale when a sub-recipe changes, and nothing would check
+  for cycles.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Component | `NutritionItem` (`macros()`, `weight()`) |
+| Leaf | `FoodPortion` (a food + grams) |
+| Composite | `Recipe` (aggregate root; `add`, cycle check, `per100g()`) |
+| Leaf wrapping a composite | `RecipePortion` (an amount of a recipe used as an item) |
+| Client | `CreateRecipeHandler`, `MealEntry.ofFood` / `ofRecipe` |
+
+### Class diagram
+Source: [`diagrams/pattern-composite.puml`](diagrams/pattern-composite.puml) · PNG: `diagrams/png/pattern-composite.png`
+
+### Code
+- [`NutritionItem`](../backend/src/main/java/com/fitsync/nutrition/domain/NutritionItem.java),
+  [`FoodPortion`](../backend/src/main/java/com/fitsync/nutrition/domain/FoodPortion.java),
+  [`RecipePortion`](../backend/src/main/java/com/fitsync/nutrition/domain/RecipePortion.java),
+  [`Recipe`](../backend/src/main/java/com/fitsync/nutrition/domain/Recipe.java)
+- [`MealEntry`](../backend/src/main/java/com/fitsync/nutrition/domain/MealEntry.java) (uses the portions to log a meal)
+
+### Tests
+- [`RecipeTest`](../backend/src/test/java/com/fitsync/nutrition/domain/RecipeTest.java): a recipe is the sum of its parts, **a sub-recipe is added up
+  through its own parts, at any depth**, foods and recipes are treated the same way, a recipe cannot contain itself
+  (directly or through a sub-recipe), the same sub-recipe twice is not a cycle, the 50-item limit.
+- [`RecipeHandlersTest`](../backend/src/test/java/com/fitsync/nutrition/application/RecipeHandlersTest.java),
+  [`JpaRecipeRepositoryTest`](../backend/src/test/java/com/fitsync/nutrition/infrastructure/JpaRecipeRepositoryTest.java),
+  [`RecipeApiTest`](../backend/src/test/java/com/fitsync/nutrition/web/RecipeApiTest.java): a nested recipe is created over HTTP, saved and loaded back
+  as the same tree.
+- [`MealAndWaterEntryTest`](../backend/src/test/java/com/fitsync/nutrition/domain/MealAndWaterEntryTest.java): a meal from a recipe keeps the macros of
+  its portion.
+
+---
+
+## 7. Adapter
+
+**Category:** structural · **Module:** `nutrition` · **Requirements:** FR-10 (food search, external food database)
+
+### Problem
+FitSync's own catalogue holds the common foods, but clients also search for branded products. Open Food Facts has
+millions of them, through an HTTP API with its own JSON: products in `hits`, values in a map called `nutriments` with
+keys like `energy-kcal_100g`, energy sometimes only in kilojoules, brands as a list or a string, missing or impossible
+values. If the application layer read that JSON, the use case would be tied to one external service: its format,
+its failures, and its changes.
+
+The format did change during development: the old search endpoint (`/cgi/search.pl`) answered 503 most of the time,
+and the project moved to `search.openfoodfacts.org`.
+
+### Why Adapter
+The domain says what it needs in its own words, as a port: `FoodCatalog.search(FoodSearch, limit)` returns a list of
+`Food`. `OpenFoodFactsAdapter` implements that port and is the only class that knows Open Food Facts. It sends the
+request, reads the JSON, and translates each product into a `Food`:
+- kJ → kcal when only kilojoules are given (1 kcal = 4.184 kJ);
+- values rounded to 0.01;
+- products with missing or impossible values are left out.
+
+Any failure (timeout, error, unreadable answer) becomes an empty list, so a search still shows the local results.
+`SearchFoodsHandler` asks the external catalogue only when the local one finds fewer than 5 foods, and saves the
+external foods it uses, so they get a FitSync id and are not saved twice.
+
+**Moving to the new endpoint changed only the adapter**, and its test. No use case, controller or other test
+changed, which is exactly what the pattern promises.
+
+**Rejected alternatives:**
+- *Calling `RestClient` inside `SearchFoodsHandler`:* the application layer would depend on HTTP and on Open Food
+  Facts' JSON, and could be tested only with a fake server.
+- *Generating a client from an OpenAPI description:* still exposes the external model, and Open Food Facts' search
+  API has no stable description to generate from.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Target | `FoodCatalog` (domain port) |
+| Adapter | `OpenFoodFactsAdapter` (`nutrition.infrastructure`) |
+| Adaptee | Open Food Facts Search API (`search.openfoodfacts.org/search`), read as `SearchResponse` / `Product` records |
+| Client | `SearchFoodsHandler` |
+| Wiring | `NutritionConfiguration.externalFoodCatalog` (the adapter when enabled, a catalogue that finds nothing in tests) |
+
+### Class diagram
+Source: [`diagrams/pattern-adapter.puml`](diagrams/pattern-adapter.puml) · PNG: `diagrams/png/pattern-adapter.png`
+
+### Code
+- [`FoodCatalog`](../backend/src/main/java/com/fitsync/nutrition/domain/FoodCatalog.java)
+- [`OpenFoodFactsAdapter`](../backend/src/main/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsAdapter.java),
+  [`OpenFoodFactsProperties`](../backend/src/main/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsProperties.java),
+  [`NutritionConfiguration`](../backend/src/main/java/com/fitsync/nutrition/infrastructure/NutritionConfiguration.java)
+- [`SearchFoodsHandler`](../backend/src/main/java/com/fitsync/nutrition/application/SearchFoodsHandler.java)
+
+### Tests
+- [`OpenFoodFactsAdapterTest`](../backend/src/test/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsAdapterTest.java): against a fake server,
+  never the internet. It checks that the adapter asks Open Food Facts in its own format, **translates a product into
+  a `Food` with exact values per 100 g**, converts kilojoules, leaves out products it cannot trust, and turns an
+  error, a timeout or an unreadable answer into no foods.
+- [`SearchFoodsHandlerTest`](../backend/src/test/java/com/fitsync/nutrition/application/SearchFoodsHandlerTest.java): with a fake `FoodCatalog`
+  (the port makes this possible). Enough local results mean no external call; external foods are saved once; an
+  unavailable catalogue still gives the local results.
+- [`ExternalFoodSearchApiTest`](../backend/src/test/java/com/fitsync/nutrition/web/ExternalFoodSearchApiTest.java): over HTTP, an external food is
+  saved and keeps its FitSync id.
+
+---
+
 ## 10. Strategy
 
-**Category:** behavioral · **Module:** `training.domain` · **Requirements:** FR-09 (progression suggestion)
+**Category:** behavioral · **Modules:** `training.domain`, `nutrition.domain` · **Requirements:** FR-09 (progression suggestion), FR-12 (BMR and TDEE)
 
 ### Problem
 After a workout, the system proposes the weight and reps for the next one (specification, section 7). *How much*
@@ -93,6 +316,10 @@ heavier depends on the kind of exercise and lifter: a squat goes up 5 kg each ti
 reps from 8 to 12 and only then the smallest step (double progression), an advanced lifter adjusts the weight to keep
 RPE at 8 (RPE-based). Writing all three in one method means a growing `if/switch` on the strategy name, which every
 new strategy has to change, and which cannot be tested one strategy at a time.
+
+Nutrition has the same problem with the **basal metabolic rate** (BMR, specification, FR-12). Three accepted formulas
+give different answers from different data: Mifflin-St Jeor (the default) and Harris-Benedict use weight, height, age
+and sex; Katch-McArdle uses only lean mass, so it needs the body fat. The client chooses one.
 
 ### Why Strategy
 `ProgressionStrategy` is an interface with two questions: *which rep range do you aim for?* (`repRange`) and *what is
@@ -103,9 +330,17 @@ The strategy works together with the rule chain (pattern 14): **the rules decide
 decides *how much*.** `IncreaseRule` is the only rule that calls `strategy.increase(...)`; `TooHardRule` and
 `HoldRule` only read the strategy's rep range.
 
-Today `DefaultProgressionStrategy` picks the strategy from the exercise type (compound → linear, isolation → double),
-as the table in section 7 says. In week 4 an Abstract Factory chosen by the client's goal (pattern 4) replaces it,
-without touching any strategy or rule.
+**Who chooses the strategy:** the client's goal, through an Abstract Factory (pattern 4). For example, a cut
+uses RPE-based progression for compound lifts, and a bulk uses linear progression. In week 3,
+`DefaultProgressionStrategy` chose by the exercise type alone. In week 4 the goal's factory replaced it, and **no
+strategy and no rule changed**: the proof that the strategies are really independent of who chooses them.
+
+**In Nutrition**, `BmrFormula` is the strategy, with `bmr(BodyStats)`. `MifflinStJeor`, `HarrisBenedict` and
+`KatchMcArdle` are the concrete strategies. The context is `EnergyExpenditure.of(formula, body, activity)`: it asks
+the formula for the BMR, multiplies by the activity level to get the TDEE, and rounds only at the end. It never
+knows which formula it has. `BmrFormulaType` turns the client's choice (a name in the request) into the strategy
+object; leaving it out means Mifflin-St Jeor. A formula that cannot answer refuses instead of guessing: Katch-McArdle
+without a body fat value returns `BODY_FAT_REQUIRED`.
 
 **Rejected alternatives:**
 - *An enum `StrategyType` with a `switch` inside the engine:* every new strategy edits the engine (closed for
@@ -115,12 +350,12 @@ without touching any strategy or rule.
 
 ### Participants
 
-| GoF role | FitSync class |
-|---|---|
-| Strategy | `ProgressionStrategy` |
-| ConcreteStrategy | `LinearProgression`, `DoubleProgression`, `RpeBasedProgression` |
-| Context | `ProgressionContext` (exercise + history + strategy), used by `IncreaseRule`, `TooHardRule`, `HoldRule` |
-| Client (chooses the strategy) | `ProgressionSuggestionHandler`, via `DefaultProgressionStrategy` (Abstract Factory in week 4) |
+| GoF role | Training (FR-09) | Nutrition (FR-12) |
+|---|---|---|
+| Strategy | `ProgressionStrategy` | `BmrFormula` |
+| ConcreteStrategy | `LinearProgression`, `DoubleProgression`, `RpeBasedProgression` | `MifflinStJeor`, `HarrisBenedict`, `KatchMcArdle` |
+| Context | `ProgressionContext` (exercise + history + strategy), used by `IncreaseRule`, `TooHardRule`, `HoldRule` | `EnergyExpenditure` (BMR → TDEE) |
+| Client (chooses the strategy) | `ProgressionSuggestionHandler`, via the goal's `GoalProfileFactory` (pattern 4) | `SetDailyTargetHandler`, via `BmrFormulaType` (the client's choice) |
 
 ### Class diagram
 Source: [`diagrams/pattern-strategy.puml`](diagrams/pattern-strategy.puml) · PNG: `diagrams/png/pattern-strategy.png`
@@ -130,7 +365,12 @@ Source: [`diagrams/pattern-strategy.puml`](diagrams/pattern-strategy.puml) · PN
 - [`LinearProgression`](../backend/src/main/java/com/fitsync/training/domain/LinearProgression.java),
   [`DoubleProgression`](../backend/src/main/java/com/fitsync/training/domain/DoubleProgression.java),
   [`RpeBasedProgression`](../backend/src/main/java/com/fitsync/training/domain/RpeBasedProgression.java)
-- [`DefaultProgressionStrategy`](../backend/src/main/java/com/fitsync/training/domain/DefaultProgressionStrategy.java)
+- [`BmrFormula`](../backend/src/main/java/com/fitsync/nutrition/domain/BmrFormula.java),
+  [`MifflinStJeor`](../backend/src/main/java/com/fitsync/nutrition/domain/MifflinStJeor.java),
+  [`HarrisBenedict`](../backend/src/main/java/com/fitsync/nutrition/domain/HarrisBenedict.java),
+  [`KatchMcArdle`](../backend/src/main/java/com/fitsync/nutrition/domain/KatchMcArdle.java),
+  [`EnergyExpenditure`](../backend/src/main/java/com/fitsync/nutrition/domain/EnergyExpenditure.java),
+  [`BmrFormulaType`](../backend/src/main/java/com/fitsync/nutrition/domain/BmrFormulaType.java)
 
 ### Tests
 - [`ProgressionStrategiesTest`](../backend/src/test/java/com/fitsync/training/domain/ProgressionStrategiesTest.java):
@@ -138,8 +378,14 @@ Source: [`diagrams/pattern-strategy.puml`](diagrams/pattern-strategy.puml) · PN
   +5 kg legs, rounding up to a machine's 5 kg step; double progression back to 8 reps; RPE-based at least one step.
 - [`ProgressionEngineTest`](../backend/src/test/java/com/fitsync/training/domain/ProgressionEngineTest.java):
   a cable fly over six workouts, 8 → 9 → 10 → 11 → 12 → 12 reps, then +2.5 kg and back to 8.
-- [`ProgressionSuggestionTest`](../backend/src/test/java/com/fitsync/training/domain/ProgressionSuggestionTest.java):
-  compound exercises get linear progression, isolation exercises double progression.
+- [`ProgressionSuggestionHandlerTest`](../backend/src/test/java/com/fitsync/training/application/ProgressionSuggestionHandlerTest.java):
+  the same workout gets a different strategy when the client's goal changes.
+- [`BmrFormulaTest`](../backend/src/test/java/com/fitsync/nutrition/domain/BmrFormulaTest.java): each formula checked by hand (Ana, 30, 165 cm,
+  60 kg: Mifflin-St Jeor 1320 kcal), **the context works with any formula without knowing which one**, a new formula
+  is a new class and the context does not change, Katch-McArdle refuses to guess without body fat, rounding only at
+  the end.
+- [`SetDailyTargetHandlerTest`](../backend/src/test/java/com/fitsync/nutrition/application/SetDailyTargetHandlerTest.java): the client's choice of
+  formula changes the target (Harris-Benedict, Katch-McArdle with 25 % body fat).
 
 ---
 

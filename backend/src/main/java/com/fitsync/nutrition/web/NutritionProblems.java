@@ -13,7 +13,11 @@ import org.springframework.http.ResponseEntity;
  */
 final class NutritionProblems {
 
-    private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.of();
+    private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.of(
+            "nutrition.target.not-set", HttpStatus.NOT_FOUND,
+            // the request is fine, but the client's data is not ready yet: fill in the profile, log a weight
+            "nutrition.target.profile-missing", HttpStatus.CONFLICT,
+            "nutrition.target.weight-missing", HttpStatus.CONFLICT);
 
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {
         return toResponse(error, STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST));

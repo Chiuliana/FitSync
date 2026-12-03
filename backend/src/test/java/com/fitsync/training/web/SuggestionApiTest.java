@@ -3,6 +3,7 @@ package com.fitsync.training.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -48,6 +49,7 @@ class SuggestionApiTest {
     @Test
     void twoGoodWorkoutsInARowEarnAHeavierWeight() throws Exception {
         String ana = logIn("CLIENT");
+        setGoal(ana, "BULK");                       // a bulk progresses compound lifts linearly (pattern 4)
 
         String first = completeBenchWorkout(ana, "80");
         mvc.perform(get(SUGGESTION).header("Authorization", "Bearer " + ana))
@@ -70,6 +72,23 @@ class SuggestionApiTest {
             assertThat(event.target().weight()).isEqualTo(Weight.of("82.5"));
             assertThat(event.target().reason()).isEqualTo(ProgressionReason.INCREASE);
         });
+    }
+
+    @Test
+    void theGoalChoosesTheProgressionStrategy() throws Exception {
+        // The same workout, 2 × 5 × 80 kg at RPE 8, for a client who keeps their weight and one with no profile:
+        // both get the maintenance family, double progression (8–12 reps). 5 reps is below 8, so: keep 80 kg, aim for 8.
+        String maintaining = logIn("CLIENT");
+        setGoal(maintaining, "MAINTAIN");
+        String noProfile = logIn("CLIENT");
+
+        for (String client : new String[] {maintaining, noProfile}) {
+            completeBenchWorkout(client, "80");
+            mvc.perform(get(SUGGESTION).header("Authorization", "Bearer " + client))
+                    .andExpect(jsonPath("$.weightKg").value(80.0))
+                    .andExpect(jsonPath("$.targetReps").value(8))
+                    .andExpect(jsonPath("$.reason").value("TOO_HARD"));
+        }
     }
 
     @Test
@@ -103,6 +122,15 @@ class SuggestionApiTest {
     }
 
     // --- helpers
+
+    /** Fills in the client's profile with {@code goal}; the other fields do not matter to Training. */
+    private void setGoal(String token, String goal) throws Exception {
+        mvc.perform(put("/api/v1/me/profile").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"birthDate": "2000-06-15", "sex": "FEMALE", "heightCm": 168,
+                                 "activityLevel": "MODERATE", "goal": "%s"}""".formatted(goal)))
+                .andExpect(status().is2xxSuccessful());
+    }
 
     /** A workout with two working sets of 5 bench presses at {@code kg}, RPE 8, completed. */
     private String completeBenchWorkout(String token, String kg) throws Exception {
