@@ -50,12 +50,4 @@ class ProgressionSuggestionTest {
         assertThat(loaded.status()).isEqualTo(SuggestionStatus.SUPERSEDED);
         assertThat(loaded.pullDomainEvents()).isEmpty();
     }
-
-    @Test
-    void compoundExercisesProgressLinearlyAndIsolationExercisesByDoubleProgression() {
-        assertThat(DefaultProgressionStrategy.forExercise(ProgressionFixtures.BENCH))
-                .isInstanceOf(LinearProgression.class);
-        assertThat(DefaultProgressionStrategy.forExercise(ProgressionFixtures.CABLE_FLY))
-                .isInstanceOf(DoubleProgression.class);
-    }
 }

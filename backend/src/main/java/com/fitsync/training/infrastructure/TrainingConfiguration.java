@@ -15,6 +15,7 @@ import com.fitsync.training.application.RedoHandler;
 import com.fitsync.training.application.RemoveSetHandler;
 import com.fitsync.training.application.StartWorkoutHandler;
 import com.fitsync.training.application.UndoHandler;
+import com.fitsync.training.domain.ClientGoals;
 import com.fitsync.training.domain.ExerciseRepository;
 import com.fitsync.training.domain.PersonalRecordRepository;
 import com.fitsync.training.domain.ProgressionEngine;
@@ -92,14 +93,16 @@ class TrainingConfiguration {
 
     /**
      * The second observer of {@code WorkoutCompleted} (pattern 11): it runs the progression engine, built once with the
-     * rule chain in its standard order (pattern 14), for every trained exercise (FR-09).
+     * rule chain in its standard order (pattern 14), for every trained exercise (FR-09), with the progression
+     * strategies of the client's goal (Abstract Factory, pattern 4).
      */
     @Bean
     ProgressionSuggestionHandler progressionSuggestionHandler(WorkoutSessionRepository sessions,
                                                               ExerciseRepository exercises,
                                                               ProgressionSuggestionRepository suggestions,
-                                                              DomainEventDispatcher events) {
-        return new ProgressionSuggestionHandler(sessions, exercises, suggestions, ProgressionEngine.standard(), events);
+                                                              ClientGoals goals, DomainEventDispatcher events) {
+        return new ProgressionSuggestionHandler(sessions, exercises, suggestions, ProgressionEngine.standard(), goals,
+                events);
     }
 
     @Bean

@@ -69,6 +69,9 @@ public final class NutritionErrors {
             new DomainError("nutrition.formula.unknown",
                     "The formula must be MIFFLIN_ST_JEOR, HARRIS_BENEDICT or KATCH_MCARDLE");
 
+    public static final DomainError GOAL_UNKNOWN =
+            new DomainError("nutrition.goal.unknown", "The goal must be CUT, BULK or MAINTAIN");
+
     private NutritionErrors() {
     }
 }

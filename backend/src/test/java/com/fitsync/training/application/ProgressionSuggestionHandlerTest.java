@@ -11,6 +11,7 @@ import com.fitsync.training.domain.Equipment;
 import com.fitsync.training.domain.Exercise;
 import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.ExerciseType;
+import com.fitsync.training.domain.Goal;
 import com.fitsync.training.domain.MuscleGroup;
 import com.fitsync.training.domain.NextTarget;
 import com.fitsync.training.domain.ProgressionEngine;
@@ -23,6 +24,8 @@ import com.fitsync.training.domain.Weight;
 import com.fitsync.training.domain.WorkoutCompleted;
 import com.fitsync.training.domain.WorkoutSession;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -44,8 +47,11 @@ class ProgressionSuggestionHandlerTest {
     private final InMemoryWorkoutSessionRepository sessions = new InMemoryWorkoutSessionRepository();
     private final InMemoryProgressionSuggestionRepository suggestions = new InMemoryProgressionSuggestionRepository();
     private final RecordingEventDispatcher events = new RecordingEventDispatcher();
+    /** Every client bulks unless a test says otherwise: the specification's table (compound linear, isolation double). */
+    private final Map<ClientId, Goal> goals = new HashMap<>();
     private final ProgressionSuggestionHandler handler = new ProgressionSuggestionHandler(sessions,
-            new InMemoryExerciseRepository(BENCH, CABLE_FLY), suggestions, ProgressionEngine.standard(), events);
+            new InMemoryExerciseRepository(BENCH, CABLE_FLY), suggestions, ProgressionEngine.standard(),
+            client -> goals.getOrDefault(client, Goal.BULK), events);
 
     @Test
     void observesWorkoutCompleted() {
@@ -69,6 +75,20 @@ class ProgressionSuggestionHandlerTest {
 
         assertThat(events.published).hasSize(2).allSatisfy(event ->
                 assertThat(event).isInstanceOf(ProgressionSuggested.class));
+    }
+
+    @Test
+    void theClientsGoalChoosesTheStrategiesOfTheWholeWorkout() {
+        goals.put(ANA, Goal.MAINTAIN);
+
+        handler.handle(complete(ANA, MONDAY, "100", 5));
+
+        // Maintain (pattern 4): double progression for every lift. The bench's 5 reps are below 8: keep 100 kg, aim
+        // for 8. Under a bulk the same workout gave "hold at 5" (linear), see the first test.
+        assertThat(suggestions.findLatest(ANA, BENCH.id()).orElseThrow().target())
+                .isEqualTo(target("100", 8, ProgressionReason.TOO_HARD));
+        assertThat(suggestions.findLatest(ANA, CABLE_FLY.id()).orElseThrow().target())
+                .isEqualTo(target("20", 9, ProgressionReason.HOLD));
     }
 
     @Test
