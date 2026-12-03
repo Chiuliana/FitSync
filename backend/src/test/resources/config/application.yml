@@ -1,0 +1,7 @@
+# Test-only settings. Spring Boot reads classpath:/config/application.yml after, and on top of,
+# classpath:/application.yml, so only the values below change; everything else comes from the main file.
+
+fitsync:
+  nutrition:
+    open-food-facts:
+      enabled: false # tests never call the internet; OpenFoodFactsAdapterTest uses a fake HTTP server instead
