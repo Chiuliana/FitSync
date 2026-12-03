@@ -18,6 +18,12 @@ public final class SocialErrors {
     public static final DomainError FRIEND_REQUEST_ANSWERED =
             new DomainError("social.friendship.answered", "This friend request has already been answered");
 
+    public static final DomainError USER_NOT_FOUND =
+            new DomainError("social.user.not-found", "No client is registered with this email");
+
+    public static final DomainError ANSWER_UNKNOWN =
+            new DomainError("social.friendship.answer-unknown", "The answer must be ACCEPT or REJECT");
+
     private SocialErrors() {
     }
 }
