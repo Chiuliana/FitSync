@@ -54,6 +54,31 @@ public record Weight(BigDecimal kg) implements ValueObject, Comparable<Weight> {
         return kg.remainder(step.kg).signum() == 0;
     }
 
+    public Weight plus(Weight other) {
+        return new Weight(kg.add(other.kg));
+    }
+
+    /**
+     * This weight multiplied by {@code factor}, then rounded to a whole number of steps (FR-09). The progression engine
+     * uses it so that every weight it suggests can actually be loaded: 102.5 kg × 0.9 = 92.25 kg, which rounded down to
+     * a 2.5 kg step becomes 90 kg.
+     *
+     * @param mode {@link RoundingMode#DOWN} for a deload (at least as light as asked), {@link RoundingMode#UP} for an
+     *             increase (at least as heavy as asked)
+     */
+    public Weight timesInSteps(BigDecimal factor, Weight step, RoundingMode mode) {
+        if (!step.isPositive()) {
+            throw new IllegalArgumentException("The step must be greater than zero: " + step);
+        }
+        BigDecimal steps = kg.multiply(factor).divide(step.kg, 0, mode);
+        return new Weight(steps.multiply(step.kg));
+    }
+
+    /** This weight rounded to a whole number of steps; see {@link #timesInSteps}. */
+    public Weight roundedToSteps(Weight step, RoundingMode mode) {
+        return timesInSteps(BigDecimal.ONE, step, mode);
+    }
+
     @Override
     public int compareTo(Weight other) {
         return kg.compareTo(other.kg);

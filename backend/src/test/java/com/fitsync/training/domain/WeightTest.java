@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import com.fitsync.sharedkernel.Result;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -51,5 +52,19 @@ class WeightTest {
     @Test
     void printsInKilograms() {
         assertThat(Weight.of("60")).hasToString("60.00 kg");
+    }
+
+    @Test
+    void multipliesAndRoundsToAWholeNumberOfSteps() {
+        var step = Weight.of("2.5");
+
+        assertThat(Weight.of("102.5").timesInSteps(new BigDecimal("0.9"), step, RoundingMode.DOWN))
+                .isEqualTo(Weight.of("90"));      // 92.25 kg cannot be loaded: down to 90
+        assertThat(Weight.of("100").timesInSteps(new BigDecimal("1.08"), step, RoundingMode.UP))
+                .isEqualTo(Weight.of("110"));     // 108 kg cannot be loaded: up to 110
+        assertThat(Weight.of("2.5").roundedToSteps(Weight.of("5"), RoundingMode.UP)).isEqualTo(Weight.of("5"));
+        assertThat(Weight.of("100").plus(Weight.of("2.5"))).isEqualTo(Weight.of("102.5"));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Weight.of("100").roundedToSteps(Weight.of("0"), RoundingMode.UP));
     }
 }

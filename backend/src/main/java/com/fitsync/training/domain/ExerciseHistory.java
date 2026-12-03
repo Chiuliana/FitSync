@@ -44,4 +44,39 @@ public record ExerciseHistory(ExerciseId exerciseId, List<ExercisePerformance> p
     public boolean isEmpty() {
         return performances.isEmpty();
     }
+
+    // --- what the progression engine reads (FR-09)
+
+    /** The same history without the workouts where the exercise had only warm-ups: they say nothing about progress. */
+    public ExerciseHistory withWorkingSetsOnly() {
+        return new ExerciseHistory(exerciseId, performances.stream().filter(ExercisePerformance::hasWorkingSets).toList());
+    }
+
+    /** The most recent performance. */
+    public ExercisePerformance latest() {
+        if (performances.isEmpty()) {
+            throw new IllegalStateException("The history of " + exerciseId + " is empty");
+        }
+        return performances.getFirst();
+    }
+
+    /** The {@code count} most recent performances, the newest first; fewer if the history is shorter. */
+    public List<ExercisePerformance> latest(int count) {
+        return performances.subList(0, Math.min(count, performances.size()));
+    }
+
+    /**
+     * How many sessions in a row, counting back from the latest, went no better than the one before them (see
+     * {@link ExercisePerformance#stalledComparedTo}). Three stalled sessions need four performances.
+     */
+    public int stalledSessions() {
+        int stalled = 0;
+        for (int i = 0; i + 1 < performances.size(); i++) {
+            if (!performances.get(i).stalledComparedTo(performances.get(i + 1))) {
+                break;
+            }
+            stalled++;
+        }
+        return stalled;
+    }
 }
