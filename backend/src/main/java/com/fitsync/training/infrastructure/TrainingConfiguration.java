@@ -6,6 +6,8 @@ import com.fitsync.training.application.AddSetHandler;
 import com.fitsync.training.application.CompleteWorkoutHandler;
 import com.fitsync.training.application.EditSetHandler;
 import com.fitsync.training.application.GetExerciseHistoryHandler;
+import com.fitsync.training.application.GetSuggestionHandler;
+import com.fitsync.training.application.ProgressionSuggestionHandler;
 import com.fitsync.training.application.PersonalRecordDetector;
 import com.fitsync.training.application.GetWorkoutHandler;
 import com.fitsync.training.application.ListExercisesHandler;
@@ -15,6 +17,8 @@ import com.fitsync.training.application.StartWorkoutHandler;
 import com.fitsync.training.application.UndoHandler;
 import com.fitsync.training.domain.ExerciseRepository;
 import com.fitsync.training.domain.PersonalRecordRepository;
+import com.fitsync.training.domain.ProgressionEngine;
+import com.fitsync.training.domain.ProgressionSuggestionRepository;
 import com.fitsync.training.domain.SetValidationChain;
 import com.fitsync.training.domain.WorkoutSessionRepository;
 import java.time.Clock;
@@ -84,6 +88,24 @@ class TrainingConfiguration {
     PersonalRecordDetector personalRecordDetector(WorkoutSessionRepository sessions, PersonalRecordRepository records,
                                                   DomainEventDispatcher events) {
         return new PersonalRecordDetector(sessions, records, events);
+    }
+
+    /**
+     * The second observer of {@code WorkoutCompleted} (pattern 11): it runs the progression engine, built once with the
+     * rule chain in its standard order (pattern 14), for every trained exercise (FR-09).
+     */
+    @Bean
+    ProgressionSuggestionHandler progressionSuggestionHandler(WorkoutSessionRepository sessions,
+                                                              ExerciseRepository exercises,
+                                                              ProgressionSuggestionRepository suggestions,
+                                                              DomainEventDispatcher events) {
+        return new ProgressionSuggestionHandler(sessions, exercises, suggestions, ProgressionEngine.standard(), events);
+    }
+
+    @Bean
+    GetSuggestionHandler getSuggestionHandler(ProgressionSuggestionRepository suggestions,
+                                              ExerciseRepository exercises) {
+        return new GetSuggestionHandler(suggestions, exercises);
     }
 
     @Bean

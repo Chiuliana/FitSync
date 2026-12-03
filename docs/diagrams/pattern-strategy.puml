@@ -1,0 +1,79 @@
+@startuml pattern-strategy
+title Pattern 10 – Strategy (training.domain): progression strategies (FR-09)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "training.domain" {
+  interface ProgressionStrategy <<Strategy>> {
+    + repRange(history : ExerciseHistory) : RepRange
+    + increase(context : ProgressionContext) : NextTarget
+  }
+
+  class LinearProgression <<ConcreteStrategy>> {
+    + repRange(history) : RepRange
+    + increase(context) : NextTarget
+  }
+  note bottom of LinearProgression
+    +2.5 kg upper / +5 kg legs,
+    rounded up to the exercise's step;
+    reps stay the same
+  end note
+
+  class DoubleProgression <<ConcreteStrategy>> {
+    + repRange(history) : RepRange
+    + increase(context) : NextTarget
+  }
+  note bottom of DoubleProgression
+    8–12 reps; at 12 on all sets:
+    + one step, back to 8
+  end note
+
+  class RpeBasedProgression <<ConcreteStrategy>> {
+    + repRange(history) : RepRange
+    + increase(context) : NextTarget
+  }
+  note bottom of RpeBasedProgression
+    ≈4% per RPE point below 8,
+    at least one step
+  end note
+
+  class ProgressionContext <<record>> {
+    + exercise : Exercise
+    + history : ExerciseHistory
+    + strategy : ProgressionStrategy
+    + repRange() : RepRange
+    + lastWeight() : Weight
+  }
+
+  class IncreaseRule <<Context user>>
+  class HoldRule
+  class TooHardRule
+  class DefaultProgressionStrategy {
+    + {static} forExercise(exercise) : ProgressionStrategy
+  }
+}
+
+package "training.application" {
+  class ProgressionSuggestionHandler <<Client>>
+}
+
+ProgressionStrategy <|.. LinearProgression
+ProgressionStrategy <|.. DoubleProgression
+ProgressionStrategy <|.. RpeBasedProgression
+ProgressionContext o--> ProgressionStrategy
+IncreaseRule ..> ProgressionContext : strategy.increase(context)
+HoldRule ..> ProgressionContext : repRange()
+TooHardRule ..> ProgressionContext : repRange()
+DefaultProgressionStrategy ..> ProgressionStrategy : COMPOUND → Linear\nISOLATION → Double
+ProgressionSuggestionHandler ..> DefaultProgressionStrategy : chooses
+
+note top of ProgressionStrategy
+  The rules decide WHETHER to go up;
+  the strategy decides HOW MUCH.
+  Week 4: an Abstract Factory chosen by
+  the client's goal replaces DefaultProgressionStrategy.
+end note
+
+@enduml

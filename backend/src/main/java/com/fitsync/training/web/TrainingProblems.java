@@ -10,7 +10,8 @@ import org.springframework.http.ResponseEntity;
  * Turns a Training {@link DomainError} into an HTTP error in the Problem Details format (RFC 9457), with the
  * stable {@code code} as an extra field. Errors are matched by code: the web layer may not import the domain.
  * <p>
- * 404 is used only for the resources named in the URL (the workout, and the set in {@code /sets/{setId}}); an
+ * 404 is used only for the resources named in the URL (the workout, the set in {@code /sets/{setId}}, and the
+ * suggestion of {@code /exercises/{id}/suggestion}); an
  * unknown id inside the request body is a bad request (400), like any other invalid field. Changing a completed
  * workout, completing a workout without a working set, or asking for undo or redo when there is nothing to undo or
  * redo, is a conflict with its state (409).
@@ -23,7 +24,8 @@ final class TrainingProblems {
             "training.workout.completed", HttpStatus.CONFLICT,
             "training.workout.no-working-set", HttpStatus.CONFLICT,
             "training.workout.nothing-to-undo", HttpStatus.CONFLICT,
-            "training.workout.nothing-to-redo", HttpStatus.CONFLICT);
+            "training.workout.nothing-to-redo", HttpStatus.CONFLICT,
+            "training.suggestion.not-found", HttpStatus.NOT_FOUND);
 
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {
         return toResponse(error, STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST));

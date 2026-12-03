@@ -6,8 +6,11 @@ import com.fitsync.training.application.ExerciseHistoryView;
 import com.fitsync.training.application.ExerciseView;
 import com.fitsync.training.application.GetExerciseHistoryHandler;
 import com.fitsync.training.application.GetExerciseHistoryQuery;
+import com.fitsync.training.application.GetSuggestionHandler;
+import com.fitsync.training.application.GetSuggestionQuery;
 import com.fitsync.training.application.ListExercisesHandler;
 import com.fitsync.training.application.ListExercisesQuery;
+import com.fitsync.training.application.SuggestionView;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -23,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The exercise catalogue (FR-04), readable by every logged-in user, and a client's history and record on one
- * exercise (FR-08).
+ * exercise (FR-08), and their suggestion for the next workout on it (FR-09).
  */
 @RestController
 @RequestMapping("/api/v1/exercises")
@@ -31,10 +34,13 @@ class ExerciseController {
 
     private final ListExercisesHandler listExercises;
     private final GetExerciseHistoryHandler getHistory;
+    private final GetSuggestionHandler getSuggestion;
 
-    ExerciseController(ListExercisesHandler listExercises, GetExerciseHistoryHandler getHistory) {
+    ExerciseController(ListExercisesHandler listExercises, GetExerciseHistoryHandler getHistory,
+                       GetSuggestionHandler getSuggestion) {
         this.listExercises = listExercises;
         this.getHistory = getHistory;
+        this.getSuggestion = getSuggestion;
     }
 
     /** {@code GET /api/v1/exercises} or {@code GET /api/v1/exercises?muscleGroup=chest}. */
@@ -58,6 +64,22 @@ class ExerciseController {
         return switch (getHistory.handle(query)) {
             case Result.Success<ExerciseHistoryView>(ExerciseHistoryView history) -> ResponseEntity.ok(history);
             case Result.Failure<ExerciseHistoryView>(DomainError error) ->
+                    TrainingProblems.toResponse(error, HttpStatus.NOT_FOUND);
+        };
+    }
+
+    /**
+     * {@code GET /api/v1/exercises/{id}/suggestion}: the weight and reps the engine proposes for the client's next
+     * workout on the exercise (FR-09); the logging screen pre-fills the form with it. Clients only, own suggestions
+     * only (NFR-02). 404 for an unknown exercise, and for an exercise the client has not completed yet.
+     */
+    @GetMapping("/{exerciseId}/suggestion")
+    @PreAuthorize("hasRole('CLIENT')")
+    ResponseEntity<?> suggestion(@AuthenticationPrincipal Jwt token, @PathVariable UUID exerciseId) {
+        var query = new GetSuggestionQuery(UUID.fromString(token.getSubject()), exerciseId);
+        return switch (getSuggestion.handle(query)) {
+            case Result.Success<SuggestionView>(SuggestionView suggestion) -> ResponseEntity.ok(suggestion);
+            case Result.Failure<SuggestionView>(DomainError error) ->
                     TrainingProblems.toResponse(error, HttpStatus.NOT_FOUND);
         };
     }
