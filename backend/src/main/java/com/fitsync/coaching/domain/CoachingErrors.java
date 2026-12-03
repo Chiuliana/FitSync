@@ -37,6 +37,9 @@ public final class CoachingErrors {
     public static final DomainError CLIENT_NOT_FOUND =
             new DomainError("coaching.client.not-found", "No client is registered with this email");
 
+    public static final DomainError CLIENT_NOT_COACHED =
+            new DomainError("coaching.client.not-coached", "This person is not one of your clients");
+
     public static final DomainError ALREADY_LINKED =
             new DomainError("coaching.link.exists",
                     "This client already has an invitation from you or is already your client");

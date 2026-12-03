@@ -1,6 +1,7 @@
 package com.fitsync.training.infrastructure;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,4 +29,8 @@ interface WorkoutSessionJpaRepository extends JpaRepository<WorkoutSessionJpaEnt
             ORDER BY s.completedAt DESC""")
     List<WorkoutSessionJpaEntity> findCompletedWithExercise(@Param("clientId") UUID clientId,
                                                             @Param("exerciseId") UUID exerciseId, Limit limit);
+
+    /** The client's sessions completed at or after {@code since}, the most recently completed first (FR-18). */
+    List<WorkoutSessionJpaEntity> findByClientIdAndCompletedAtGreaterThanEqualOrderByCompletedAtDesc(UUID clientId,
+                                                                                                    Instant since);
 }

@@ -1,5 +1,6 @@
 package com.fitsync.training.domain;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,6 +24,9 @@ public interface WorkoutSessionRepository {
      * {@code limit} of them (FR-08). Sessions in progress are left out.
      */
     List<WorkoutSession> findCompletedWithExercise(ClientId client, ExerciseId exercise, int limit);
+
+    /** The client's sessions completed at or after {@code since}, the most recently completed first (FR-18). */
+    List<WorkoutSession> findCompletedSince(ClientId client, Instant since);
 
     /** Inserts a new session or replaces a stored one, including its exercises and sets. */
     void save(WorkoutSession session);

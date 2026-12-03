@@ -7,6 +7,7 @@ import com.fitsync.training.application.CompleteWorkoutHandler;
 import com.fitsync.training.application.EditSetHandler;
 import com.fitsync.training.application.GetExerciseHistoryHandler;
 import com.fitsync.training.application.GetSuggestionHandler;
+import com.fitsync.training.application.ReviewSuggestionHandler;
 import com.fitsync.training.application.ProgressionSuggestionHandler;
 import com.fitsync.training.application.PersonalRecordDetector;
 import com.fitsync.training.application.GetWorkoutHandler;
@@ -103,6 +104,12 @@ class TrainingConfiguration {
                                                               ClientGoals goals, DomainEventDispatcher events) {
         return new ProgressionSuggestionHandler(sessions, exercises, suggestions, ProgressionEngine.standard(), goals,
                 events);
+    }
+
+    @Bean
+    ReviewSuggestionHandler reviewSuggestionHandler(ProgressionSuggestionRepository suggestions,
+                                                    ExerciseRepository exercises, Clock clock) {
+        return new ReviewSuggestionHandler(suggestions, exercises, clock);
     }
 
     @Bean

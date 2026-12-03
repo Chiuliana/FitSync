@@ -13,13 +13,22 @@ import java.util.UUID;
  * @param status    {@code PROPOSED} in Phase 1 until a newer workout replaces it
  * @param workoutId the completed workout it was computed from
  */
-public record SuggestionView(UUID id, UUID exerciseId, BigDecimal weightKg, int targetReps, String reason,
-                             String status, UUID workoutId, Instant createdAt) {
+/**
+ * A progression suggestion as the API shows it (FR-09, FR-18). {@code weightKg} and {@code targetReps} are what the
+ * client should do next time: the coach's numbers when modified, none when blocked (the next workout is not
+ * prefilled). The engine's own numbers stay in {@code proposedWeightKg} and {@code proposedReps}.
+ */
+public record SuggestionView(UUID id, UUID clientId, UUID exerciseId, BigDecimal weightKg, Integer targetReps,
+                             String reason, String status, UUID workoutId, Instant createdAt,
+                             BigDecimal proposedWeightKg, int proposedReps, Instant reviewedAt) {
 
     static SuggestionView of(ProgressionSuggestion suggestion) {
-        var target = suggestion.target();
-        return new SuggestionView(suggestion.id().value(), suggestion.exerciseId().value(), target.weight().kg(),
-                target.reps().value(), target.reason().name(), suggestion.status().name(),
-                suggestion.basedOn().value(), suggestion.createdAt());
+        var proposed = suggestion.target();
+        var forClient = suggestion.targetForClient();
+        return new SuggestionView(suggestion.id().value(), suggestion.clientId().value(),
+                suggestion.exerciseId().value(), forClient.map(target -> target.weight().kg()).orElse(null),
+                forClient.map(target -> target.reps().value()).orElse(null), proposed.reason().name(),
+                suggestion.status().name(), suggestion.basedOn().value(), suggestion.createdAt(),
+                proposed.weight().kg(), proposed.reps().value(), suggestion.reviewedAt().orElse(null));
     }
 }

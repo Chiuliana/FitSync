@@ -18,6 +18,7 @@ import com.fitsync.training.domain.WorkoutSessionId;
 import com.fitsync.training.domain.WorkoutSessionRepository;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -73,6 +74,15 @@ final class TrainingFakes {
                     .sorted(Comparator.comparing((WorkoutSession session) -> session.completedAt().orElseThrow())
                             .reversed())
                     .limit(limit)
+                    .map(InMemoryWorkoutSessionRepository::copy)
+                    .toList();
+        }
+
+        @Override
+        public List<WorkoutSession> findCompletedSince(ClientId client, Instant since) {
+            return saved.values().stream()
+                    .filter(s -> s.isOwnedBy(client) && s.completedAt().filter(at -> !at.isBefore(since)).isPresent())
+                    .sorted(Comparator.comparing((WorkoutSession s) -> s.completedAt().orElseThrow()).reversed())
                     .map(InMemoryWorkoutSessionRepository::copy)
                     .toList();
         }
@@ -139,6 +149,20 @@ final class TrainingFakes {
         }
 
         @Override
+        public Optional<ProgressionSuggestion> findById(ProgressionSuggestionId id) {
+            return Optional.ofNullable(saved.get(id)).map(InMemoryProgressionSuggestionRepository::copy);
+        }
+
+        @Override
+        public List<ProgressionSuggestion> findProposedByClients(Collection<ClientId> clients) {
+            return saved.values().stream()
+                    .filter(s -> s.status() == SuggestionStatus.PROPOSED && clients.contains(s.clientId()))
+                    .sorted(Comparator.comparing(ProgressionSuggestion::createdAt))
+                    .map(InMemoryProgressionSuggestionRepository::copy)
+                    .toList();
+        }
+
+        @Override
         public void save(ProgressionSuggestion suggestion) {
             boolean anotherProposed = suggestion.status() == SuggestionStatus.PROPOSED && saved.values().stream()
                     .anyMatch(s -> !s.id().equals(suggestion.id()) && s.status() == SuggestionStatus.PROPOSED
@@ -160,7 +184,7 @@ final class TrainingFakes {
 
         private static ProgressionSuggestion copy(ProgressionSuggestion s) {
             return ProgressionSuggestion.reconstitute(s.id(), s.clientId(), s.exerciseId(), s.target(), s.basedOn(),
-                    s.createdAt(), s.status());
+                    s.createdAt(), s.status(), s.coachTarget().orElse(null), s.reviewedAt().orElse(null));
         }
     }
 

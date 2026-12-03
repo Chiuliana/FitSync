@@ -11,6 +11,8 @@ import com.fitsync.training.domain.Reps;
 import com.fitsync.training.domain.SuggestionStatus;
 import com.fitsync.training.domain.Weight;
 import com.fitsync.training.domain.WorkoutSessionId;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,22 @@ class JpaProgressionSuggestionRepository implements ProgressionSuggestionReposit
                 .map(JpaProgressionSuggestionRepository::toDomain);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ProgressionSuggestion> findById(ProgressionSuggestionId id) {
+        return jpa.findById(id.value()).map(JpaProgressionSuggestionRepository::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProgressionSuggestion> findProposedByClients(Collection<ClientId> clients) {
+        if (clients.isEmpty()) {
+            return List.of();
+        }
+        return jpa.findByClientIdInAndStatusOrderByCreatedAtAsc(clients.stream().map(ClientId::value).toList(),
+                SuggestionStatus.PROPOSED.name()).stream().map(JpaProgressionSuggestionRepository::toDomain).toList();
+    }
+
     /**
      * Writes the row at once ({@code saveAndFlush}), not at the end of the transaction. Hibernate would otherwise run
      * all inserts before all updates, so the new PROPOSED suggestion would be inserted while the old one is still
@@ -43,15 +61,21 @@ class JpaProgressionSuggestionRepository implements ProgressionSuggestionReposit
         var target = suggestion.target();
         jpa.saveAndFlush(new ProgressionSuggestionJpaEntity(suggestion.id().value(), suggestion.clientId().value(),
                 suggestion.exerciseId().value(), target.weight().kg(), target.reps().value(), target.reason().name(),
-                suggestion.status().name(), suggestion.basedOn().value(), suggestion.createdAt()));
+                suggestion.status().name(), suggestion.basedOn().value(), suggestion.createdAt(),
+                suggestion.coachTarget().map(coach -> coach.weight().kg()).orElse(null),
+                suggestion.coachTarget().map(coach -> coach.reps().value()).orElse(null),
+                suggestion.reviewedAt().orElse(null)));
     }
 
     private static ProgressionSuggestion toDomain(ProgressionSuggestionJpaEntity entity) {
         var target = new NextTarget(new Weight(entity.getWeightKg()), Reps.of(entity.getTargetReps()),
                 ProgressionReason.valueOf(entity.getReason()));
+        var coachTarget = entity.getCoachWeightKg() == null ? null
+                : new NextTarget(new Weight(entity.getCoachWeightKg()), Reps.of(entity.getCoachTargetReps()),
+                        target.reason());
         return ProgressionSuggestion.reconstitute(new ProgressionSuggestionId(entity.getId()),
                 new ClientId(entity.getClientId()), new ExerciseId(entity.getExerciseId()), target,
                 new WorkoutSessionId(entity.getSessionId()), entity.getCreatedAt(),
-                SuggestionStatus.valueOf(entity.getStatus()));
+                SuggestionStatus.valueOf(entity.getStatus()), coachTarget, entity.getReviewedAt());
     }
 }
