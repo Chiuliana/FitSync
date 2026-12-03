@@ -1,6 +1,9 @@
 package com.fitsync.identity.infrastructure;
 
 import com.fitsync.identity.domain.Email;
+import java.util.List;
+import java.util.Collection;
+import com.fitsync.identity.domain.UserId;
 import com.fitsync.identity.domain.User;
 import com.fitsync.identity.domain.UserRepository;
 import java.util.Optional;
@@ -19,6 +22,11 @@ class JpaUserRepository implements UserRepository {
     @Override
     public Optional<User> findByEmail(Email email) {
         return jpa.findByEmail(email.value()).map(UserMapper::toDomain);
+    }
+
+    @Override
+    public List<User> findAllById(Collection<UserId> ids) {
+        return jpa.findAllById(ids.stream().map(UserId::value).toList()).stream().map(UserMapper::toDomain).toList();
     }
 
     @Override

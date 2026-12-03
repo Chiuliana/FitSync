@@ -38,7 +38,7 @@ class JpaPlanTemplateRepository implements PlanTemplateRepository {
                                 exercise.prescription().minReps(), exercise.prescription().maxReps())).toList()))
                         .toList())).toList();
         jpa.save(new PlanTemplateJpaEntity(template.id().value(), template.ownerId().value(), template.name(),
-                template.createdAt(), weeks));
+                template.createdAt(), template.copiedFrom().map(PlanTemplateId::value).orElse(null), weeks));
     }
 
     @Override
@@ -50,13 +50,16 @@ class JpaPlanTemplateRepository implements PlanTemplateRepository {
     @Override
     @Transactional(readOnly = true)
     public List<PlanTemplate> findByOwner(CoachId owner) {
-        return jpa.findByOwnerIdOrderByNameAsc(owner.value()).stream().map(JpaPlanTemplateRepository::toDomain)
+        return jpa.findByOwnerIdAndCopiedFromIsNullOrderByNameAsc(owner.value()).stream().map(JpaPlanTemplateRepository::toDomain)
                 .toList();
     }
 
     private static PlanTemplate toDomain(PlanTemplateJpaEntity row) {
         var builder = PlanTemplate.builder(new CoachId(row.getOwnerId()), row.getName(), row.getCreatedAt())
                 .id(new PlanTemplateId(row.getId()));
+        if (row.getCopiedFrom() != null) {
+            builder.copiedFrom(new PlanTemplateId(row.getCopiedFrom()));
+        }
         for (var week : row.getWeeks()) {
             builder.week(new PlanWeekId(week.getId()));
             for (var day : week.getDays()) {

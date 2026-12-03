@@ -34,6 +34,39 @@ public final class CoachingErrors {
     public static final DomainError TEMPLATE_NOT_FOUND =
             new DomainError("coaching.template.not-found", "No such plan template");
 
+    public static final DomainError CLIENT_NOT_FOUND =
+            new DomainError("coaching.client.not-found", "No client is registered with this email");
+
+    public static final DomainError ALREADY_LINKED =
+            new DomainError("coaching.link.exists",
+                    "This client already has an invitation from you or is already your client");
+
+    public static final DomainError INVITATION_NOT_FOUND =
+            new DomainError("coaching.link.not-found", "No such invitation");
+
+    public static final DomainError INVITATION_ANSWERED =
+            new DomainError("coaching.link.answered", "This invitation has already been answered");
+
+    public static final DomainError CLIENT_HAS_COACH =
+            new DomainError("coaching.link.client-has-coach",
+                    "A client has one coach at a time: you already have a coach");
+
+    public static final DomainError PLAN_EXERCISE_NOT_FOUND =
+            new DomainError("coaching.assignment.exercise-not-found",
+                    "A personalised exercise must be one of the template's exercises");
+
+    public static final DomainError CLIENT_NOT_LINKED =
+            new DomainError("coaching.assignment.client-not-linked",
+                    "A plan can be assigned only to one of your clients (an accepted invitation)");
+
+    public static final DomainError START_DATE_INVALID =
+            new DomainError("coaching.assignment.start-date-invalid",
+                    "The plan starts at most one day before today and at most "
+                            + PlanAssignment.MAX_DAYS_AHEAD + " days after today");
+
+    public static final DomainError PLAN_NOT_ASSIGNED =
+            new DomainError("coaching.assignment.not-found", "No plan is assigned to you yet");
+
     private CoachingErrors() {
     }
 }

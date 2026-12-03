@@ -41,6 +41,7 @@ public final class PlanTemplateBuilder {
     private final String name;
     private final Instant createdAt;
     private PlanTemplateId id = PlanTemplateId.newId();
+    private PlanTemplateId copiedFrom;
     private final List<PlanWeek> weeks = new ArrayList<>();
     private boolean built;
 
@@ -54,6 +55,12 @@ public final class PlanTemplateBuilder {
     /** The id of an existing template; when not given, the template gets a new id. */
     public PlanTemplateBuilder id(PlanTemplateId id) {
         this.id = Objects.requireNonNull(id, "id must not be null");
+        return this;
+    }
+
+    /** The template a stored copy was made from (used when loading a client's copy). */
+    public PlanTemplateBuilder copiedFrom(PlanTemplateId template) {
+        this.copiedFrom = Objects.requireNonNull(template, "template must not be null");
         return this;
     }
 
@@ -124,6 +131,6 @@ public final class PlanTemplateBuilder {
                 return Result.failure(CoachingErrors.EXERCISES_INVALID);
             }
         }
-        return Result.success(new PlanTemplate(id, owner, trimmed, createdAt, weeks));
+        return Result.success(new PlanTemplate(id, owner, trimmed, createdAt, copiedFrom, weeks));
     }
 }

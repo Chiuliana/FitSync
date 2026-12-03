@@ -10,9 +10,12 @@ import com.fitsync.identity.domain.Profile;
 import com.fitsync.identity.domain.ProfileRepository;
 import com.fitsync.identity.domain.User;
 import com.fitsync.identity.domain.UserId;
+import com.fitsync.identity.domain.UserId;
 import com.fitsync.identity.domain.UserRepository;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -28,6 +31,11 @@ final class IdentityFakes {
         @Override
         public Optional<User> findByEmail(Email email) {
             return Optional.ofNullable(users.get(email));
+        }
+
+        @Override
+        public List<User> findAllById(Collection<UserId> ids) {
+            return users.values().stream().filter(user -> ids.contains(user.id())).toList();
         }
 
         @Override

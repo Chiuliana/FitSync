@@ -24,6 +24,13 @@ public final class PlanDay extends Entity<PlanDayId> {
         exercises.add(Objects.requireNonNull(exercise, "exercise must not be null"));
     }
 
+    /** The same day with a copy of each exercise, all with new ids (Prototype, pattern 2). */
+    PlanDay copy() {
+        var copy = new PlanDay(PlanDayId.newId(), name);
+        exercises.forEach(exercise -> copy.add(exercise.copy()));
+        return copy;
+    }
+
     public String name() {
         return name;
     }

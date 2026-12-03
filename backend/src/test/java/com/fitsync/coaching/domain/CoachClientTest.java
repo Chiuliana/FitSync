@@ -1,0 +1,71 @@
+package com.fitsync.coaching.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import com.fitsync.sharedkernel.Result;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** The coach–client link: the coach invites, the client answers once (decision of week 5). */
+class CoachClientTest {
+
+    private static final CoachId MARIA = new CoachId(UUID.randomUUID());
+    private static final ClientId ANA = new ClientId(UUID.randomUUID());
+    private static final Instant MONDAY = Instant.parse("2026-12-07T09:00:00Z");
+    private static final Instant TUESDAY = Instant.parse("2026-12-08T18:30:00Z");
+
+    @Test
+    void anInvitationWaitsForTheClient() {
+        var link = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+
+        assertThat(link.status()).isEqualTo(LinkStatus.PENDING);
+        assertThat(link.isActive()).isFalse();
+        assertThat(link.invitedAt()).isEqualTo(MONDAY);
+        assertThat(link.respondedAt()).isEmpty();
+        assertThat(link.since()).isEmpty();
+    }
+
+    @Test
+    void acceptingMakesTheCoachTheClientsCoachFromThatMoment() {
+        var link = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+
+        assertThat(link.accept(TUESDAY)).isEqualTo(Result.success(link));
+        assertThat(link.status()).isEqualTo(LinkStatus.ACTIVE);
+        assertThat(link.isActive()).isTrue();
+        assertThat(link.since()).hasValue(TUESDAY);
+    }
+
+    @Test
+    void decliningEndsTheInvitationButIsNotALink() {
+        var link = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+
+        link.decline(TUESDAY);
+
+        assertThat(link.status()).isEqualTo(LinkStatus.DECLINED);
+        assertThat(link.status().isLive()).isFalse();
+        assertThat(link.respondedAt()).hasValue(TUESDAY);
+        assertThat(link.since()).isEmpty();
+    }
+
+    @Test
+    void anInvitationIsAnsweredOnce() {
+        var accepted = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+        accepted.accept(TUESDAY);
+        var declined = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+        declined.decline(TUESDAY);
+
+        assertThat(accepted.decline(TUESDAY)).isEqualTo(Result.failure(CoachingErrors.INVITATION_ANSWERED));
+        assertThat(declined.accept(TUESDAY)).isEqualTo(Result.failure(CoachingErrors.INVITATION_ANSWERED));
+        assertThat(accepted.status()).isEqualTo(LinkStatus.ACTIVE);
+    }
+
+    @Test
+    void onlyAnAnsweredLinkHasAnAnswerTime() {
+        assertThatIllegalArgumentException().isThrownBy(() -> CoachClient.reconstitute(CoachClientId.newId(), MARIA,
+                ANA, LinkStatus.PENDING, MONDAY, TUESDAY));
+        assertThatIllegalArgumentException().isThrownBy(() -> CoachClient.reconstitute(CoachClientId.newId(), MARIA,
+                ANA, LinkStatus.ACTIVE, MONDAY, null));
+    }
+}
