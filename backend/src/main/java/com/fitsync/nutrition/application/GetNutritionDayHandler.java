@@ -1,6 +1,7 @@
 package com.fitsync.nutrition.application;
 
 import com.fitsync.nutrition.domain.ClientId;
+import com.fitsync.nutrition.domain.DailyTarget;
 import com.fitsync.nutrition.domain.DailyTargetRepository;
 import com.fitsync.nutrition.domain.LogDate;
 import com.fitsync.nutrition.domain.Macros;
@@ -9,7 +10,6 @@ import com.fitsync.nutrition.domain.MealEntryRepository;
 import com.fitsync.nutrition.domain.MealType;
 import com.fitsync.nutrition.domain.WaterEntry;
 import com.fitsync.nutrition.domain.WaterEntryRepository;
-import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -46,7 +46,7 @@ public final class GetNutritionDayHandler {
         int waterMl = drinks.stream().mapToInt(WaterEntry::ml).sum();
         var target = targets.findByOwner(owner).map(daily -> {
             var goal = daily.target();
-            int eatenKcal = total.kcal().setScale(0, RoundingMode.HALF_UP).intValueExact();
+            int eatenKcal = DailyTarget.wholeKcal(total.kcal());
             return new NutritionDayView.TargetView(goal.kcal(), goal.proteinG(), goal.carbsG(), goal.fatG(),
                     daily.waterMl(), goal.kcal() - eatenKcal, daily.waterMl() - waterMl);
         }).orElse(null);

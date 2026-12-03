@@ -37,6 +37,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.fitsync.nutrition.domain.DailyTargetReached;
+import com.fitsync.sharedkernel.DomainEvent;
 import org.junit.jupiter.api.Test;
 
 /** FR-10, FR-13: logging meals and water, and adding up a day. */
@@ -52,9 +54,11 @@ class NutritionLogHandlersTest {
     private final InMemoryMeals meals = new InMemoryMeals();
     private final InMemoryWater water = new InMemoryWater();
     private final InMemoryRecipes recipes = new InMemoryRecipes();
-    private final LogMealHandler logMeal = new LogMealHandler(meals, new InMemoryFoods(), recipes, CLOCK);
-    private final LogWaterHandler logWater = new LogWaterHandler(water, CLOCK);
     private final InMemoryTargets targets = new InMemoryTargets();
+    private final List<DomainEvent> dispatched = new ArrayList<>();
+    private final LogMealHandler logMeal = new LogMealHandler(meals, new InMemoryFoods(), recipes, targets,
+            dispatched::add, CLOCK);
+    private final LogWaterHandler logWater = new LogWaterHandler(water, CLOCK);
     private final GetNutritionDayHandler getDay = new GetNutritionDayHandler(meals, water, targets);
 
     @Test
@@ -170,6 +174,37 @@ class NutritionLogHandlersTest {
         assertThat(target.waterMl()).isEqualTo(2100);
         assertThat(target.remainingWaterMl()).isEqualTo(1600);
         assertThat(getDay.handle(new GetNutritionDayQuery(UUID.randomUUID(), TODAY)).target()).isNull();
+    }
+
+    @Test
+    void theMealThatReachesTheCalorieTargetAnnouncesItOncePerDay() {
+        anaHasATargetOf(400);
+
+        logMeal.handle(food("BREAKFAST", OATS.id().value(), "80"));          // 303.20 kcal: below 400
+        assertThat(dispatched).isEmpty();
+        logMeal.handle(food("LUNCH", BANANA.id().value(), "120"));           // + 106.80 = 410.00: reached
+        logMeal.handle(food("SNACK", BANANA.id().value(), "100"));           // already above: no second event
+        logMeal.handle(new LogMealCommand(ANA, TODAY.minusDays(1), "DINNER",
+                OATS.id().value(), null, new BigDecimal("110"), null));                     // 416.90 kcal on another day: its own event
+
+        assertThat(dispatched).hasSize(2);
+        assertThat(dispatched.getFirst()).isEqualTo(new DailyTargetReached(new ClientId(ANA), new LogDate(TODAY), 400,
+                410, CLOCK.instant()));
+        assertThat(((DailyTargetReached) dispatched.getLast()).date()).isEqualTo(new LogDate(TODAY.minusDays(1)));
+    }
+
+    @Test
+    void withoutATargetNothingIsAnnounced() {
+        logMeal.handle(food("BREAKFAST", OATS.id().value(), "1000"));
+
+        assertThat(dispatched).isEmpty();
+    }
+
+    private void anaHasATargetOf(int kcal) {
+        targets.saved = DailyTarget.reconstitute(new ClientId(ANA), BmrFormulaType.MIFFLIN_ST_JEOR, null,
+                new BigDecimal("60"), new EnergyExpenditure(BmrFormulaType.MIFFLIN_ST_JEOR, kcal, kcal),
+                new NutritionTarget(Goal.MAINTAIN, BmrFormulaType.MIFFLIN_ST_JEOR, kcal, 30, 40, 10), 2100,
+                CLOCK.instant());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.fitsync.nutrition.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -7,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitsync.TestcontainersConfiguration;
+import com.fitsync.nutrition.domain.DailyTargetReached;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -17,6 +19,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -27,6 +31,7 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@RecordApplicationEvents
 @Import(TestcontainersConfiguration.class)
 class DailyTargetApiTest {
 
@@ -35,6 +40,9 @@ class DailyTargetApiTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    ApplicationEvents applicationEvents;
 
     @Test
     void theTargetIsWorkedOutFromTheProfileAndTheWeightOfTheOtherModules() throws Exception {
@@ -100,6 +108,32 @@ class DailyTargetApiTest {
                 .andExpect(jsonPath("$.target.remainingKcal").value(1894))     // 2046 − 152
                 .andExpect(jsonPath("$.target.waterMl").value(2100))
                 .andExpect(jsonPath("$.target.remainingWaterMl").value(1600));
+    }
+
+    @Test
+    void reachingTheCalorieTargetIsAnnouncedThroughTheRealDispatcher() throws Exception {
+        String ana = logIn("CLIENT");
+        fillInProfile(ana, "MAINTAIN");
+        logWeight(ana, "60");
+        setTarget(ana, "{}");                                                // 2046 kcal
+
+        logOats(ana, 500);                                                   // 1895 kcal
+        logOats(ana, 50);                                                    // 2084.50 → 2085: reached
+        logOats(ana, 50);                                                    // already above
+
+        assertThat(applicationEvents.stream(DailyTargetReached.class)).singleElement().satisfies(event -> {
+            assertThat(event.targetKcal()).isEqualTo(2046);
+            assertThat(event.eatenKcal()).isEqualTo(2085);
+            assertThat(event.date().value()).isEqualTo(TODAY);
+        });
+    }
+
+    private void logOats(String token, int grams) throws Exception {
+        mvc.perform(post("/api/v1/meals").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"date": "%s", "mealType": "SNACK", "foodId": "f0000000-0000-0000-0000-000000000019",
+                                 "grams": %d}""".formatted(TODAY, grams)))
+                .andExpect(status().isCreated());
     }
 
     @Test

@@ -424,7 +424,7 @@ workout, its records and its suggestions are saved together or not at all.
 | ConcreteSubject | `SpringDomainEventDispatcher` + `DomainEventRouter` (`sharedkernel.infrastructure`) |
 | Observer | `DomainEventHandler<E>` (interface, `sharedkernel`) |
 | ConcreteObserver | `PersonalRecordDetector`, `ProgressionSuggestionHandler` (Training); Notification and Social (weeks 6–7) |
-| State passed to observers | the `DomainEvent` record (`WorkoutCompleted`, `PersonalRecordAchieved`, `ProgressionSuggested`) |
+| State passed to observers | the `DomainEvent` record (`WorkoutCompleted`, `PersonalRecordAchieved`, `ProgressionSuggested`; `BodyWeightLogged` and `DailyTargetReached` are published already, observed from week 7) |
 
 ### Class diagram
 Source: [`diagrams/pattern-observer.puml`](diagrams/pattern-observer.puml) · PNG: `diagrams/png/pattern-observer.png`

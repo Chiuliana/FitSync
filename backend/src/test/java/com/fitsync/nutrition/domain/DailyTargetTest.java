@@ -72,4 +72,26 @@ class DailyTargetTest {
         assertThatIllegalArgumentException().isThrownBy(() -> DailyTarget.reconstitute(ANA,
                 BmrFormulaType.MIFFLIN_ST_JEOR, null, new BigDecimal("60"), energy, target, 900, NOW));
     }
+
+    @Test
+    void onlyTheMealThatCrossesTheTargetReachesIt() {
+        var daily = DailyTarget.reconstitute(ANA, BmrFormulaType.MIFFLIN_ST_JEOR, null, new BigDecimal("60"),
+                new EnergyExpenditure(BmrFormulaType.MIFFLIN_ST_JEOR, 1320, 2046),
+                new NutritionTarget(Goal.MAINTAIN, BmrFormulaType.MIFFLIN_ST_JEOR, 2046, 108, 251, 68), 2100, NOW);
+        var today = new LogDate(LocalDate.of(2026, 12, 3));
+
+        assertThat(daily.reachedBy(today, kcal("1500"), kcal("2100"), NOW))
+                .hasValue(new DailyTargetReached(ANA, today, 2046, 2100, NOW));
+        assertThat(daily.reachedBy(today, kcal("1500"), kcal("2000"), NOW)).isEmpty();        // still below
+        assertThat(daily.reachedBy(today, kcal("2050"), kcal("2300"), NOW)).isEmpty();        // was already above
+        // whole kcal, as the day shows them: 2045.50 is shown as 2046, "0 kcal left", so the target is reached
+        assertThat(daily.reachedBy(today, kcal("1900"), kcal("2045.50"), NOW)).isPresent();
+        assertThat(daily.reachedBy(today, kcal("1900"), kcal("2045.49"), NOW)).isEmpty();
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new DailyTargetReached(ANA, today, 2046, 2000, NOW));             // not reached
+    }
+
+    private static BigDecimal kcal(String value) {
+        return new BigDecimal(value);
+    }
 }
