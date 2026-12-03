@@ -27,6 +27,13 @@ public final class CoachingErrors {
                     "An exercise has 1 to " + Prescription.MAX_SETS + " sets of 1 to " + Prescription.MAX_REPS
                             + " reps, and the lowest reps are not above the highest");
 
+    public static final DomainError EXERCISE_UNKNOWN =
+            new DomainError("coaching.template.exercise-unknown",
+                    "Every exercise of a template must be one of the catalogue's exercises");
+
+    public static final DomainError TEMPLATE_NOT_FOUND =
+            new DomainError("coaching.template.not-found", "No such plan template");
+
     private CoachingErrors() {
     }
 }
