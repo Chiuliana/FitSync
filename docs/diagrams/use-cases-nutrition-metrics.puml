@@ -1,0 +1,41 @@
+@startuml use-cases-nutrition-metrics
+title FitSync – Use cases: Nutrition and Body Metrics (FR-10 – FR-15)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<Phase 2>> #EEEEEE
+  BorderColor<<Phase 2>> #999999
+  FontColor<<Phase 2>> #777777
+}
+
+actor Client
+actor "Open Food Facts API" as Off <<external system>>
+
+rectangle Nutrition {
+  usecase "Log a meal\nFR-10" as Meal
+  usecase "Search foods\n(local + external)\nFR-10" as Search
+  usecase "Build a recipe\nwith sub-recipes\nFR-11" as Recipe
+  usecase "See calorie and\nmacro target\nFR-12" as Target
+  usecase "Log water\nFR-13" as Water
+}
+
+rectangle "Body Metrics" {
+  usecase "Log body weight\nFR-14" as Weight
+  usecase "View progress chart\n(7-day average)\nFR-15" as Chart
+  usecase "Log measurements\nFR-14" as Measurements <<Phase 2>>
+}
+
+Client --> Meal
+Client --> Recipe
+Client --> Target
+Client --> Water
+Client --> Weight
+Client --> Chart
+Client --> Measurements
+
+Meal .> Search : <<include>>
+Search --> Off
+
+@enduml

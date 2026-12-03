@@ -1,0 +1,48 @@
+@startuml use-cases-training
+title FitSync – Use cases: Training (FR-04 – FR-09)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<Phase 2>> #EEEEEE
+  BorderColor<<Phase 2>> #999999
+  FontColor<<Phase 2>> #777777
+}
+
+actor Client
+actor Coach
+
+rectangle Training {
+  usecase "Browse exercise catalogue\nFR-04" as Catalogue
+  usecase "Log a workout\n(exercises, sets, RPE)\nFR-05" as Log
+  usecase "Edit / delete a set\nFR-07" as Edit
+  usecase "Undo / redo\nFR-07" as Undo
+  usecase "Complete the workout\nFR-05" as Complete
+  usecase "Detect personal records\nFR-08" as Records
+  usecase "Compute next-workout\nsuggestion\nFR-09" as Suggest
+  usecase "View exercise history\nand records\nFR-08" as History
+  usecase "See the suggestion\nprefilled\nFR-09" as SeeSuggestion
+  usecase "Attach machine photos\nFR-06" as Photos <<Phase 2>>
+}
+
+Client --> Log
+Client --> Catalogue
+Client --> Complete
+Client --> History
+Client --> SeeSuggestion
+Client --> Photos
+Coach --> Catalogue
+
+Log <.. Edit : <<extend>>
+Log <.. Undo : <<extend>>
+Complete ..> Records : <<include>>
+Complete ..> Suggest : <<include>>
+
+legend bottom left
+  "Compute next-workout suggestion" runs automatically after each completed
+  workout (WorkoutCompleted event).
+  The coach approves it in Coaching (FR-18).
+endlegend
+
+@enduml

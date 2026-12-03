@@ -1,0 +1,34 @@
+@startuml use-cases-coaching
+title FitSync – Use cases: Coaching (FR-16 – FR-18)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<Phase 2>> #EEEEEE
+  BorderColor<<Phase 2>> #999999
+  FontColor<<Phase 2>> #777777
+}
+
+actor Coach
+actor Client
+
+rectangle Coaching {
+  usecase "Create a plan template\n(weeks → days → exercises)\nFR-16" as Template
+  usecase "Assign a cloned,\npersonalised plan\nFR-17" as Assign
+  usecase "View client progress\nFR-18" as Progress
+  usecase "Approve / modify / block\na progression suggestion\nFR-18" as Approve
+  usecase "Comment on a session\nFR-18" as Comment <<Phase 2>>
+  usecase "Follow the assigned plan" as Follow
+}
+
+Coach --> Template
+Coach --> Assign
+Coach --> Progress
+Coach --> Approve
+Coach --> Comment
+Client --> Follow
+
+Approve .> Progress : <<extend>>
+
+@enduml

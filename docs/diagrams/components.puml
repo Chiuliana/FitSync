@@ -1,0 +1,91 @@
+@startuml components
+title FitSync – Components: modules, ports, adapters and external dependencies
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam component {
+  BackgroundColor<<Phase 2>> #EEEEEE
+  BorderColor<<Phase 2>> #999999
+  FontColor<<Phase 2>> #777777
+  BackgroundColor<<highlight>> #DDEEFF
+}
+
+actor "Client / Coach / Admin" as Users
+node "Web PWA\n(React + TypeScript)" as Pwa
+
+node "FitSync backend (Spring Boot, one deployable)" as Backend {
+  package "Each module (hexagonal)" as Hex {
+    [web\n(REST controllers)] as HWeb
+    [application\n(use cases)] as HApp
+    [domain\n(model, rules, ports)] as HDomain
+    [infrastructure\n(adapters)] as HInfra
+    [contracts\n(public API)] as HContracts
+    HWeb --> HApp
+    HApp --> HDomain
+    HInfra ..|> HDomain : implements ports
+  }
+
+  [Identity & Access] as Identity
+  [Training\n(progression engine)] as Training <<highlight>>
+  [Nutrition] as Nutrition
+  [Body Metrics] as Metrics
+  [Coaching] as Coaching
+  [Social] as Social
+  [Media] as Media <<Phase 2>>
+  [Notification] as Notification
+  [Reporting] as Reporting
+
+  [SharedKernel\nCommandDispatcher · DomainEventDispatcher\nEntity · AggregateRoot · Result] as Kernel
+}
+
+database "PostgreSQL 17\none schema per module" as Db
+cloud "Open Food Facts API" as Off
+cloud "SMTP\n(Mailpit locally)" as Smtp
+cloud "Photo storage\n(local / cloud)" as Storage
+
+Users --> Pwa
+Pwa --> Backend : HTTPS · REST /api/v1 · JWT
+
+Identity ..> Kernel
+Training ..> Kernel
+Nutrition ..> Kernel
+Metrics ..> Kernel
+Coaching ..> Kernel
+Social ..> Kernel
+Media ..> Kernel
+Notification ..> Kernel
+Reporting ..> Kernel
+
+Training --> Kernel : WorkoutCompleted\nPersonalRecordAchieved\nProgressionSuggested
+Nutrition --> Kernel : DailyTargetReached
+Metrics --> Kernel : BodyWeightLogged
+Coaching --> Kernel : PlanAssigned
+Social --> Kernel : ChallengeStarted\nChallengeFinished
+Identity --> Kernel : UserRegistered
+Kernel --> Notification : events
+Kernel --> Social : WorkoutCompleted\n(challenge progress)
+
+Reporting --> Training : contracts
+Reporting --> Nutrition : contracts
+Reporting --> Metrics : contracts
+Social --> Metrics : contracts\n(through the Proxy)
+
+Identity --> Db
+Training --> Db
+Nutrition --> Db
+Metrics --> Db
+Coaching --> Db
+Social --> Db
+Notification --> Db
+Nutrition --> Off : adapter
+Notification --> Smtp : adapter
+Media --> Storage : adapter
+
+note right of Hex
+  Every module has these five packages.
+  domain imports only the JDK and SharedKernel.
+  Other modules may use only contracts and events.
+  Verified in CI: Spring Modulith verify() + ArchUnit.
+end note
+
+@enduml

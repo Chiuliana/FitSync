@@ -9,15 +9,22 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Phase 1, week 2 — backend skeleton: module boundaries verified by tests, shared kernel with the command
-and event dispatcher (Observer), PostgreSQL with one schema per module, Docker Compose and CI.
-Next: the Identity module (registration, JWT login, roles).
+Phase 1, end of week 3 — backend for the first half of the demo flow:
+- **Identity:** registration, JWT login, roles (client, coach, admin), profile
+- **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
+  and the progression engine that suggests the next weight and reps after each workout
+- **Patterns implemented:** Builder, Strategy, Observer, Command, Chain of Responsibility
+  (see [`docs/patterns.md`](docs/patterns.md))
+
+Next: week 4, Nutrition and Body Metrics.
 
 ## Run it
 ```bash
 docker compose up --build                  # API on http://localhost:8080, mail inbox on http://localhost:8025
 curl http://localhost:8080/actuator/health  # {"status":"UP", ...}
 ```
+API documentation (Swagger UI): http://localhost:8080/swagger-ui.html. Log in with `POST /api/v1/auth/login`,
+then paste the `accessToken` into **Authorize** to try the protected endpoints.
 
 ## Test
 ```bash
@@ -25,8 +32,8 @@ cd backend
 ./mvnw verify   # all tests (needs Docker for PostgreSQL) + coverage check; report in target/site/jacoco/index.html
 ```
 
-## Planned stack
-- **Backend:** Java 25, Spring Boot 4.1, Spring Modulith, Spring Data JPA, PostgreSQL, Flyway
+## Stack
+- **Backend:** Java 25, Spring Boot 4.1, Spring Modulith, Spring Data JPA, PostgreSQL, Flyway, springdoc-openapi
 - **Frontend:** React, TypeScript, PWA
 - **Testing:** JUnit 5, Testcontainers, ArchUnit
 - **DevOps:** Docker Compose, GitHub Actions
@@ -36,5 +43,6 @@ cd backend
 |---|---|
 | `backend/` | Spring Boot application (from week 2) |
 | `web/` | React + TypeScript PWA |
+| `docs/patterns.md` | [Design pattern catalogue](docs/patterns.md) |
 | `docs/adr/` | [Architecture Decision Records](docs/adr/README.md) |
 | `docs/diagrams/` | [PlantUML sources and exported PNGs](docs/diagrams/README.md) |

@@ -1,0 +1,56 @@
+@startuml use-cases-overview
+title FitSync – Use cases: overview (who uses which module)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor<<Phase 2>> #EEEEEE
+  BorderColor<<Phase 2>> #999999
+  FontColor<<Phase 2>> #777777
+}
+
+actor Client
+actor Coach
+actor Administrator as Admin
+
+rectangle FitSync {
+  usecase "Identity & Access\n(account, login, profile)" as Identity
+  usecase "Training\n(workouts, records, progression)" as Training
+  usecase "Nutrition\n(meals, recipes, water, targets)" as Nutrition
+  usecase "Body Metrics\n(body weight, progress chart)" as Metrics
+  usecase "Coaching\n(plans, client progress)" as Coaching
+  usecase "Social\n(friends, privacy, challenges)" as Social
+  usecase "Notification\n(in-app, email)" as Notification
+  usecase "Reporting\n(dashboard, reports, CSV)" as Reporting
+  usecase "Administration\n(users, catalogues)" as Administration <<Phase 2>>
+}
+
+Client --> Identity
+Client --> Training
+Client --> Nutrition
+Client --> Metrics
+Client --> Social
+Client --> Notification
+Client --> Reporting
+
+Coach --> Identity
+Coach --> Coaching
+Coach --> Notification
+Coach --> Reporting
+
+Admin --> Identity
+Admin --> Administration
+
+note right of FitSync
+  Each module has its own detailed diagram:
+  use-cases-identity, use-cases-training,
+  use-cases-nutrition-metrics, use-cases-coaching,
+  use-cases-social, use-cases-reporting-notification
+end note
+
+legend right
+  Grey: Phase 2 (after the checkpoint)
+endlegend
+
+@enduml
