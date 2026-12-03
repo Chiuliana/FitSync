@@ -1,5 +1,6 @@
 package com.fitsync.nutrition.domain;
 
+import com.fitsync.sharedkernel.Result;
 import com.fitsync.sharedkernel.ValueObject;
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -42,6 +43,20 @@ public record BodyStats(Sex sex, int ageYears, int heightCm, BigDecimal weightKg
                 throw new IllegalArgumentException("Body fat must be " + MIN_BODY_FAT + " to " + MAX_BODY_FAT + " %");
             }
         });
+    }
+
+    /**
+     * A body-fat percentage typed by a client: none is fine (only Katch-McArdle needs one), otherwise
+     * 3 to 70 % with at most one decimal, as scales show it.
+     */
+    public static Result<Optional<BigDecimal>> parseBodyFat(BigDecimal raw) {
+        if (raw == null) {
+            return Result.success(Optional.empty());
+        }
+        if (raw.compareTo(MIN_BODY_FAT) < 0 || raw.compareTo(MAX_BODY_FAT) > 0 || raw.stripTrailingZeros().scale() > 1) {
+            return Result.failure(NutritionErrors.BODY_FAT_INVALID);
+        }
+        return Result.success(Optional.of(raw));
     }
 
     /** Without a body-fat measurement: enough for every formula except Katch-McArdle. */

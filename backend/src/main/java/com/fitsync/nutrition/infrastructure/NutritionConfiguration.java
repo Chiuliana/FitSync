@@ -1,11 +1,16 @@
 package com.fitsync.nutrition.infrastructure;
 
 import com.fitsync.nutrition.application.CreateRecipeHandler;
+import com.fitsync.nutrition.application.GetDailyTargetHandler;
 import com.fitsync.nutrition.application.GetNutritionDayHandler;
 import com.fitsync.nutrition.application.GetRecipeHandler;
 import com.fitsync.nutrition.application.LogMealHandler;
 import com.fitsync.nutrition.application.LogWaterHandler;
 import com.fitsync.nutrition.application.SearchFoodsHandler;
+import com.fitsync.nutrition.application.SetDailyTargetHandler;
+import com.fitsync.nutrition.domain.ClientProfiles;
+import com.fitsync.nutrition.domain.ClientWeights;
+import com.fitsync.nutrition.domain.DailyTargetRepository;
 import com.fitsync.nutrition.domain.FoodCatalog;
 import com.fitsync.nutrition.domain.FoodRepository;
 import com.fitsync.nutrition.domain.MealEntryRepository;
@@ -56,8 +61,21 @@ class NutritionConfiguration {
     }
 
     @Bean
-    GetNutritionDayHandler getNutritionDayHandler(MealEntryRepository meals, WaterEntryRepository water) {
-        return new GetNutritionDayHandler(meals, water);
+    GetNutritionDayHandler getNutritionDayHandler(MealEntryRepository meals, WaterEntryRepository water,
+                                                  DailyTargetRepository targets) {
+        return new GetNutritionDayHandler(meals, water, targets);
+    }
+
+    /** The daily target: Strategy (pattern 10) and Abstract Factory (pattern 4) together (FR-12, FR-13). */
+    @Bean
+    SetDailyTargetHandler setDailyTargetHandler(DailyTargetRepository targets, ClientProfiles profiles,
+                                                ClientWeights weights, Clock clock) {
+        return new SetDailyTargetHandler(targets, profiles, weights, clock);
+    }
+
+    @Bean
+    GetDailyTargetHandler getDailyTargetHandler(DailyTargetRepository targets) {
+        return new GetDailyTargetHandler(targets);
     }
 
     /**

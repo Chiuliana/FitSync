@@ -72,6 +72,20 @@ public final class NutritionErrors {
     public static final DomainError GOAL_UNKNOWN =
             new DomainError("nutrition.goal.unknown", "The goal must be CUT, BULK or MAINTAIN");
 
+    public static final DomainError BODY_FAT_INVALID =
+            new DomainError("nutrition.body-fat.invalid",
+                    "Body fat must be 3 to 70 %, with at most one decimal");
+
+    public static final DomainError PROFILE_MISSING =
+            new DomainError("nutrition.target.profile-missing",
+                    "Fill in your profile (birth date, sex, height, activity level, goal) to get a target");
+
+    public static final DomainError WEIGHT_MISSING =
+            new DomainError("nutrition.target.weight-missing", "Log your body weight to get a target");
+
+    public static final DomainError TARGET_NOT_SET =
+            new DomainError("nutrition.target.not-set", "You have not set a daily target yet");
+
     private NutritionErrors() {
     }
 }
