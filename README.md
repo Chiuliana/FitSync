@@ -48,6 +48,47 @@ preferences, exporting and deleting personal data (GDPR), body measurements. Not
 
 Next: the deliverables (week 10): the patterns and architecture reports, their presentations and the video.
 
+## Screenshots
+Taken from the running app with the demo data (`docker compose up`).
+
+| Today | Nutrition | Exercise history | Friends | Weekly report |
+|---|---|---|---|---|
+| ![Today](docs/screenshots/client-today.png) | ![Nutrition](docs/screenshots/client-nutrition.png) | ![Exercise history](docs/screenshots/client-exercise-history.png) | ![Friends](docs/screenshots/client-social.png) | ![Weekly report](docs/screenshots/client-report.png) |
+
+**Coach: clients and suggestion queue**
+![Coach clients](docs/screenshots/coach-clients.png)
+
+**Coach: plan templates**
+![Plan templates](docs/screenshots/coach-plan-templates.png)
+
+**Coach: client progress report**
+![Client progress report](docs/screenshots/coach-client-report.png)
+
+**Administrator: read-only catalogue**
+![Admin catalogue](docs/screenshots/admin-catalog.png)
+
+## Design patterns
+The 15 patterns, where each one lives and the test that proves it. Each name links to its section in
+[`docs/patterns.md`](docs/patterns.md) (problem → solution → class diagram → code → test).
+
+| # | Pattern | Module | Main classes | Test |
+|---|---|---|---|---|
+| 1 | [Builder](docs/patterns.md#1-builder) | Training | [`WorkoutSessionBuilder`](backend/src/main/java/com/fitsync/training/domain/WorkoutSessionBuilder.java) | [`WorkoutSessionBuilderTest`](backend/src/test/java/com/fitsync/training/domain/WorkoutSessionBuilderTest.java) |
+| 2 | [Prototype](docs/patterns.md#2-prototype) | Coaching | [`PlanTemplate`](backend/src/main/java/com/fitsync/coaching/domain/PlanTemplate.java) | [`PlanTemplatePrototypeTest`](backend/src/test/java/com/fitsync/coaching/domain/PlanTemplatePrototypeTest.java) |
+| 3 | [Factory Method](docs/patterns.md#3-factory-method) | Notification | [`NotificationSenderCreator`](backend/src/main/java/com/fitsync/notification/domain/NotificationSenderCreator.java), [`InAppSenderCreator`](backend/src/main/java/com/fitsync/notification/application/InAppSenderCreator.java), [`EmailSenderCreator`](backend/src/main/java/com/fitsync/notification/infrastructure/EmailSenderCreator.java) | [`NotificationSenderCreatorTest`](backend/src/test/java/com/fitsync/notification/domain/NotificationSenderCreatorTest.java) |
+| 4 | [Abstract Factory](docs/patterns.md#4-abstract-factory) | Training + Nutrition | [`GoalProfileFactory`](backend/src/main/java/com/fitsync/training/domain/GoalProfileFactory.java), [`GoalProfileFactory`](backend/src/main/java/com/fitsync/nutrition/domain/GoalProfileFactory.java) | [`ProfileClientGoalsTest`](backend/src/test/java/com/fitsync/training/infrastructure/ProfileClientGoalsTest.java) |
+| 5 | [Composite](docs/patterns.md#5-composite) | Nutrition | [`NutritionItem`](backend/src/main/java/com/fitsync/nutrition/domain/NutritionItem.java), [`FoodPortion`](backend/src/main/java/com/fitsync/nutrition/domain/FoodPortion.java), [`Recipe`](backend/src/main/java/com/fitsync/nutrition/domain/Recipe.java) | [`RecipeTest`](backend/src/test/java/com/fitsync/nutrition/domain/RecipeTest.java) |
+| 6 | [Proxy (protection)](docs/patterns.md#6-proxy-protection) | Social | [`ProgressReader`](backend/src/main/java/com/fitsync/social/domain/ProgressReader.java), [`PrivacyProgressProxy`](backend/src/main/java/com/fitsync/social/domain/PrivacyProgressProxy.java), [`DefaultProgressReader`](backend/src/main/java/com/fitsync/social/infrastructure/DefaultProgressReader.java) | [`PrivacyProgressProxyTest`](backend/src/test/java/com/fitsync/social/domain/PrivacyProgressProxyTest.java) |
+| 7 | [Adapter](docs/patterns.md#7-adapter) | Nutrition | [`FoodCatalog`](backend/src/main/java/com/fitsync/nutrition/domain/FoodCatalog.java), [`OpenFoodFactsAdapter`](backend/src/main/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsAdapter.java) | [`OpenFoodFactsAdapterTest`](backend/src/test/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsAdapterTest.java) |
+| 8 | [Facade](docs/patterns.md#8-facade) | Reporting | [`DashboardFacade`](backend/src/main/java/com/fitsync/reporting/application/DashboardFacade.java) | [`DashboardFacadeTest`](backend/src/test/java/com/fitsync/reporting/application/DashboardFacadeTest.java) |
+| 9 | [Decorator](docs/patterns.md#9-decorator) | Notification | [`SenderDecorator`](backend/src/main/java/com/fitsync/notification/domain/SenderDecorator.java), [`LoggingSenderDecorator`](backend/src/main/java/com/fitsync/notification/domain/LoggingSenderDecorator.java), [`RateLimitSenderDecorator`](backend/src/main/java/com/fitsync/notification/domain/RateLimitSenderDecorator.java), [`RetrySenderDecorator`](backend/src/main/java/com/fitsync/notification/domain/RetrySenderDecorator.java), [`AfterCommitSenderDecorator`](backend/src/main/java/com/fitsync/notification/infrastructure/AfterCommitSenderDecorator.java) | [`SenderDecoratorsTest`](backend/src/test/java/com/fitsync/notification/domain/SenderDecoratorsTest.java) |
+| 10 | [Strategy](docs/patterns.md#10-strategy) | Training + Nutrition | [`ProgressionStrategy`](backend/src/main/java/com/fitsync/training/domain/ProgressionStrategy.java), [`BmrFormula`](backend/src/main/java/com/fitsync/nutrition/domain/BmrFormula.java) | [`ProgressionStrategiesTest`](backend/src/test/java/com/fitsync/training/domain/ProgressionStrategiesTest.java) |
+| 11 | [Observer](docs/patterns.md#11-observer) | Shared kernel | [`DomainEventDispatcher`](backend/src/main/java/com/fitsync/sharedkernel/DomainEventDispatcher.java), [`DomainEventRouter`](backend/src/main/java/com/fitsync/sharedkernel/infrastructure/DomainEventRouter.java) | [`DomainEventRouterTest`](backend/src/test/java/com/fitsync/sharedkernel/infrastructure/DomainEventRouterTest.java) |
+| 12 | [State](docs/patterns.md#12-state) | Social | [`Challenge`](backend/src/main/java/com/fitsync/social/domain/Challenge.java), [`ChallengeState`](backend/src/main/java/com/fitsync/social/domain/ChallengeState.java) | [`ChallengeStateTest`](backend/src/test/java/com/fitsync/social/domain/ChallengeStateTest.java) |
+| 13 | [Command](docs/patterns.md#13-command) | Training | [`LogCommand`](backend/src/main/java/com/fitsync/training/domain/LogCommand.java), [`CommandHistory`](backend/src/main/java/com/fitsync/training/domain/CommandHistory.java) | [`CommandHistoryTest`](backend/src/test/java/com/fitsync/training/domain/CommandHistoryTest.java) |
+| 14 | [Chain of Responsibility](docs/patterns.md#14-chain-of-responsibility) | Training | [`SetValidationChain`](backend/src/main/java/com/fitsync/training/domain/SetValidationChain.java), [`SetValidationHandler`](backend/src/main/java/com/fitsync/training/domain/SetValidationHandler.java), [`ProgressionChain`](backend/src/main/java/com/fitsync/training/domain/ProgressionChain.java) | [`SetValidationRulesTest`](backend/src/test/java/com/fitsync/training/domain/SetValidationRulesTest.java) |
+| 15 | [Template Method](docs/patterns.md#15-template-method) | Reporting | [`ReportGenerator`](backend/src/main/java/com/fitsync/reporting/domain/ReportGenerator.java), [`WeeklyReport`](backend/src/main/java/com/fitsync/reporting/domain/WeeklyReport.java) | [`ReportGeneratorTest`](backend/src/test/java/com/fitsync/reporting/domain/ReportGeneratorTest.java) |
+
 ## Run it
 ```bash
 docker compose up --build                  # web app http://localhost:3000, API :8080, mail inbox :8025
@@ -71,6 +112,7 @@ Every account has the password `demo-2026`:
 | `maria@fitsync.test` | Coach | Clients Ana and Radu (and an invitation to Dan); suggestions waiting for review |
 | `dan@fitsync.test` | Client | Ana's friend; shares his workouts with friends; has a pending invitation from Maria |
 | `radu@fitsync.test` | Client | Maria's second client, on a machine plan |
+| `admin@fitsync.test` | Admin | The administrator: a read-only exercise catalogue; every client and coach screen refuses this role (the administration UI is Phase 2) |
 
 **Client: Ana** (`ana@fitsync.test`, phone-sized window)
 1. **Today:** the week strip, Maria's plan day with its first suggestion, calories and macros against the target,

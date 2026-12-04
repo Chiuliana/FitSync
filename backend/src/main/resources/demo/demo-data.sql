@@ -1,4 +1,4 @@
--- FitSync demo data (week 9): four accounts and four weeks of their life, so every screen of the demo flow has
+-- FitSync demo data (week 9): five accounts and four weeks of their life, so every screen of the demo flow has
 -- something to show right after `docker compose up`. Loaded once by DemoDataSeeder, only with the "demo" profile;
 -- tests and production never see it.
 --
@@ -10,6 +10,7 @@
 --   ana@fitsync.test    CLIENT  the demo's main client: plan, workouts, meals, weight, friends, challenges
 --   dan@fitsync.test    CLIENT  Ana's friend: trains four times a week, shares his workouts with friends
 --   radu@fitsync.test   CLIENT  Maria's second client, sent Ana a friend request
+--   admin@fitsync.test  ADMIN   the administrator: the role exists in security; its screens are Phase 2
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Identity: accounts and profiles
@@ -18,7 +19,8 @@ INSERT INTO identity.user_account (id, email, password_hash, role, registered_at
     ('a0000000-0000-0000-0000-000000000001', 'maria@fitsync.test', '${passwordHash}', 'COACH',  now() - interval '60 days'),
     ('a0000000-0000-0000-0000-000000000002', 'ana@fitsync.test',   '${passwordHash}', 'CLIENT', now() - interval '45 days'),
     ('a0000000-0000-0000-0000-000000000003', 'dan@fitsync.test',   '${passwordHash}', 'CLIENT', now() - interval '44 days'),
-    ('a0000000-0000-0000-0000-000000000004', 'radu@fitsync.test',  '${passwordHash}', 'CLIENT', now() - interval '20 days');
+    ('a0000000-0000-0000-0000-000000000004', 'radu@fitsync.test',  '${passwordHash}', 'CLIENT', now() - interval '20 days'),
+    ('a0000000-0000-0000-0000-000000000005', 'admin@fitsync.test', '${passwordHash}', 'ADMIN',  now() - interval '90 days');
 
 INSERT INTO identity.profile (user_id, birth_date, sex, height_cm, activity_level, goal) VALUES
     ('a0000000-0000-0000-0000-000000000002', DATE '1996-05-14', 'FEMALE', 168, 'MODERATE', 'CUT'),

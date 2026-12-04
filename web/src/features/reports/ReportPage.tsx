@@ -125,13 +125,19 @@ export function ReportPage() {
   )
 }
 
-/** "Nov 2 – Nov 8" for a week, "December 2026" for a month. */
+/** "30 Nov – 6 Dec" for a week, "December 2026" for a month. */
 function heading(period: ReportPeriod, report: Report): string {
   if (period === 'monthly') {
     const [year, month] = report.from.split('-').map(Number)
     return new Date(year, month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
   }
-  return `${shortDay(report.from)} – ${shortDay(report.to)}`
+  return `${dayMonth(report.from)} – ${dayMonth(report.to)}`
+}
+
+/** "2026-11-30" → "30 Nov": short enough for the title on a phone. */
+function dayMonth(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
 function Training({ report, before, period }: { report: Report; before: Report | undefined; period: ReportPeriod }) {

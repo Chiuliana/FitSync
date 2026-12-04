@@ -136,7 +136,8 @@ function Numbers({ report, before, period, toReview }: { report: Report; before:
       <Tile label="Avg calories" value={summary.averageKcal !== null ? Math.round(summary.averageKcal).toLocaleString('en-US') : '–'}
         note={`${summary.daysOnCalorieTarget} of ${summary.daysWithFood} logged days on target`} />
       <Tile label="Weight · 7d avg" value={summary.weightEndKg !== null ? `${summary.weightEndKg} kg` : '–'}
-        note={summary.weightChangeKg !== null ? `${signedKg(summary.weightChangeKg)} this ${last}` : 'no weigh-ins'}
+        note={summary.weightChangeKg !== null ? `${signedKg(summary.weightChangeKg)} this ${last}`
+          : summary.weightEndKg !== null ? 'not enough weigh-ins for a trend' : 'no weigh-ins'}
         good={summary.weightChangeKg !== null} />
       <Link to="/" className="flex flex-col gap-1 rounded-3xl bg-lime p-[18px] text-ground">
         <span className="text-[13px] font-semibold">To review</span>
