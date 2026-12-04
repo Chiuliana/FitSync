@@ -4,9 +4,13 @@ import com.fitsync.social.application.AnswerFriendRequestHandler;
 import com.fitsync.social.application.ChangePrivacyHandler;
 import com.fitsync.social.application.GetFriendsHandler;
 import com.fitsync.social.application.GetPrivacyHandler;
+import com.fitsync.social.application.GetUserProgressHandler;
 import com.fitsync.social.application.SendFriendRequestHandler;
+import com.fitsync.social.domain.CoachDirectory;
 import com.fitsync.social.domain.FriendshipRepository;
 import com.fitsync.social.domain.PrivacySettingsRepository;
+import com.fitsync.social.domain.ProgressReader;
+import com.fitsync.social.domain.RelationshipResolver;
 import com.fitsync.social.domain.UserDirectory;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -46,5 +50,18 @@ class SocialConfiguration {
     @Bean
     GetPrivacyHandler getPrivacyHandler(PrivacySettingsRepository settings) {
         return new GetPrivacyHandler(settings);
+    }
+
+    /** A client's progress, seen through the privacy Proxy (FR-20). */
+    @Bean
+    RelationshipResolver relationshipResolver(FriendshipRepository friendships, CoachDirectory coaches) {
+        return new RelationshipResolver(friendships, coaches);
+    }
+
+    /** {@code realReader} is the only {@link ProgressReader} bean: the {@code DefaultProgressReader}. */
+    @Bean
+    GetUserProgressHandler getUserProgressHandler(ProgressReader realReader, PrivacySettingsRepository settings,
+                                                  RelationshipResolver relationships) {
+        return new GetUserProgressHandler(realReader, settings, relationships);
     }
 }

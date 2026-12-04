@@ -15,5 +15,15 @@ public enum Visibility {
     PRIVATE,
     COACH,
     FRIENDS,
-    PUBLIC
+    PUBLIC;
+
+    /** Whether someone with this relationship to the client may see data shared at this level. */
+    public boolean allows(Relationship viewer) {
+        return switch (viewer) {
+            case SELF -> true;
+            case COACH -> this != PRIVATE;
+            case FRIEND -> this == FRIENDS || this == PUBLIC;
+            case STRANGER -> this == PUBLIC;
+        };
+    }
 }
