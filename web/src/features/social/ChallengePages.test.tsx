@@ -27,7 +27,8 @@ describe('a new challenge', () => {
     expect(screen.getByText('10 workouts in 14 days')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Create & send invites' }))
 
-    expect(await screen.findByRole('heading', { name: '10 workouts in 14 days' })).toBeInTheDocument()
+    // The page draws twice (the new challenge, then the list's refresh): wait until the heading stays.
+    await waitFor(() => expect(screen.getByRole('heading', { name: '10 workouts in 14 days' })).toBeInTheDocument())
     expect(router.state.location.pathname).toBe('/challenges/ch-new')
     expect(requests.find((request) => request.url === '/api/v1/challenges' && request.method === 'POST')?.body)
       .toEqual({ workouts: 10, days: 14, startDate: addDays(TODAY, 1) })
