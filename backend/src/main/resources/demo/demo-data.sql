@@ -10,7 +10,8 @@
 --   ana@fitsync.test    CLIENT  the demo's main client: plan, workouts, meals, weight, friends, challenges
 --   dan@fitsync.test    CLIENT  Ana's friend: trains four times a week, shares his workouts with friends
 --   radu@fitsync.test   CLIENT  Maria's second client, sent Ana a friend request
---   admin@fitsync.test  ADMIN   the administrator: the role exists in security; its screens are Phase 2
+--   admin@fitsync.test  ADMIN   the administrator: users & roles, the exercise and food catalogues
+--   lena@fitsync.test   CLIENT  a spam account: Ana blocked it and the administrator suspended it (it cannot sign in)
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Identity: accounts and profiles
@@ -21,6 +22,10 @@ INSERT INTO identity.user_account (id, email, password_hash, role, registered_at
     ('a0000000-0000-0000-0000-000000000003', 'dan@fitsync.test',   '${passwordHash}', 'CLIENT', now() - interval '44 days'),
     ('a0000000-0000-0000-0000-000000000004', 'radu@fitsync.test',  '${passwordHash}', 'CLIENT', now() - interval '20 days'),
     ('a0000000-0000-0000-0000-000000000005', 'admin@fitsync.test', '${passwordHash}', 'ADMIN',  now() - interval '90 days');
+
+INSERT INTO identity.user_account (id, email, password_hash, role, registered_at, status) VALUES
+    ('a0000000-0000-0000-0000-000000000006', 'lena@fitsync.test',  '${passwordHash}', 'CLIENT', now() - interval '6 days',
+        'SUSPENDED');
 
 INSERT INTO identity.profile (user_id, birth_date, sex, height_cm, activity_level, goal) VALUES
     ('a0000000-0000-0000-0000-000000000002', DATE '1996-05-14', 'FEMALE', 168, 'MODERATE', 'CUT'),
@@ -41,6 +46,16 @@ FROM (VALUES ('a0000000-0000-0000-0000-000000000002'::uuid, 64.9,  0.045, 0.25, 
          AS p(owner, today_kg, per_day_kg, wobble_kg, every)
 CROSS JOIN generate_series(1, 42) AS d(n)
 WHERE d.n % p.every = 0 AND d.n % 5 <> 2;                     -- every day, 2nd or 3rd day, with a few gaps
+
+-- Measurements once a week (Phase 2, FR-14): Ana's waist and thighs shrink a little, Dan's chest and arms grow.
+INSERT INTO metrics.body_measurement (owner_id, measured_on, waist_cm, chest_cm, arm_cm, thigh_cm)
+SELECT 'a0000000-0000-0000-0000-000000000002'::uuid, current_date - 7 * w.n - 1,
+       72.0 + 0.6 * w.n, 88.0 + 0.2 * w.n, 27.5 + 0.1 * w.n, 55.0 + 0.4 * w.n
+FROM generate_series(0, 3) AS w(n)
+UNION ALL
+SELECT 'a0000000-0000-0000-0000-000000000003'::uuid, current_date - 7 * w.n - 2,
+       84.0, 104.0 - 0.5 * w.n, 37.0 - 0.2 * w.n, NULL
+FROM generate_series(0, 3) AS w(n);
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Coaching: two templates of Maria's, a personalised copy of each assigned to Ana and Radu (Prototype), the links
@@ -182,6 +197,21 @@ SELECT DISTINCT ON (w.client_id, w.exercise_id) w.client_id, w.exercise_id, 'MAX
        ws.completed_at
 FROM demo_work w JOIN training.workout_session ws ON ws.id = w.session_id
 ORDER BY w.client_id, w.exercise_id, w.kg DESC, ws.completed_at;
+
+-- The two other record kinds (Phase 2, FR-08), measured as RecordKind does: the estimated one-rep max of the best
+-- working set (Epley: weight x (1 + reps / 30), rounded to 0.1 kg) and the volume of the best workout (the three
+-- working sets: weight x reps), each in the first workout that reached it.
+INSERT INTO training.personal_record (client_id, exercise_id, kind, value_kg, session_id, achieved_at)
+SELECT DISTINCT ON (w.client_id, w.exercise_id) w.client_id, w.exercise_id, 'ESTIMATED_1RM',
+       round(w.kg * (1 + w.reps / 30.0), 1), w.session_id, ws.completed_at
+FROM demo_work w JOIN training.workout_session ws ON ws.id = w.session_id
+ORDER BY w.client_id, w.exercise_id, w.kg * (1 + w.reps / 30.0) DESC, ws.completed_at;
+
+INSERT INTO training.personal_record (client_id, exercise_id, kind, value_kg, session_id, achieved_at)
+SELECT DISTINCT ON (w.client_id, w.exercise_id) w.client_id, w.exercise_id, 'VOLUME', 3 * w.kg * w.reps,
+       w.session_id, ws.completed_at
+FROM demo_work w JOIN training.workout_session ws ON ws.id = w.session_id
+ORDER BY w.client_id, w.exercise_id, w.kg * w.reps DESC, ws.completed_at;
 
 -- The latest suggestion of each exercise, computed from its last workout: one step more for the same reps.
 INSERT INTO training.progression_suggestion (id, client_id, exercise_id, weight_kg, target_reps, reason, status,
@@ -329,9 +359,35 @@ SELECT md5('demo-notification-record')::uuid, 'a0000000-0000-0000-0000-000000000
 FROM training.personal_record r
 WHERE r.client_id = 'a0000000-0000-0000-0000-000000000002'
   AND r.exercise_id = 'e0000000-0000-0000-0000-000000000002'
+  AND r.kind = 'MAX_WEIGHT'
 UNION ALL
 SELECT md5('demo-notification-invitation')::uuid, 'a0000000-0000-0000-0000-000000000002', 'CHALLENGE_INVITATION',
        'Challenge invitation from dan@fitsync.test',
        'dan@fitsync.test invited you to a challenge: 8 workouts in 14 days, starting on ' || (current_date + 3)
            || '. Join it in FitSync.',
        now() - interval '1 day', NULL;
+
+-- Ana does not want progression suggestions by email (Phase 2, FR-25): only the switches that are off are stored.
+INSERT INTO notification.notification_preference (user_id, type, channel) VALUES
+    ('a0000000-0000-0000-0000-000000000002', 'PROGRESSION_SUGGESTION', 'EMAIL');
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Phase 2: Maria's comments on her clients' latest workouts (FR-18); Ana blocked the spam account (FR-19)
+-- ---------------------------------------------------------------------------------------------------------------
+INSERT INTO coaching.session_comment (id, coach_id, client_id, workout_id, text, created_at)
+SELECT md5('demo-comment-' || s.id)::uuid, 'a0000000-0000-0000-0000-000000000001'::uuid, s.client_id, s.id,
+       c.text, (current_date - s.days_ago) + time '20:15'
+FROM (SELECT id, client_id, days_ago,
+             row_number() OVER (PARTITION BY client_id ORDER BY days_ago) AS latest
+      FROM demo_session
+      WHERE client_id IN ('a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000004')) s
+JOIN (VALUES ('a0000000-0000-0000-0000-000000000002'::uuid, 1,
+              'Great session! The last bench set looked solid, so we add 2.5 kg next time. Keep the elbows tucked.'),
+             ('a0000000-0000-0000-0000-000000000002'::uuid, 2,
+              'Overhead press stalled at RPE 8.5: same weight next week, and focus on a full lockout.'),
+             ('a0000000-0000-0000-0000-000000000004'::uuid, 1,
+              'Good start, Radu. Leg press depth was better today; rest a full two minutes between sets.'))
+     AS c(client_id, latest, text) ON c.client_id = s.client_id AND c.latest = s.latest;
+
+INSERT INTO social.user_block (blocker_id, blocked_id, blocked_at) VALUES
+    ('a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000006', now() - interval '5 days');

@@ -119,6 +119,7 @@ Every account has the password `demo-2026`:
 | `dan@fitsync.test` | Client | Ana's friend; shares his workouts with friends; has a pending invitation from Maria |
 | `radu@fitsync.test` | Client | Maria's second client, on a machine plan |
 | `admin@fitsync.test` | Admin | The administrator: users & roles and the exercise and food catalogues; every client and coach screen refuses this role |
+| `lena@fitsync.test` | Client | A spam account: Ana blocked it and the administrator suspended it, so signing in is refused |
 
 **Client: Ana** (`ana@fitsync.test`, phone-sized window)
 1. **Today:** the week strip, Maria's plan day with its first suggestion, calories and macros against the target,
