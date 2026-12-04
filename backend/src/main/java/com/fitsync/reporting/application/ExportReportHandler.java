@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /**
  * FR-28: a report as a CSV file. It asks {@link GetReportHandler} for the same report the API shows, so the file and
- * the screen always agree, and only changes how it is written. PDF (Phase 2) would be one more format here.
+ * the screen always agree, and only changes how it is written. PDF (future work) would be one more format here.
  */
 public final class ExportReportHandler {
 

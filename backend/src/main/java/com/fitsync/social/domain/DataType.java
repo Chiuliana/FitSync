@@ -4,7 +4,7 @@ package com.fitsync.social.domain;
 public enum DataType {
     /** Body weight readings (Body Metrics). */
     WEIGHT,
-    /** Progress photos. Stored as a setting now; the photos themselves arrive with Media in Phase 2. */
+    /** Progress photos. Stored as a setting now; the photos themselves come with Media (future work). */
     PHOTOS,
     /** Completed workouts (Training). */
     WORKOUTS,

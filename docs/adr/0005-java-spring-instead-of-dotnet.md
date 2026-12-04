@@ -8,7 +8,7 @@ Both Java with Spring Boot and C# with ASP.NET Core are mature, fast, statically
 FitSync. The deciding needs are architectural: the modular monolith must have **module boundaries verified
 automatically** ([ADR 0001](0001-modular-monolith.md)), the layers inside each module must be checked
 ([ADR 0002](0002-hexagonal-modules.md)), and the 15 patterns must be written in our own code, without a mediator
-framework that hides Command and Observer (CLAUDE.md; [ADR 0004](0004-custom-dispatcher.md)).
+framework that hides Command and Observer (project rules; [ADR 0004](0004-custom-dispatcher.md)).
 
 ## Decision
 Java 25 (LTS) with Spring Boot 4.1 and Spring Modulith 2.1, built with Maven (specification, section 5).

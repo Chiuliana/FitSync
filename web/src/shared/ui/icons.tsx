@@ -158,10 +158,6 @@ export function RedoIcon(props: IconProps) {
   return <Stroke {...props}><path d="M15 14l5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h3" /></Stroke>
 }
 
-export function CheckIcon(props: IconProps) {
-  return <Stroke {...props}><path d="M5 12l5 5 9-10" /></Stroke>
-}
-
 export function ChevronDownIcon(props: IconProps) {
   return <Stroke {...props}><path d="M6 9l6 6 6-6" /></Stroke>
 }

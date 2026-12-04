@@ -9,7 +9,6 @@ import com.fitsync.training.domain.PersonalRecord;
 import com.fitsync.training.domain.PersonalRecordId;
 import com.fitsync.training.domain.RecordKind;
 import com.fitsync.training.domain.RecordValue;
-import com.fitsync.training.domain.Weight;
 import com.fitsync.training.domain.WorkoutSession;
 import com.fitsync.training.domain.WorkoutSessionId;
 import java.time.Instant;
@@ -46,7 +45,7 @@ class JpaPersonalRecordRepositoryTest {
     @Test
     void savesARecordAndLoadsItBack() {
         var workout = savedWorkout();
-        records.save(PersonalRecord.first(client, SQUAT, Weight.of("102.5"), workout, AT));
+        records.save(PersonalRecord.first(new PersonalRecordId(client, SQUAT, RecordKind.MAX_WEIGHT), RecordValue.of("102.5"), workout, AT));
 
         var loaded = records.findById(new PersonalRecordId(client, SQUAT, RecordKind.MAX_WEIGHT)).orElseThrow();
 
@@ -59,9 +58,9 @@ class JpaPersonalRecordRepositoryTest {
     void savingABeatenRecordReplacesTheRow() {
         var first = savedWorkout();
         var second = savedWorkout();
-        records.save(PersonalRecord.first(client, SQUAT, Weight.of("100"), first, AT));
+        records.save(PersonalRecord.first(new PersonalRecordId(client, SQUAT, RecordKind.MAX_WEIGHT), RecordValue.of("100"), first, AT));
         var record = records.findById(new PersonalRecordId(client, SQUAT, RecordKind.MAX_WEIGHT)).orElseThrow();
-        record.tryToBeat(Weight.of("105"), second, AT.plusSeconds(60));
+        record.tryToBeat(RecordValue.of("105"), second, AT.plusSeconds(60));
 
         records.save(record);
 
@@ -74,8 +73,8 @@ class JpaPersonalRecordRepositoryTest {
     @Test
     void listsOnlyTheClientsOwnRecords() {
         var workout = savedWorkout();
-        records.save(PersonalRecord.first(client, SQUAT, Weight.of("100"), workout, AT));
-        records.save(PersonalRecord.first(client, BENCH, Weight.of("70"), workout, AT));
+        records.save(PersonalRecord.first(new PersonalRecordId(client, SQUAT, RecordKind.MAX_WEIGHT), RecordValue.of("100"), workout, AT));
+        records.save(PersonalRecord.first(new PersonalRecordId(client, BENCH, RecordKind.MAX_WEIGHT), RecordValue.of("70"), workout, AT));
 
         assertThat(records.findByClient(client)).hasSize(2);
         assertThat(records.findByClient(new ClientId(UUID.randomUUID()))).isEmpty();

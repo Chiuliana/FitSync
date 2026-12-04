@@ -1,5 +1,6 @@
 package com.fitsync.social.application;
 
+import com.fitsync.social.domain.NoBlocks;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -47,7 +48,7 @@ class FriendHandlersTest {
                     .collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
         }
     };
-    private final SendFriendRequestHandler send = new SendFriendRequestHandler(friendships, users, CLOCK);
+    private final SendFriendRequestHandler send = new SendFriendRequestHandler(friendships, users, CLOCK, NoBlocks.INSTANCE);
     private final AnswerFriendRequestHandler answer = new AnswerFriendRequestHandler(friendships, users, CLOCK);
     private final GetFriendsHandler list = new GetFriendsHandler(friendships, users);
 

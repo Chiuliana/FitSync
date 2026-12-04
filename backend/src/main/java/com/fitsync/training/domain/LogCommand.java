@@ -14,7 +14,7 @@ package com.fitsync.training.domain;
  * is. A new kind of action is a new class, without changing the history (open/closed principle).
  * <p>
  * Every command carries all the data it needs to reverse itself (for example, the removed set and its position), so
- * it is a plain record of data. That is what lets the history be saved with the session, and, in Phase 2, lets the
+ * it is a plain record of data. That is what lets the history be saved with the session, and, in future work, lets the
  * same objects travel in the offline sync queue.
  * <p>
  * <b>Roles:</b> Command = this interface; ConcreteCommand = {@link AddSetLogCommand}, {@link EditSetLogCommand},

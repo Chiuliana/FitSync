@@ -16,7 +16,7 @@ class RelationshipResolverTest {
 
     private final SocialFakes.Friendships friendships = new SocialFakes.Friendships();
     private final SocialFakes.Coaches coaches = new SocialFakes.Coaches();
-    private final RelationshipResolver resolver = new RelationshipResolver(friendships, coaches);
+    private final RelationshipResolver resolver = new RelationshipResolver(friendships, coaches, NoBlocks.INSTANCE);
 
     @Test
     void aClientIsThemselves() {

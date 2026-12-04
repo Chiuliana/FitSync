@@ -1,6 +1,6 @@
 package com.fitsync.social.domain;
 
-/** Where a friendship stands (FR-19). Blocking a user is Phase 2. */
+/** Where a friendship stands (FR-19). Blocking is kept apart, in {@link Block}. */
 public enum FriendshipStatus {
     /** One person asked; the other has not answered. */
     PENDING,

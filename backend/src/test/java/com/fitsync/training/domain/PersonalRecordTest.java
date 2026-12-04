@@ -18,7 +18,7 @@ class PersonalRecordTest {
     private final WorkoutSessionId laterWorkout = WorkoutSessionId.newId();
 
     private PersonalRecord startAtHundred() {
-        return PersonalRecord.first(CLIENT, SQUAT, Weight.of("100"), firstWorkout, FIRST_DAY);
+        return PersonalRecord.first(new PersonalRecordId(CLIENT, SQUAT, RecordKind.MAX_WEIGHT), RecordValue.of("100"), firstWorkout, FIRST_DAY);
     }
 
     @Test
@@ -35,7 +35,7 @@ class PersonalRecordTest {
     void aHeavierWeightBeatsTheRecordAndRecordsTheEvent() {
         var record = startAtHundred();
 
-        assertThat(record.tryToBeat(Weight.of("102.5"), laterWorkout, LATER)).isTrue();
+        assertThat(record.tryToBeat(RecordValue.of("102.5"), laterWorkout, LATER)).isTrue();
 
         assertThat(record.value()).isEqualTo(RecordValue.of("102.5"));
         assertThat(record.sessionId()).isEqualTo(laterWorkout);
@@ -48,8 +48,8 @@ class PersonalRecordTest {
     void theSameOrALighterWeightLeavesTheRecordAsItIs() {
         var record = startAtHundred();
 
-        assertThat(record.tryToBeat(Weight.of("100"), laterWorkout, LATER)).isFalse();
-        assertThat(record.tryToBeat(Weight.of("95"), laterWorkout, LATER)).isFalse();
+        assertThat(record.tryToBeat(RecordValue.of("100"), laterWorkout, LATER)).isFalse();
+        assertThat(record.tryToBeat(RecordValue.of("95"), laterWorkout, LATER)).isFalse();
 
         assertThat(record.value()).isEqualTo(RecordValue.of("100"));
         assertThat(record.sessionId()).isEqualTo(firstWorkout);

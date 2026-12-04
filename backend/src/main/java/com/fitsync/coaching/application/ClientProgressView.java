@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A client's progress as their coach sees it (FR-18; screen {@code CoachClientReport} of the UI design, without the
- * Phase 2 session comments).
+ * A client's progress as their coach sees it (FR-18; screen {@code CoachClientReport} of the UI design; the session
+ * comments come from {@code GetSessionCommentsHandler}).
  *
  * @param bodyWeight          the latest weigh-in; {@code null} when the client never weighed in
  * @param workoutsLast7Days   workouts completed in the last 7 days

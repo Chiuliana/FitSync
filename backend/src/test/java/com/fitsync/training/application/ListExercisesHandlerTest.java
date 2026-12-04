@@ -48,7 +48,7 @@ class ListExercisesHandlerTest {
 
     @Test
     void listsTheWholeCatalogueInPlainTypes() {
-        var result = handler.handle(ListExercisesQuery.all());
+        var result = handler.handle(new ListExercisesQuery(null));
 
         assertThat(result).isEqualTo(Result.success(List.of(
                 new ExerciseView(SQUAT.id().value(), "Barbell Back Squat", "QUADRICEPS", "BARBELL", "COMPOUND",

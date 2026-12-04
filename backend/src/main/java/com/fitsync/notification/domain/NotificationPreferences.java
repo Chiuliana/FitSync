@@ -30,11 +30,6 @@ public final class NotificationPreferences {
         this.off = new HashSet<>(off);
     }
 
-    /** Everything on: a user who never changed a switch. */
-    public static NotificationPreferences allOn(UserId userId) {
-        return new NotificationPreferences(userId, Set.of());
-    }
-
     public static NotificationPreferences reconstitute(UserId userId, Set<Switch> off) {
         return new NotificationPreferences(userId, off);
     }
