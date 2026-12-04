@@ -20,6 +20,7 @@ export const URL = {
   notifications: 'GET /api/v1/notifications',
   privacy: 'GET /api/v1/me/privacy',
   exercises: 'GET /api/v1/exercises',
+  coaches: 'GET /api/v1/me/coaches',
   benchSuggestion: `GET /api/v1/exercises/${BENCH}/suggestion`,
   weights: (days: number) => `GET /api/v1/body-weight?from=${addDays(TODAY, -(days - 1))}&to=${TODAY}`,
 }
@@ -87,6 +88,7 @@ export function clientDay(overrides: Record<string, Handler> = {}): Record<strin
     [URL.benchSuggestion]: () => ({ status: 200, body: { id: 's1', exerciseId: BENCH, weightKg: 82.5, targetReps: 6,
       reason: 'INCREASE', status: 'PROPOSED', proposedWeightKg: 82.5, proposedReps: 6 } }),
     [URL.weights(30)]: () => ({ status: 200, body: weights(30, { 0: [81, 81], 28: [80, 80.4] }) }),
+    [URL.coaches]: () => ({ status: 200, body: [] }),
     ...overrides,
   }
 }

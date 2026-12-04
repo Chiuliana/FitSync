@@ -2,6 +2,7 @@ import { ClientLayout } from '../../app/ClientLayout'
 import { localToday } from '../../shared/dates'
 import { useDailyTarget, useDashboard, useMyPlan, useWeek } from './api'
 import { CaloriesCard } from './CaloriesCard'
+import { CoachInvitationCard } from './CoachInvitationCard'
 import { nextPlanDay } from './planDay'
 import { PlanCard } from './PlanCard'
 import { TodayHeader } from './TodayHeader'
@@ -26,6 +27,7 @@ export function TodayPage() {
   return (
     <ClientLayout>
       <TodayHeader />
+      <CoachInvitationCard />
       {week.data && <WeekStrip week={week.data} today={today} goal={next?.daysPerWeek ?? null} />}
       <PlanCard next={next} doneThisWeek={doneThisWeek} training={dashboard.data?.training} />
       {dashboard.isPending && <p className="text-muted">Loading your day…</p>}

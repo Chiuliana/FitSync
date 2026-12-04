@@ -86,9 +86,13 @@ describe('a signed-in user', () => {
     localStorage.setItem('fitsync.accessToken', fakeToken({
       sub: 'c1', email: 'maria@example.com', roles: ['COACH'], exp: Math.floor(Date.now() / 1000) + 3600,
     }))
+    fakeBackend({
+      'GET /api/v1/coach/clients': () => ({ status: 200, body: [] }),
+      'GET /api/v1/coach/suggestions': () => ({ status: 200, body: [] }),
+    })
     const router = renderAt('/nowhere')
 
-    expect(await screen.findByText('Your clients will appear here.')).toBeInTheDocument()
+    expect(await screen.findByText('No clients yet. Invite one by email.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 })

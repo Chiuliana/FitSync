@@ -42,3 +42,26 @@ export function PlayIcon({ size = 16 }: IconProps) {
     </svg>
   )
 }
+
+export function UsersIcon(props: IconProps) {
+  return (
+    <Stroke {...props}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2" />
+    </Stroke>
+  )
+}
+
+export function SearchIcon(props: IconProps) {
+  return <Stroke {...props}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></Stroke>
+}
+
+/** The FitSync mark: two rings that overlap (ui-design canvas: style guide). */
+export function LogoMark() {
+  return (
+    <svg width="26" height="16" viewBox="0 0 22 14" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+      <circle cx="7" cy="7" r="6" />
+      <circle cx="15" cy="7" r="6" />
+    </svg>
+  )
+}

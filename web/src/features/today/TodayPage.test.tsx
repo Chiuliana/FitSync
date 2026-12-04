@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -99,6 +99,39 @@ describe('Today', () => {
     expect(await screen.findByText('120')).toBeInTheDocument()
     expect(screen.getByText('kcal over')).toBeInTheDocument()
     expect(screen.getByText('✓ 1 done today · 12 sets')).toBeInTheDocument()
+  })
+
+  it('accepts a coach’s invitation, and reads the plan again', async () => {
+    let invitations = [{ id: 'l1', coachId: 'c1', coachEmail: 'irina@example.com', clientId: 'me',
+      clientEmail: 'ana@example.com', status: 'PENDING', invitedAt: '', respondedAt: null }]
+    const { requests } = renderToday(clientDay({
+      [URL.coaches]: () => ({ status: 200, body: invitations }),
+      [URL.plan]: NO_PLAN,
+      'POST /api/v1/me/coaches/l1/accept': () => {
+        invitations = [{ ...invitations[0], status: 'ACTIVE' }]
+        return { status: 200, body: invitations[0] }
+      },
+    }))
+
+    const card = await screen.findByRole('region', { name: 'Coach invitation' })
+    expect(card).toHaveTextContent('irina (irina@example.com) wants to coach you')
+    await userEvent.click(within(card).getByRole('button', { name: 'Accept' }))
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Coach invitation' })).not.toBeInTheDocument())
+    expect(requests.filter((request) => `${request.method} ${request.url}` === URL.plan).length)
+      .toBeGreaterThanOrEqual(2)
+  })
+
+  it('declines a coach’s invitation', async () => {
+    const { requests } = renderToday(clientDay({
+      [URL.coaches]: () => ({ status: 200, body: [{ id: 'l1', coachId: 'c1', coachEmail: 'irina@example.com',
+        clientId: 'me', clientEmail: 'ana@example.com', status: 'PENDING', invitedAt: '', respondedAt: null }] }),
+      'POST /api/v1/me/coaches/l1/decline': () => ({ status: 200, body: {} }),
+    }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline' }))
+
+    expect(requests.some((request) => request.url === '/api/v1/me/coaches/l1/decline')).toBe(true)
   })
 
   it('signs out from the account menu', async () => {
