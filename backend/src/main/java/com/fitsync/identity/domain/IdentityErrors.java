@@ -26,6 +26,10 @@ public final class IdentityErrors {
     public static final DomainError CREDENTIALS_INVALID =
             new DomainError("identity.credentials.invalid", "The email or the password is wrong");
 
+    /** Unknown, expired, used or revoked: always the same answer, so a guess learns nothing. */
+    public static final DomainError REFRESH_TOKEN_INVALID =
+            new DomainError("identity.refresh-token.invalid", "The session has ended; sign in again");
+
     // ---- profile (FR-03) ----
     public static final DomainError BIRTH_DATE_INVALID =
             new DomainError("identity.profile.birth-date.invalid", "The birth date must use the format YYYY-MM-DD");

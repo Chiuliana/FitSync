@@ -2,11 +2,15 @@ package com.fitsync.identity.infrastructure;
 
 import com.fitsync.identity.application.GetProfileHandler;
 import com.fitsync.identity.application.LogInHandler;
+import com.fitsync.identity.application.LogOutHandler;
+import com.fitsync.identity.application.RefreshSessionHandler;
+import com.fitsync.identity.application.SessionIssuer;
 import com.fitsync.identity.application.RegisterUserHandler;
 import com.fitsync.identity.application.UpdateProfileHandler;
 import com.fitsync.identity.domain.AccessTokenIssuer;
 import com.fitsync.identity.domain.PasswordHasher;
 import com.fitsync.identity.domain.ProfileRepository;
+import com.fitsync.identity.domain.RefreshTokenRepository;
 import com.fitsync.identity.domain.UserRepository;
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.time.Clock;
@@ -28,8 +32,25 @@ class IdentityConfiguration {
     }
 
     @Bean
-    LogInHandler logInHandler(UserRepository users, PasswordHasher passwordHasher, AccessTokenIssuer tokenIssuer) {
-        return new LogInHandler(users, passwordHasher, tokenIssuer);
+    SessionIssuer sessionIssuer(AccessTokenIssuer accessTokens, RefreshTokenRepository refreshTokens, Clock clock,
+                                JwtProperties jwt) {
+        return new SessionIssuer(accessTokens, refreshTokens, clock, jwt.refreshTokenTtl());
+    }
+
+    @Bean
+    LogInHandler logInHandler(UserRepository users, PasswordHasher passwordHasher, SessionIssuer sessions) {
+        return new LogInHandler(users, passwordHasher, sessions);
+    }
+
+    @Bean
+    RefreshSessionHandler refreshSessionHandler(UserRepository users, RefreshTokenRepository refreshTokens,
+                                                SessionIssuer sessions) {
+        return new RefreshSessionHandler(users, refreshTokens, sessions);
+    }
+
+    @Bean
+    LogOutHandler logOutHandler(RefreshTokenRepository refreshTokens, SessionIssuer sessions) {
+        return new LogOutHandler(refreshTokens, sessions);
     }
 
     @Bean

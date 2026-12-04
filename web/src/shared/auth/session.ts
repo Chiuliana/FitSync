@@ -16,6 +16,7 @@ export interface Session {
 }
 
 const STORAGE_KEY = 'fitsync.accessToken'
+const REFRESH_KEY = 'fitsync.refreshToken'
 const ROLES: readonly Role[] = ['CLIENT', 'COACH', 'ADMIN']
 
 interface Claims {
@@ -73,4 +74,17 @@ export function saveSession(session: Session, storage: Storage = localStorage): 
 
 export function clearSession(storage: Storage = localStorage): void {
   storage.removeItem(STORAGE_KEY)
+  storage.removeItem(REFRESH_KEY)
+}
+
+/**
+ * The refresh token (FR-01): a random secret the backend exchanges for a new access token when the 15-minute one
+ * runs out, so the user stays signed in for up to 7 days of not using the app. Each one works once.
+ */
+export function loadRefreshToken(storage: Storage = localStorage): string | null {
+  return storage.getItem(REFRESH_KEY)
+}
+
+export function saveRefreshToken(refreshToken: string, storage: Storage = localStorage): void {
+  storage.setItem(REFRESH_KEY, refreshToken)
 }

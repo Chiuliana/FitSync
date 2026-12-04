@@ -25,7 +25,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 class JwtAccessTokenIssuerTest {
 
     private static final String SECRET = "test-secret-with-at-least-thirty-two-bytes!";
-    private static final JwtProperties PROPERTIES = new JwtProperties(SECRET, "fitsync", Duration.ofMinutes(15));
+    private static final JwtProperties PROPERTIES = new JwtProperties(SECRET, "fitsync", Duration.ofMinutes(15), Duration.ofDays(7));
     private static final User ANA = User.reconstitute(UserId.newId(), new Email("ana@example.com"),
             new PasswordHash("hash"), Role.COACH, Instant.parse("2026-12-01T09:00:00Z"));
 
@@ -62,7 +62,7 @@ class JwtAccessTokenIssuerTest {
 
     @Test
     void aTokenSignedWithAnotherKeyIsRefused() {
-        var forger = new JwtProperties("a-different-secret-also-thirty-two-bytes!!", "fitsync", Duration.ofMinutes(15));
+        var forger = new JwtProperties("a-different-secret-also-thirty-two-bytes!!", "fitsync", Duration.ofMinutes(15), Duration.ofDays(7));
         var forged = issuerAt(Instant.now(), forger).issue(ANA);
 
         assertThatExceptionOfType(JwtException.class).isThrownBy(() -> decoder.decode(forged.value()));
@@ -81,7 +81,7 @@ class JwtAccessTokenIssuerTest {
 
     @Test
     void aTokenFromAnotherIssuerIsRefused() {
-        var otherIssuer = new JwtProperties(SECRET, "someone-else", Duration.ofMinutes(15));
+        var otherIssuer = new JwtProperties(SECRET, "someone-else", Duration.ofMinutes(15), Duration.ofDays(7));
         var token = issuerAt(Instant.now(), otherIssuer).issue(ANA);
 
         assertThatExceptionOfType(JwtException.class).isThrownBy(() -> decoder.decode(token.value()));
@@ -102,7 +102,7 @@ class JwtAccessTokenIssuerTest {
     @Test
     void aSecretShorterThan32BytesIsRefusedAtStartup() {
         assertThatIllegalStateException()
-                .isThrownBy(() -> new JwtProperties("too-short", "fitsync", Duration.ofMinutes(15)))
+                .isThrownBy(() -> new JwtProperties("too-short", "fitsync", Duration.ofMinutes(15), Duration.ofDays(7)))
                 .withMessageContaining("32 bytes");
     }
 
