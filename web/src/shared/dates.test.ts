@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayOfMonth, daysBetween, greeting, localToday, shortDay, weekday } from './dates'
+import { addDays, dayOfMonth, daysAgo, daysBetween, greeting, localToday, longDay, shortDay, weekday } from './dates'
 
 describe('days', () => {
   it('reads today in the user’s own time zone', () => {
@@ -31,5 +31,15 @@ describe('days', () => {
     expect(greeting(new Date(2026, 11, 28, 8))).toBe('Good morning')
     expect(greeting(new Date(2026, 11, 28, 12))).toBe('Good afternoon')
     expect(greeting(new Date(2026, 11, 28, 18))).toBe('Good evening')
+  })
+
+  it('names a day in full', () => {
+    expect(longDay('2026-12-30')).toBe('Wednesday, 30 December')
+  })
+
+  it('says how long ago something happened', () => {
+    expect(daysAgo(new Date(2026, 11, 30, 9).toISOString(), '2026-12-30')).toBe('Today')
+    expect(daysAgo(new Date(2026, 11, 29, 23).toISOString(), '2026-12-30')).toBe('Yesterday')
+    expect(daysAgo(new Date(2026, 11, 25, 8).toISOString(), '2026-12-30')).toBe('5 days ago')
   })
 })

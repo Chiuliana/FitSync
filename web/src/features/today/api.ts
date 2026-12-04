@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../shared/api/client'
 import { useAuth } from '../../shared/auth/AuthContext'
 import { addDays } from '../../shared/dates'
+import type { CoachLink } from '../coach/types'
 import type {
   DailyTarget,
   Dashboard,
@@ -111,6 +112,27 @@ export function useLogWeight() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['body-weight'] }),
+      ]),
+  })
+}
+
+/** The client's coach and coach invitations, the latest first (FR-17). */
+export function useMyCoaches() {
+  const { api } = useAuth()
+  return useQuery({ queryKey: ['my-coaches'], queryFn: () => api<CoachLink[]>('/api/v1/me/coaches') })
+}
+
+/** Accepts or declines a coach's invitation; accepting may bring a plan, so the plan is read again too. */
+export function useAnswerInvitation() {
+  const { api } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ linkId, accept }: { linkId: string; accept: boolean }) =>
+      api<CoachLink>(`/api/v1/me/coaches/${linkId}/${accept ? 'accept' : 'decline'}`, { method: 'POST' }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-coaches'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-plan'] }),
       ]),
   })
 }

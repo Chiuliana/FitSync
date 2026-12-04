@@ -48,6 +48,21 @@ export function greeting(now: Date = new Date()): string {
   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 }
 
+/** "2026-12-28" → "Monday, 28 December". */
+export function longDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  const value = new Date(year, month - 1, date)
+  // Built from parts: whether the whole format has a comma differs between browsers and Node.
+  const part = (options: Intl.DateTimeFormatOptions) => value.toLocaleDateString('en-GB', options)
+  return `${part({ weekday: 'long' })}, ${date} ${part({ month: 'long' })}`
+}
+
+/** When something happened, said simply: "Today", "Yesterday", "3 days ago" (an instant, seen from `today`). */
+export function daysAgo(instant: string, today: string): string {
+  const days = daysBetween(localToday(new Date(instant)), today)
+  return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`
+}
+
 function isoDay(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
