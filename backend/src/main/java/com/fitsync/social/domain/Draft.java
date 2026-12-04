@@ -13,8 +13,8 @@ final class Draft implements ChallengeState {
     }
 
     @Override
-    public Result<Challenge> invite(Challenge challenge, UserId by, UserId friend) {
-        return challenge.addInvitation(by, friend).map(invited -> {
+    public Result<Challenge> invite(Challenge challenge, UserId by, UserId friend, Instant now) {
+        return challenge.addInvitation(by, friend, now).map(invited -> {
             invited.moveTo(new Inviting());
             return invited;
         });

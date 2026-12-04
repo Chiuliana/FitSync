@@ -1,0 +1,51 @@
+package com.fitsync.notification.infrastructure;
+
+import com.fitsync.notification.application.GetNotificationsHandler;
+import com.fitsync.notification.application.InAppSenderCreator;
+import com.fitsync.notification.application.MarkNotificationReadHandler;
+import com.fitsync.notification.application.NotifyHandler;
+import com.fitsync.notification.domain.NotificationRepository;
+import com.fitsync.notification.domain.NotificationSenderCreator;
+import com.fitsync.notification.domain.Recipients;
+import com.fitsync.notification.domain.RetrySenderDecorator;
+import java.time.Clock;
+import java.util.List;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.mail.MailSender;
+
+/**
+ * Wires the Notification use cases (FR-24). The two channels are the two Factory Method creators; {@code NotifyHandler}
+ * gets both and never knows which sender each one makes.
+ */
+@Configuration
+@EnableConfigurationProperties(NotificationProperties.class)
+class NotificationConfiguration {
+
+    @Bean
+    InAppSenderCreator inAppSenderCreator(NotificationRepository notifications, Clock clock) {
+        return new InAppSenderCreator(notifications, clock);
+    }
+
+    @Bean
+    EmailSenderCreator emailSenderCreator(MailSender mail, NotificationProperties properties, Clock clock) {
+        return new EmailSenderCreator(mail, properties, clock, RetrySenderDecorator.Pause.THREAD_SLEEP);
+    }
+
+    /** In the app first: it is saved with the event; the email follows after the commit. */
+    @Bean
+    NotifyHandler notifyHandler(InAppSenderCreator inApp, EmailSenderCreator email, Recipients recipients) {
+        return new NotifyHandler(List.<NotificationSenderCreator>of(inApp, email), recipients);
+    }
+
+    @Bean
+    GetNotificationsHandler getNotificationsHandler(NotificationRepository notifications) {
+        return new GetNotificationsHandler(notifications);
+    }
+
+    @Bean
+    MarkNotificationReadHandler markNotificationReadHandler(NotificationRepository notifications, Clock clock) {
+        return new MarkNotificationReadHandler(notifications, clock);
+    }
+}

@@ -21,8 +21,8 @@ sealed interface ChallengeState permits Draft, Inviting, Active, Finished, Cance
 
     ChallengeStatus status();
 
-    /** The creator invites a friend. */
-    default Result<Challenge> invite(Challenge challenge, UserId by, UserId friend) {
+    /** The creator invites a friend at {@code now}. */
+    default Result<Challenge> invite(Challenge challenge, UserId by, UserId friend, Instant now) {
         return Result.failure(SocialErrors.CHALLENGE_INVITE_CLOSED);
     }
 

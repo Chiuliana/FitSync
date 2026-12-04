@@ -37,13 +37,13 @@ class ChallengeStateTest {
 
     @Test
     void inviting() {
-        assertThat(in(ChallengeStatus.DRAFT).invite(ANA, CARL).map(Challenge::status))
+        assertThat(in(ChallengeStatus.DRAFT).invite(ANA, CARL, NOW).map(Challenge::status))
                 .isEqualTo(Result.success(ChallengeStatus.INVITING));             // the first invitation opens it
-        assertThat(in(ChallengeStatus.INVITING).invite(ANA, CARL).map(Challenge::status))
+        assertThat(in(ChallengeStatus.INVITING).invite(ANA, CARL, NOW).map(Challenge::status))
                 .isEqualTo(Result.success(ChallengeStatus.INVITING));
-        assertRefused(ChallengeStatus.ACTIVE, c -> c.invite(ANA, CARL), SocialErrors.CHALLENGE_INVITE_CLOSED);
-        assertRefused(ChallengeStatus.FINISHED, c -> c.invite(ANA, CARL), SocialErrors.CHALLENGE_INVITE_CLOSED);
-        assertRefused(ChallengeStatus.CANCELLED, c -> c.invite(ANA, CARL), SocialErrors.CHALLENGE_INVITE_CLOSED);
+        assertRefused(ChallengeStatus.ACTIVE, c -> c.invite(ANA, CARL, NOW), SocialErrors.CHALLENGE_INVITE_CLOSED);
+        assertRefused(ChallengeStatus.FINISHED, c -> c.invite(ANA, CARL, NOW), SocialErrors.CHALLENGE_INVITE_CLOSED);
+        assertRefused(ChallengeStatus.CANCELLED, c -> c.invite(ANA, CARL, NOW), SocialErrors.CHALLENGE_INVITE_CLOSED);
     }
 
     @Test

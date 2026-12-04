@@ -21,6 +21,12 @@ spring:
     # src/main/resources/db/migration/<module>/V1__....sql
     locations: classpath:db/migration
 
+  mail:
+    # Email notifications (FR-24). Mailpit (docker-compose) listens on 1025 and shows every email at
+    # http://localhost:8025; nothing leaves the laptop. Inside Docker the host is "mailpit" (profile below).
+    host: localhost
+    port: 1025
+
   mvc:
     problemdetails:
       enabled: true # framework errors (e.g. malformed JSON) use the same RFC 9457 format as our own errors
@@ -44,6 +50,13 @@ fitsync:
       connect-timeout: 2s
       read-timeout: 3s
 
+  notification:
+    email:
+      from: FitSync <noreply@fitsync.local>
+      retry-attempts: 3 # RetrySenderDecorator: tries in all before giving up
+      retry-backoff: 200ms # wait before the 2nd try; doubled before each later one
+      rate-limit-per-hour: 10 # RateLimitSenderDecorator: at most this many emails per user in any 60 minutes
+
 management:
   endpoints:
     web:
@@ -62,6 +75,9 @@ spring:
   config:
     activate:
       on-profile: docker
+
+  mail:
+    host: mailpit
 
 logging:
   structured:
