@@ -1,0 +1,10 @@
+package com.fitsync.reporting.domain;
+
+import java.time.LocalDate;
+
+/** Port: a client's days of eating and drinking (Nutrition). */
+public interface NutritionLog {
+
+    /** One day; zeros when nothing was logged. */
+    NutritionDay day(UserId client, LocalDate date);
+}

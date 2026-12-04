@@ -9,7 +9,7 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Phase 1, end of week 6 — the client's daily flow, coaching, social, and the first screens:
+Phase 1, end of week 7 — the whole backend of the demo flow, and the first screens:
 - **Identity:** registration, JWT login, roles (client, coach, admin), profile with the client's goal
 - **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
   and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
@@ -23,13 +23,19 @@ Phase 1, end of week 6 — the client's daily flow, coaching, social, and the fi
   photos, workouts, nutrition: Private, Coach, Friends or Public, private by default), applied by a protection Proxy
   when someone views a client's progress; challenges between friends ("N workouts in D days") with invitations,
   workouts counted automatically from Training, and a scheduled job that starts and finishes them by date
+- **Notification:** in-app and email notifications (Mailpit in development) for a new plan, a personal record, a
+  progression suggestion, a challenge invitation and a finished challenge; emails are logged, retried, rate-limited
+  (10 per hour) and sent only after the transaction commits
+- **Reporting:** the client's daily dashboard (calories, macros, water, workouts, weight, goal) in one call; weekly
+  and monthly reports for the client, a per-client report for the coach, and CSV export
 - **Web (React + TypeScript):** sign in, and the active workout screen: the next set prefilled from the suggestion,
   undo/redo, and the new suggestions when the workout is completed
-- **Patterns implemented (11 of 15):** Builder, Prototype, Abstract Factory, Composite, Proxy, Adapter, Strategy,
-  Observer, State, Command, Chain of Responsibility (see [`docs/patterns.md`](docs/patterns.md))
+- **Patterns implemented (15 of 15):** Builder, Prototype, Factory Method, Abstract Factory, Composite, Proxy,
+  Adapter, Facade, Decorator, Strategy, Observer, State, Command, Chain of Responsibility, Template Method (see
+  [`docs/patterns.md`](docs/patterns.md))
 
-Next: week 7, Notification and Reporting (in-app and email notifications with the decorators; dashboard, reports
-and CSV export). Patterns: Factory Method, Decorator, Facade, Template Method.
+Next: week 8, the frontend for the demo: the mobile-first screens of the demo flow (sign in, logging with the
+prefilled suggestion, dashboard with the weight chart, coach approval, challenge) and an installable PWA.
 
 ## Run it
 ```bash

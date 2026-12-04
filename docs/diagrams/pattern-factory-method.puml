@@ -1,0 +1,85 @@
+@startuml pattern-factory-method
+title Pattern 3 – Factory Method (notification): each channel makes its own sender (FR-24)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "notification.domain" {
+  abstract class NotificationSenderCreator <<Creator>> {
+    - sender : NotificationSender  {cached}
+    + {abstract} channel() : Channel
+    # {abstract} createSender() : NotificationSender
+    + deliver(message : Message) : Delivery  {final}
+  }
+  interface NotificationSender <<Product>> {
+    + send(message : Message) : Delivery
+  }
+  class Message {
+    id : NotificationId
+    recipient : UserId
+    email : String
+    type : NotificationType
+    title : String
+    body : String
+  }
+  enum Delivery {
+    SENT
+    RATE_LIMITED
+    NO_ADDRESS
+  }
+}
+
+package "notification.application" {
+  class InAppSenderCreator <<ConcreteCreator>> {
+    # createSender() : NotificationSender
+    + channel() = IN_APP
+  }
+  class InAppSender <<ConcreteProduct>> {
+    + send(message) : Delivery
+  }
+  class NotifyHandler <<Client>> {
+    - channels : List<NotificationSenderCreator>
+    + handle(NotifyCommand) : UUID
+  }
+  interface NotificationRepository <<port>>
+}
+
+package "notification.infrastructure" {
+  class EmailSenderCreator <<ConcreteCreator>> {
+    # createSender() : NotificationSender
+    + channel() = EMAIL
+  }
+  class SmtpEmailSender <<ConcreteProduct>> {
+    + send(message) : Delivery
+  }
+  interface "spring MailSender" as MailSender
+}
+
+NotificationSenderCreator <|-- InAppSenderCreator
+NotificationSenderCreator <|-- EmailSenderCreator
+NotificationSender <|.. InAppSender
+NotificationSender <|.. SmtpEmailSender
+NotificationSenderCreator ..> NotificationSender : uses what\ncreateSender() made
+InAppSenderCreator ..> InAppSender : creates\n(+ logging)
+EmailSenderCreator ..> SmtpEmailSender : creates\n(+ decorators, pattern 9)
+InAppSender ..> NotificationRepository : saves the Notification
+SmtpEmailSender ..> MailSender : SMTP → Mailpit
+NotifyHandler o--> "2" NotificationSenderCreator : deliver() on every channel
+NotificationSender ..> Message
+NotificationSender ..> Delivery
+
+note right of NotifyHandler
+  Never knows which sender a channel uses:
+  a new channel (push, SMS) is one new
+  creator, and this class does not change.
+end note
+
+note bottom of NotificationSenderCreator
+  deliver(m) = sender().send(m)
+  sender() calls createSender() once
+  and reuses the result (a decorated sender
+  keeps state, e.g. the rate limiter's counts).
+end note
+
+@enduml

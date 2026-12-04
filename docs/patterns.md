@@ -7,19 +7,19 @@ Each entry follows the same structure: **problem → why this pattern (and the r
 |---|---|---|---|
 | 1 | [Builder](#1-builder) | Training, Coaching | **Implemented** |
 | 2 | [Prototype](#2-prototype) | Coaching | **Implemented** |
-| 3 | Factory Method | Notification | Planned (week 7) |
+| 3 | [Factory Method](#3-factory-method) | Notification | **Implemented** |
 | 4 | [Abstract Factory](#4-abstract-factory) | Nutrition + Training | **Implemented** |
 | 5 | [Composite](#5-composite) | Nutrition | **Implemented** |
 | 6 | [Proxy (protection)](#6-proxy-protection) | Social | **Implemented** |
 | 7 | [Adapter](#7-adapter) | Nutrition | **Implemented** |
-| 8 | Facade | Reporting | Planned (week 7) |
-| 9 | Decorator | Notification | Planned (week 7) |
+| 8 | [Facade](#8-facade) | Reporting | **Implemented** |
+| 9 | [Decorator](#9-decorator) | Notification | **Implemented** |
 | 10 | [Strategy](#10-strategy) | Nutrition, Training | **Implemented** |
 | 11 | [Observer](#11-observer) | sharedkernel | **Implemented** |
 | 12 | [State](#12-state) | Social | **Implemented** |
 | 13 | [Command](#13-command) | Training | **Implemented** |
 | 14 | [Chain of Responsibility](#14-chain-of-responsibility) | Training | **Implemented** |
-| 15 | Template Method | Reporting | Planned (week 7) |
+| 15 | [Template Method](#15-template-method) | Reporting | **Implemented** |
 
 ---
 
@@ -179,6 +179,77 @@ Source: [`diagrams/pattern-prototype.puml`](diagrams/pattern-prototype.puml) · 
 - [`JpaPlanAssignmentRepositoryTest`](../backend/src/test/java/com/fitsync/coaching/infrastructure/JpaPlanAssignmentRepositoryTest.java),
   [`PlanAssignmentApiTest`](../backend/src/test/java/com/fitsync/coaching/web/PlanAssignmentApiTest.java): over HTTP,
   two clients get their own copies, one personalised, and the template and the coach's template list do not change.
+
+---
+
+## 3. Factory Method
+
+**Category:** creational · **Module:** `notification` · **Requirements:** FR-24 (in-app and email notifications)
+
+### Problem
+Five events from four modules (a new plan, a personal record, a progression suggestion, a challenge invitation, a
+finished challenge) must reach the client **in the app and by email**. The two channels deliver in completely
+different ways: in the app means saving a row in our database; email means building a message and handing it to an
+SMTP server, which can be slow, down, or overwhelmed. The use case that notifies should not care about either: it
+should say "deliver this message on every channel" and stay the same when a channel is added (push and SMS are
+obvious next steps).
+
+### Why Factory Method
+**Factory Method** lets a base class do its work with an object whose class is chosen by a subclass.
+`NotificationSenderCreator` (Creator) has `deliver(message)`, which uses a `NotificationSender` (Product) that it
+gets from its **factory method** `createSender()`. Each channel is a Concrete Creator that overrides only that method:
+- `InAppSenderCreator` makes an `InAppSender`, which saves the `Notification` (wrapped only in logging);
+- `EmailSenderCreator` makes an `SmtpEmailSender`, wrapped in the decorators email needs (pattern 9).
+
+`NotifyHandler` (Client) holds a list of creators and calls `deliver` on each one. It never sees a sender's class.
+The creator makes its sender **once**, the first time it is needed, and keeps it: a decorated sender has state (the
+rate limiter's counts), which must live as long as the channel.
+
+**Rejected alternatives:**
+- *An `if (channel == EMAIL) … else …` in the use case:* every new channel changes the use case, and the use case
+  would know SMTP and the database.
+- *A simple factory (one static method with a `switch` on the channel):* still one place that must change for every
+  channel, and it cannot keep a sender's state between calls.
+- *Spring injecting every `NotificationSender` bean:* works for plain senders, but how each channel's sender is built
+  (which decorators, in which order) would move into configuration instead of a class that can be read and tested.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Creator | `NotificationSenderCreator` (`deliver` is `final`; `createSender()` is the factory method) |
+| ConcreteCreator | `InAppSenderCreator` (application), `EmailSenderCreator` (infrastructure) |
+| Product | `NotificationSender` (`send(Message) : Delivery`) |
+| ConcreteProduct | `InAppSender`, `SmtpEmailSender` (Spring `MailSender` → Mailpit) |
+| Client | `NotifyHandler` (behind `NotifyCommand`, sent by `NotificationListeners`) |
+
+### Class diagram
+Source: [`diagrams/pattern-factory-method.puml`](diagrams/pattern-factory-method.puml) · PNG:
+`diagrams/png/pattern-factory-method.png`. Sequence (a completed workout ends in a notification):
+[`diagrams/seq-workout-notification.puml`](diagrams/seq-workout-notification.puml) · PNG:
+`diagrams/png/seq-workout-notification.png`
+
+### Code
+- [`NotificationSenderCreator`](../backend/src/main/java/com/fitsync/notification/domain/NotificationSenderCreator.java),
+  [`NotificationSender`](../backend/src/main/java/com/fitsync/notification/domain/NotificationSender.java),
+  [`Message`](../backend/src/main/java/com/fitsync/notification/domain/Message.java)
+- [`InAppSenderCreator`](../backend/src/main/java/com/fitsync/notification/application/InAppSenderCreator.java),
+  [`InAppSender`](../backend/src/main/java/com/fitsync/notification/application/InAppSender.java),
+  [`NotifyHandler`](../backend/src/main/java/com/fitsync/notification/application/NotifyHandler.java)
+- [`EmailSenderCreator`](../backend/src/main/java/com/fitsync/notification/infrastructure/EmailSenderCreator.java),
+  [`SmtpEmailSender`](../backend/src/main/java/com/fitsync/notification/infrastructure/SmtpEmailSender.java),
+  [`NotificationListeners`](../backend/src/main/java/com/fitsync/notification/infrastructure/NotificationListeners.java)
+
+### Tests
+- [`NotificationSenderCreatorTest`](../backend/src/test/java/com/fitsync/notification/domain/NotificationSenderCreatorTest.java): a creator delivers
+  with the sender its factory method makes; **the sender is made once and reused**; two creators are used alike by
+  the caller, each with its own kind of sender.
+- [`NotificationHandlersTest`](../backend/src/test/java/com/fitsync/notification/application/NotificationHandlersTest.java): one notification goes to
+  every channel (the same id in the app and in the email); without a known address the email has none.
+- [`EmailSenderCreatorTest`](../backend/src/test/java/com/fitsync/notification/infrastructure/EmailSenderCreatorTest.java): the email creator's sender
+  sends a plain-text email.
+- [`NotificationApiTest`](../backend/src/test/java/com/fitsync/notification/web/NotificationApiTest.java): end to end, a challenge invitation reaches the
+  app and a real email arrives in Mailpit (Testcontainers).
 
 ---
 
@@ -479,6 +550,131 @@ Source: [`diagrams/pattern-adapter.puml`](diagrams/pattern-adapter.puml) · PNG:
   unavailable catalogue still gives the local results.
 - [`ExternalFoodSearchApiTest`](../backend/src/test/java/com/fitsync/nutrition/web/ExternalFoodSearchApiTest.java): over HTTP, an external food is
   saved and keeps its FitSync id.
+
+---
+
+## 8. Facade
+
+**Category:** structural · **Module:** `reporting` · **Requirements:** FR-26 (daily dashboard), NFR-04 (dashboard
+under 500 ms)
+
+### Problem
+The dashboard shows a client's day on one screen: calories, macros and water (Nutrition), the day's workouts
+(Training), the latest weight (Body Metrics) and the goal (Identity). That is **four modules**, each with its own
+contract, types and rules. Without help, the screen would make four calls, know four APIs, and work out the rules
+itself: how many calories are left, which workouts count as "today", which weigh-in is the latest.
+
+### Why Facade
+A **Facade** gives one simple interface to a set of subsystems. `DashboardFacade.dashboard(clientId, date)` is the
+single call; behind it, the facade asks four ports of the Reporting module (`NutritionLog`, `WorkoutLog`,
+`WeightLog`, `GoalLookup`), each implemented by an adapter over one module's contract, and assembles a
+`DashboardView`. The rules live in one place: remaining kcal = target − eaten, only workouts completed on that day,
+the latest weigh-in of the last 30 days. The subsystems are not hidden from the rest of the system (the reports use
+the same ports), they are only simplified for this caller. The facade logs how long each dashboard took, which is
+how NFR-04 is measured.
+
+**Rejected alternatives:**
+- *Four calls from the frontend:* four round trips on a phone, and the rules repeated in TypeScript.
+- *A dashboard table filled by events:* fast to read, but a second copy of every module's data that must be kept in
+  step; too much for one screen in Phase 1.
+- *The controller calling the four contracts:* the web layer would hold the rules and depend on four modules.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Facade | `DashboardFacade` (application) |
+| Subsystems | Nutrition, Training, Body Metrics, Identity, reached through the ports `NutritionLog`, `WorkoutLog`, `WeightLog`, `GoalLookup` and their adapters (`ReportingNutritionLog`, `ReportingWorkoutLog`, `ReportingWeightLog`, `ReportingGoalLookup`) |
+| Client | `DashboardController` (`GET /api/v1/dashboard?date=`) |
+
+### Class diagram
+Source: [`diagrams/pattern-facade.puml`](diagrams/pattern-facade.puml) · PNG: `diagrams/png/pattern-facade.png`
+
+### Code
+- [`DashboardFacade`](../backend/src/main/java/com/fitsync/reporting/application/DashboardFacade.java),
+  [`DashboardView`](../backend/src/main/java/com/fitsync/reporting/application/DashboardView.java)
+- Ports: [`NutritionLog`](../backend/src/main/java/com/fitsync/reporting/domain/NutritionLog.java),
+  [`WorkoutLog`](../backend/src/main/java/com/fitsync/reporting/domain/WorkoutLog.java), [`WeightLog`](../backend/src/main/java/com/fitsync/reporting/domain/WeightLog.java),
+  [`GoalLookup`](../backend/src/main/java/com/fitsync/reporting/domain/GoalLookup.java)
+- New contracts: [`NutritionDays`](../backend/src/main/java/com/fitsync/nutrition/contracts/NutritionDays.java),
+  [`BodyWeightHistory`](../backend/src/main/java/com/fitsync/metrics/contracts/BodyWeightHistory.java)
+
+### Tests
+- [`DashboardFacadeTest`](../backend/src/test/java/com/fitsync/reporting/application/DashboardFacadeTest.java): **one call brings the day from four
+  modules** (remaining kcal, only today's workout, the latest weigh-in); a new client gets an empty but complete
+  dashboard for today.
+- [`ReportingAdaptersTest`](../backend/src/test/java/com/fitsync/reporting/infrastructure/ReportingAdaptersTest.java): each adapter translates its
+  module's contract and keeps only the asked days.
+- [`ReportingApiTest`](../backend/src/test/java/com/fitsync/reporting/web/ReportingApiTest.java): end to end, what a client logs in Nutrition,
+  Training and Body Metrics shows on the dashboard; the dashboard is for clients only.
+
+---
+
+## 9. Decorator
+
+**Category:** structural · **Module:** `notification` · **Requirements:** FR-24 (notifications), NFR-10 (logging)
+
+### Problem
+Sending an email is more than sending it. Every email should be **logged**; a mail server that does not answer for a
+moment should be **tried again**; a burst of events (a workout with five exercises can produce five suggestions)
+must not **flood an inbox**; and an email must go out only **after the transaction commits**, otherwise a rolled-back
+workout could still send "well done", and a mail server that is down could undo a saved workout. Putting all of that
+in the sender makes one class with four jobs; subclasses for each combination (a logging retrying sender, a logging
+rate-limited sender…) multiply.
+
+### Why Decorator
+A **Decorator** has the same interface as the object it wraps and adds one thing before or after passing the call on.
+`SenderDecorator` implements `NotificationSender` and holds the wrapped sender; each concrete decorator adds one
+extra:
+- `LoggingSenderDecorator`: one log line per message and outcome (JDK `System.Logger`, so the domain stays free of
+  logging libraries);
+- `RetrySenderDecorator`: up to 3 tries, waiting 200 ms and then 400 ms;
+- `RateLimitSenderDecorator`: at most 10 emails per person in any hour; above that, `RATE_LIMITED` (the notification
+  is still in the app);
+- `AfterCommitSenderDecorator` (infrastructure, it needs Spring's transactions): sends after the commit; a failure
+  then is logged, never thrown.
+
+`EmailSenderCreator` stacks them: `AfterCommit → Logging → RateLimit → Retry → SmtpEmailSender`. The order matters
+and is chosen in one method: a message over the limit is dropped before any try, and the outcome is logged once,
+not once per try. The in-app channel uses only logging.
+
+**Rejected alternatives:**
+- *Everything inside `SmtpEmailSender`:* one class with four reasons to change, and the extras could not be reused
+  for another channel or tested alone.
+- *Subclasses (`RetryingSmtpSender`, …):* one class per combination, fixed at compile time.
+- *Spring Retry / AOP annotations:* hides the behaviour in the framework, outside the domain, and the order of the
+  extras is no longer visible in the code.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Component | `NotificationSender` |
+| ConcreteComponent | `SmtpEmailSender` (and `InAppSender`) |
+| Decorator | `SenderDecorator` (holds `wrapped`) |
+| ConcreteDecorator | `LoggingSenderDecorator`, `RetrySenderDecorator`, `RateLimitSenderDecorator`, `AfterCommitSenderDecorator` |
+| Assembler | `EmailSenderCreator.createSender()` (the Factory Method of pattern 3) |
+
+### Class diagram
+Source: [`diagrams/pattern-decorator.puml`](diagrams/pattern-decorator.puml) · PNG:
+`diagrams/png/pattern-decorator.png`
+
+### Code
+- [`SenderDecorator`](../backend/src/main/java/com/fitsync/notification/domain/SenderDecorator.java),
+  [`LoggingSenderDecorator`](../backend/src/main/java/com/fitsync/notification/domain/LoggingSenderDecorator.java),
+  [`RetrySenderDecorator`](../backend/src/main/java/com/fitsync/notification/domain/RetrySenderDecorator.java),
+  [`RateLimitSenderDecorator`](../backend/src/main/java/com/fitsync/notification/domain/RateLimitSenderDecorator.java)
+- [`AfterCommitSenderDecorator`](../backend/src/main/java/com/fitsync/notification/infrastructure/AfterCommitSenderDecorator.java),
+  [`EmailSenderCreator`](../backend/src/main/java/com/fitsync/notification/infrastructure/EmailSenderCreator.java)
+
+### Tests
+- [`SenderDecoratorsTest`](../backend/src/test/java/com/fitsync/notification/domain/SenderDecoratorsTest.java): retry tries again and waits longer each
+  time, then gives up; **the rate limit counts per person in a moving one-hour window** (a movable clock); logging
+  passes the message on and logs the outcome or the failure; **the decorators stack** around the same sender (a
+  failure retried under the hood, then the next message rate-limited without reaching the sender).
+- [`EmailSenderCreatorTest`](../backend/src/test/java/com/fitsync/notification/infrastructure/EmailSenderCreatorTest.java): the real stack; a failed
+  try is repeated; too many emails are dropped; **inside a transaction the email waits for the commit**; a rollback
+  sends nothing; a failure after the commit is only logged.
 
 ---
 
@@ -828,3 +1024,79 @@ PNG: `diagrams/png/pattern-chain-of-responsibility.png`
   rule alone with hand-built histories, e.g. **3 stalled sessions → deload** (the specification's example).
 - [`ProgressionChainTest`](../backend/src/test/java/com/fitsync/training/domain/ProgressionChainTest.java):
   **when two rules could apply, the earlier one wins** (deload before too hard, too hard before increase).
+
+---
+
+## 15. Template Method
+
+**Category:** behavioral · **Module:** `reporting` · **Requirements:** FR-27 (weekly and monthly report for the
+client; per-client report for the coach), FR-28 (CSV export)
+
+### Problem
+There are three reports: the client's **week** (one row per day), the client's **month** (one row per calendar
+week), and the **coach's report** about one client (a week or a month). They are made the same way: check who may see
+it, find the period, read workouts, weigh-ins and food for it, split it into rows, add it up, explain it. They differ
+in a few steps: the period, the rows and their labels, the title, **who may see it** (the client, or only their
+active coach), and **what the notes talk about**. Writing three separate classes would copy the skeleton three
+times, and one copy could forget the access check.
+
+### Why Template Method
+**Template Method** writes the skeleton once in a base class and lets subclasses fill in only the steps that vary.
+`ReportGenerator.generate(request)` is the template method and is `final`:
+1. `checkAccess(request)`: **hook**; by default only the client themselves (a client cannot read another's report
+   by changing the id, NFR-02);
+2. `period(date)`: primitive;
+3. read the client's data, **once per module** for the whole period (fixed, private);
+4. `rows(period)` and `rowLabel(row)`: primitives; the sums of each row are fixed (`ClientHistory`);
+5. the summary: fixed;
+6. `notes(history)`: **hook**; none by default.
+
+`WeeklyReport` and `MonthlyReport` fill in the period, rows and title, and add notes about the days (days trained,
+biggest day) or the month (weight trend, strongest week). `CoachClientReport` changes **both hooks**: only the
+client's active coach may see it (anybody else gets "not found"), and its notes are about adherence (workouts a
+week, days with food logged, days on the calorie target). The CSV export (FR-28) asks for the same report and only
+writes it differently, so the file and the screen always agree.
+
+**Rejected alternatives:**
+- *Three independent classes:* the skeleton copied three times; a fix (or the access check) in one is easily missed
+  in the others.
+- *One class with `if (kind == …)` in every step:* each new report touches every step.
+- *Strategy objects for each step:* more flexible than needed; the steps always change together for a given report,
+  which is what a subclass expresses. (Strategy is used where steps vary independently, pattern 10.)
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| AbstractClass | `ReportGenerator` (`generate` is the `final` template method) |
+| ConcreteClass | `WeeklyReport`, `MonthlyReport`, `CoachClientReport` (a week or a month) |
+| Primitive operations | `kind`, `period`, `rows`, `rowLabel`, `title` |
+| Hooks | `checkAccess` (default: only the client), `notes` (default: none) |
+| Client | `GetReportHandler` (and `ExportReportHandler`, behind `GET /api/v1/reports/weekly`, `/monthly`, `/export`) |
+
+### Class diagram
+Source: [`diagrams/pattern-template-method.puml`](diagrams/pattern-template-method.puml) · PNG:
+`diagrams/png/pattern-template-method.png`
+
+### Code
+- [`ReportGenerator`](../backend/src/main/java/com/fitsync/reporting/domain/ReportGenerator.java),
+  [`WeeklyReport`](../backend/src/main/java/com/fitsync/reporting/domain/WeeklyReport.java),
+  [`MonthlyReport`](../backend/src/main/java/com/fitsync/reporting/domain/MonthlyReport.java),
+  [`CoachClientReport`](../backend/src/main/java/com/fitsync/reporting/domain/CoachClientReport.java),
+  [`ClientHistory`](../backend/src/main/java/com/fitsync/reporting/domain/ClientHistory.java),
+  [`ReportPeriod`](../backend/src/main/java/com/fitsync/reporting/domain/ReportPeriod.java)
+- [`GetReportHandler`](../backend/src/main/java/com/fitsync/reporting/application/GetReportHandler.java),
+  [`ExportReportHandler`](../backend/src/main/java/com/fitsync/reporting/application/ExportReportHandler.java),
+  [`ReportCsv`](../backend/src/main/java/com/fitsync/reporting/application/ReportCsv.java)
+
+### Tests
+- [`ReportGeneratorTest`](../backend/src/test/java/com/fitsync/reporting/domain/ReportGeneratorTest.java): **the steps run in the same order every
+  time** (a recording subclass); **a refused report stops at the first step and reads nothing**; `generate` is
+  `final`; by default only the client sees their report.
+- [`ReportsTest`](../backend/src/test/java/com/fitsync/reporting/domain/ReportsTest.java): the three reports over the same data: same sums, different
+  rows, titles, access and notes.
+- [`ReportPeriodTest`](../backend/src/test/java/com/fitsync/reporting/domain/ReportPeriodTest.java),
+  [`ClientHistoryTest`](../backend/src/test/java/com/fitsync/reporting/domain/ClientHistoryTest.java),
+  [`ReportHandlersTest`](../backend/src/test/java/com/fitsync/reporting/application/ReportHandlersTest.java) (the right report per viewer; the CSV).
+- [`ReportingApiTest`](../backend/src/test/java/com/fitsync/reporting/web/ReportingApiTest.java): end to end; a coach reads only their own clients'
+  reports; the CSV downloads; PDF is refused (Phase 2).

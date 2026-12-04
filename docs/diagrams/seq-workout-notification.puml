@@ -1,0 +1,50 @@
+@startuml seq-workout-notification
+title Workout completion → progression → notification (FR-07, FR-09, FR-24)\nAna completes a workout; the engine suggests her next target; she is told in the app and by email
+
+autonumber
+actor "Ana (client)" as Ana
+participant "WorkoutController\n(training.web)" as Ctrl
+participant "CommandDispatcher\n(one transaction)" as Cmd
+participant "CompleteWorkoutHandler\n(training)" as Complete
+participant "DomainEventDispatcher" as Events
+participant "ProgressionSuggestionHandler\n(ProgressionEngine:\nChain + Strategy)" as Engine
+participant "PublicProgressionSuggestedPublisher\n(training.infrastructure)" as Publisher
+participant "NotificationListeners\n(notification.infrastructure)" as Listener
+participant "NotifyHandler" as Notify
+participant "InAppSenderCreator\n(Factory Method)" as InApp
+participant "EmailSenderCreator\n(Factory Method)" as Email
+database "PostgreSQL" as DB
+participant "Mailpit (SMTP)" as Mail
+participant "NotificationController\n(notification.web)" as NCtrl
+
+Ana -> Ctrl : POST /api/v1/workouts/{id}/complete
+Ctrl -> Cmd : dispatch(CompleteWorkoutCommand)
+activate Cmd
+Cmd -> Complete : handle
+Complete -> DB : save session (COMPLETED)
+Complete -> Events : WorkoutCompleted
+Events -> Engine : handle(WorkoutCompleted):\nthe next target per exercise
+Engine -> DB : save ProgressionSuggestion
+Engine -> Events : ProgressionSuggested (domain event)
+Events -> Publisher : handle
+Publisher -> Events : training.contracts.ProgressionSuggested (public copy, ADR 0004)
+Events -> Listener : handle
+Listener -> Cmd : dispatch(NotifyCommand(Ana, PROGRESSION_SUGGESTION, text))
+Cmd -> Notify : handle
+Notify -> InApp : deliver(message)
+InApp -> DB : save Notification (same transaction)
+Notify -> Email : deliver(message)
+note right of Email
+  AfterCommit → Logging → RateLimit → Retry → SMTP
+  (Decorator): the email is registered
+  for after the commit, not sent yet
+end note
+Cmd -> DB : COMMIT
+deactivate Cmd
+Email -> Mail : afterCommit: "Next target for Bench Press"
+note right of Mail : a mail server that is down\ncannot undo the workout:\nit is already saved
+Ctrl --> Ana : 200 completed workout
+Ana -> NCtrl : GET /api/v1/notifications
+NCtrl --> Ana : [{type: PROGRESSION_SUGGESTION, read: false, ...}]
+
+@enduml

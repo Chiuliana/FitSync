@@ -60,9 +60,9 @@ Training --> Kernel : WorkoutCompleted\nPersonalRecordAchieved\nProgressionSugge
 Nutrition --> Kernel : DailyTargetReached
 Metrics --> Kernel : BodyWeightLogged
 Coaching --> Kernel : PlanAssigned
-Social --> Kernel : ChallengeStarted\nChallengeFinished
+Social --> Kernel : ChallengeInvited\nChallengeStarted\nChallengeFinished
 Identity --> Kernel : UserRegistered
-Kernel --> Notification : events
+Kernel --> Notification : PlanAssigned, PersonalRecordAchieved,\nProgressionSuggested, ChallengeInvited,\nChallengeFinished (public copies)
 Kernel --> Social : WorkoutCompleted\n(challenge progress)
 
 Training --> Identity : contracts\n(the goal)
@@ -70,7 +70,11 @@ Nutrition --> Identity : contracts\n(the profile)
 Nutrition --> Metrics : contracts\n(the weight)
 Reporting --> Training : contracts
 Reporting --> Nutrition : contracts
-Reporting --> Metrics : contracts
+Reporting --> Metrics : contracts\n(weight history)
+Reporting --> Identity : contracts\n(the goal)
+Reporting --> Coaching : contracts\n(who coaches whom)
+Notification --> Identity : contracts\n(emails)
+Notification --> Training : contracts\n(exercise names)
 Social --> Metrics : contracts\n(the weight,\nthrough the Proxy)
 Social --> Training : contracts\n(workouts,\nthrough the Proxy)
 Social --> Coaching : contracts\n(who coaches whom)

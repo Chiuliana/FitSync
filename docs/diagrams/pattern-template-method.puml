@@ -1,0 +1,85 @@
+@startuml pattern-template-method
+title Pattern 15 – Template Method (reporting): weekly, monthly and coach reports on one skeleton (FR-27)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "reporting.domain" {
+  abstract class ReportGenerator <<AbstractClass>> {
+    + generate(request : ReportRequest) : Result<Report>  {final}
+    - read(client, period) : ClientHistory
+    # {abstract} kind() : String
+    # {abstract} period(date) : Period
+    # {abstract} rows(period) : List<Period>
+    # {abstract} rowLabel(row) : String
+    # {abstract} title(period) : String
+    # checkAccess(request) : Optional<DomainError>  <<hook>>
+    # notes(history) : List<String>  <<hook>>
+  }
+
+  class WeeklyReport <<ConcreteClass>> {
+    # period = Monday–Sunday
+    # rows = one per day
+    # notes: days trained, biggest day
+  }
+  class MonthlyReport <<ConcreteClass>> {
+    # period = calendar month
+    # rows = one per calendar week
+    # notes: weight trend, strongest week
+  }
+  class CoachClientReport <<ConcreteClass>> {
+    - length : ReportPeriod
+    # checkAccess: only the active coach
+    # notes: adherence
+  }
+
+  class ClientHistory {
+    + within(part) : ClientHistory
+    + row(label) : ReportRow
+    + summary() : ReportSummary
+  }
+  class Report {
+    kind, title, client, period
+    summary : ReportSummary
+    rows : List<ReportRow>
+    notes : List<String>
+  }
+  interface WorkoutLog <<port>>
+  interface WeightLog <<port>>
+  interface NutritionLog <<port>>
+  interface CoachRelation <<port>>
+}
+
+package "reporting.application" {
+  class GetReportHandler <<Client>> {
+    + handle(GetReportQuery) : Result<ReportView>
+  }
+  class ExportReportHandler {
+    + handle(ExportReportQuery) : Result<ExportedFile>
+  }
+}
+
+ReportGenerator <|-- WeeklyReport
+ReportGenerator <|-- MonthlyReport
+ReportGenerator <|-- CoachClientReport
+ReportGenerator ..> ClientHistory : step 3: read once
+ReportGenerator ..> Report : builds
+ReportGenerator --> WorkoutLog
+ReportGenerator --> WeightLog
+ReportGenerator --> NutritionLog
+CoachClientReport --> CoachRelation
+GetReportHandler o--> "4" ReportGenerator : by viewer and period
+ExportReportHandler --> GetReportHandler : same report, as CSV
+
+note right of ReportGenerator
+  generate(request):
+  1. checkAccess(request)   hook (default: only the client)
+  2. period(date)           primitive
+  3. read(client, period)   fixed: one read per module
+  4. rows(period) + rowLabel primitive; sums fixed
+  5. history.summary()      fixed
+  6. notes(history)         hook (default: none)
+end note
+
+@enduml
