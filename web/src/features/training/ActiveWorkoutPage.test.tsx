@@ -248,6 +248,7 @@ describe('the active workout', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Start workout' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('A workout is already running')
+    const training = screen.getByRole('region', { name: 'Training' })     // the card on Today, not the day's error
+    expect(await within(training).findByRole('alert')).toHaveTextContent('A workout is already running')
   })
 })
