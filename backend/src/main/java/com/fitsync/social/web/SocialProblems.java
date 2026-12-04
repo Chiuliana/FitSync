@@ -14,6 +14,7 @@ final class SocialProblems {
 
     private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.ofEntries(
             Map.entry("social.friendship.not-found", HttpStatus.NOT_FOUND),
+            Map.entry("social.block.not-found", HttpStatus.NOT_FOUND),
             Map.entry("social.challenge.not-found", HttpStatus.NOT_FOUND),
             Map.entry("social.challenge.not-creator", HttpStatus.FORBIDDEN),
             // the request is fine, but the friendships or the challenge's stage as they stand do not allow it

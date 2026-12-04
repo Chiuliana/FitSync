@@ -169,6 +169,30 @@ describe("a client's progress for the coach", () => {
     expect(requests.some((request) => request.url === `/api/v1/reports/monthly?clientId=${DAN}&date=${TODAY}`)).toBe(true)
   })
 
+  it('comments on one of the client’s sessions (FR-18)', async () => {
+    const done = new Date(Date.now() - 2 * 86400000).toISOString()
+    let comments: unknown[] = []
+    const { requests } = renderCoach(`/coach/reports?clientId=${DAN}`, {
+      [`GET /api/v1/coach/clients/${DAN}/progress`]: () => ({ status: 200, body: { clientId: DAN, bodyWeight: null,
+        workoutsLast7Days: 1, recentWorkouts: [{ id: 'w7', completedAt: done }], suggestionsToReview: 0 } }),
+      [`GET /api/v1/coach/clients/${DAN}/comments`]: () => ({ status: 200, body: comments }),
+      [`POST /api/v1/coach/clients/${DAN}/workouts/w7/comments`]: (body) => {
+        comments = [{ id: 'c1', workoutId: 'w7', text: (body as { text: string }).text, createdAt: done, coachId: 'c1',
+          coachEmail: 'irina@example.com' }]
+        return { status: 201, body: comments[0] }
+      },
+    })
+    const user = userEvent.setup()
+
+    const sessions = await screen.findByRole('region', { name: 'Sessions' })
+    await user.click(await within(sessions).findByRole('button', { name: 'Comment' }))
+    await user.type(within(sessions).getByLabelText('Comment for dan'), 'Lovely tempo.')
+    await user.click(within(sessions).getByRole('button', { name: 'Send' }))
+
+    expect(await within(sessions).findByText(/Lovely tempo\./)).toHaveTextContent('Lovely tempo. — you')
+    expect(requests.find((request) => request.method === 'POST')?.body).toEqual({ text: 'Lovely tempo.' })
+  })
+
   it('is opened from the clients table', async () => {
     renderCoach('/')
 

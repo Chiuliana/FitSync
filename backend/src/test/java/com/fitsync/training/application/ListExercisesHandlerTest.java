@@ -25,6 +25,10 @@ class ListExercisesHandlerTest {
     /** A fixed catalogue in memory. */
     private final ExerciseRepository catalogue = new ExerciseRepository() {
         @Override
+        public void save(Exercise exercise) {
+        }
+
+        @Override
         public List<Exercise> findAll() {
             return List.of(SQUAT, BENCH);
         }

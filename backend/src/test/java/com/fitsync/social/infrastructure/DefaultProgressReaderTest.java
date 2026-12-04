@@ -9,6 +9,7 @@ import com.fitsync.social.domain.UserId;
 import com.fitsync.social.domain.WeightProgress;
 import com.fitsync.social.domain.WorkoutProgress;
 import com.fitsync.training.contracts.WorkoutSummary;
+import com.fitsync.training.contracts.PersonalRecords;
 import com.fitsync.training.contracts.Workouts;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -16,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -39,7 +41,8 @@ class DefaultProgressReaderTest {
                         Instant.parse("2026-12-14T18:00:00Z"), 3, 9, new BigDecimal("4200.00")))
                 : List.of();
     };
-    private final DefaultProgressReader reader = new DefaultProgressReader(bodyWeights, workouts, CLOCK);
+    private final PersonalRecords records = (client, since) -> client.equals(ANA) ? Map.of(WORKOUT, 2) : Map.of();
+    private final DefaultProgressReader reader = new DefaultProgressReader(bodyWeights, workouts, records, CLOCK);
 
     @Test
     void readsTheLatestWeight() {
@@ -52,7 +55,7 @@ class DefaultProgressReaderTest {
     @Test
     void readsTheWorkoutsOfTheLast30Days() {
         assertThat(reader.recentWorkouts(new UserId(ANA))).isEqualTo(ProgressPart.visible(List.of(
-                new WorkoutProgress(WORKOUT, Instant.parse("2026-12-14T18:00:00Z"), 3, 9, new BigDecimal("4200.00")))));
+                new WorkoutProgress(WORKOUT, Instant.parse("2026-12-14T18:00:00Z"), 3, 9, new BigDecimal("4200.00"), 2))));
         assertThat(askedSince).isEqualTo(Instant.parse("2026-11-15T10:00:00Z"));
     }
 }

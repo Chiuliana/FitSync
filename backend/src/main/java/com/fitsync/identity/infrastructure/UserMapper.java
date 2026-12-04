@@ -1,5 +1,6 @@
 package com.fitsync.identity.infrastructure;
 
+import com.fitsync.identity.domain.AccountStatus;
 import com.fitsync.identity.domain.Email;
 import com.fitsync.identity.domain.PasswordHash;
 import com.fitsync.identity.domain.Role;
@@ -21,7 +22,8 @@ final class UserMapper {
                 user.email().value(),
                 user.passwordHash().value(),
                 user.role().name(),
-                user.registeredAt());
+                user.registeredAt(),
+                user.status().name());
     }
 
     static User toDomain(UserJpaEntity entity) {
@@ -30,7 +32,8 @@ final class UserMapper {
                 new Email(entity.getEmail()),
                 new PasswordHash(entity.getPasswordHash()),
                 Role.valueOf(entity.getRole()),
-                entity.getRegisteredAt());
+                entity.getRegisteredAt(),
+                AccountStatus.valueOf(entity.getStatus()));
     }
 
     private UserMapper() {

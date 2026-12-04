@@ -32,7 +32,13 @@ final class TrainingFakes {
         private final List<Exercise> exercises;
 
         InMemoryExerciseRepository(Exercise... exercises) {
-            this.exercises = List.of(exercises);
+            this.exercises = new java.util.ArrayList<>(List.of(exercises));
+        }
+
+        @Override
+        public void save(Exercise exercise) {
+            exercises.removeIf(existing -> existing.id().equals(exercise.id()));
+            exercises.add(exercise);
         }
 
         @Override

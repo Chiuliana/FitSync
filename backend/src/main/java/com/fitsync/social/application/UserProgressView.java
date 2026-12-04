@@ -27,7 +27,13 @@ public record UserProgressView(UUID userId, WeightPart weight, WorkoutsPart work
     public record WorkoutsPart(boolean visible, List<Workout> recent) {
     }
 
-    public record Workout(UUID id, Instant completedAt, int exercises, int workingSets, BigDecimal volumeKg) {
+    /** @param personalRecords exercises with a record set in this workout that still stands (FR-21) */
+    public record Workout(UUID id, Instant completedAt, int exercises, int workingSets, BigDecimal volumeKg,
+                          int personalRecords) {
+
+        public Workout(UUID id, Instant completedAt, int exercises, int workingSets, BigDecimal volumeKg) {
+            this(id, completedAt, exercises, workingSets, volumeKg, 0);
+        }
     }
 
     static UserProgressView of(UUID userId, ProgressPart<Optional<WeightProgress>> weight,
@@ -46,7 +52,8 @@ public record UserProgressView(UUID userId, WeightPart weight, WorkoutsPart work
     private static WorkoutsPart workoutsPart(ProgressPart<List<WorkoutProgress>> part) {
         return switch (part) {
             case ProgressPart.Visible<List<WorkoutProgress>>(var recent) -> new WorkoutsPart(true, recent.stream()
-                    .map(w -> new Workout(w.id(), w.completedAt(), w.exercises(), w.workingSets(), w.volumeKg()))
+                    .map(w -> new Workout(w.id(), w.completedAt(), w.exercises(), w.workingSets(), w.volumeKg(),
+                            w.personalRecords()))
                     .toList());
             case ProgressPart.Hidden<List<WorkoutProgress>>() -> new WorkoutsPart(false, List.of());
         };

@@ -11,6 +11,7 @@ import com.fitsync.training.application.ReviewSuggestionHandler;
 import com.fitsync.training.application.ProgressionSuggestionHandler;
 import com.fitsync.training.application.PersonalRecordDetector;
 import com.fitsync.training.application.GetWorkoutHandler;
+import com.fitsync.training.application.GetWorkoutHistoryHandler;
 import com.fitsync.training.application.ListExercisesHandler;
 import com.fitsync.training.application.RedoHandler;
 import com.fitsync.training.application.RemoveSetHandler;
@@ -24,6 +25,7 @@ import com.fitsync.training.domain.ProgressionSuggestionRepository;
 import com.fitsync.training.domain.SetValidationChain;
 import com.fitsync.training.domain.WorkoutSessionRepository;
 import java.time.Clock;
+import com.fitsync.training.application.SaveExerciseHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -128,5 +130,15 @@ class TrainingConfiguration {
     @Bean
     GetWorkoutHandler getWorkoutHandler(WorkoutSessionRepository sessions) {
         return new GetWorkoutHandler(sessions);
+    }
+
+    @Bean
+    GetWorkoutHistoryHandler getWorkoutHistoryHandler(WorkoutSessionRepository sessions, Clock clock) {
+        return new GetWorkoutHistoryHandler(sessions, clock);
+    }
+
+    @Bean
+    SaveExerciseHandler saveExerciseHandler(ExerciseRepository exercises) {
+        return new SaveExerciseHandler(exercises);
     }
 }

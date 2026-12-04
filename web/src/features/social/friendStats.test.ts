@@ -10,7 +10,7 @@ describe("a friend's last 30 days", () => {
       { id: 'w3', completedAt: '2026-11-18T18:00:00Z', volumeKg: 9000 },
     ]
 
-    expect(friendStats(recent, today)).toEqual({ workouts: 3, volumeKg: 35000, activeWeeks: 2 })
-    expect(friendStats([], today)).toEqual({ workouts: 0, volumeKg: 0, activeWeeks: 0 })
+    expect(friendStats(recent, today)).toEqual({ workouts: 3, volumeKg: 35000, activeWeeks: 2, records: 0 })
+    expect(friendStats([], today)).toEqual({ workouts: 0, volumeKg: 0, activeWeeks: 0, records: 0 })
   })
 })

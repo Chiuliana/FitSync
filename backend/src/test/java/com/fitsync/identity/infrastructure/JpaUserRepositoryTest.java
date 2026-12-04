@@ -88,6 +88,6 @@ class JpaUserRepositoryTest {
                 "SELECT max(version) FROM identity.flyway_schema_history WHERE type = 'SQL' AND success", String.class);
 
         assertThat(tables).isEqualTo(3);
-        assertThat(version).isEqualTo("3");
+        assertThat(version).isEqualTo("4");
     }
 }

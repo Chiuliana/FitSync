@@ -25,19 +25,19 @@ export const FRIENDS: Friendship[] = [
 ]
 
 /** A workout completed at noon `daysAgo` days ago. */
-function workout(daysAgo: number, volumeKg: number) {
+function workout(daysAgo: number, volumeKg: number, personalRecords = 0) {
   const [year, month, date] = addDays(TODAY, -daysAgo).split('-').map(Number)
-  return { id: `w${daysAgo}`, completedAt: new Date(year, month - 1, date, 12).toISOString(), volumeKg }
+  return { id: `w${daysAgo}`, completedAt: new Date(year, month - 1, date, 12).toISOString(), volumeKg, personalRecords }
 }
 
 export function progress(userId: string, visible: boolean, workouts: { id: string; completedAt: string;
-  volumeKg: number }[]): UserProgress {
+  volumeKg: number; personalRecords?: number }[]): UserProgress {
   return { userId, weight: { visible: false, latest: null }, workouts: { visible, recent: visible ? workouts : [] } }
 }
 
 /** Ana lifted 5 t this week; Dan 3 t this week and 4 t three weeks ago. */
 export const ANA_PROGRESS = progress(ANA, true, [workout(1, 3000), workout(3, 2000)])
-export const DAN_PROGRESS = progress(DAN, true, [workout(0, 3000), workout(22, 4000)])
+export const DAN_PROGRESS = progress(DAN, true, [workout(0, 3000, 2), workout(22, 4000, 1)])
 
 export function participant(userId: string, email: string, part: Partial<Participant> = {}): Participant {
   return { userId, email, status: 'JOINED', workouts: 0, reachedGoal: false, ...part }

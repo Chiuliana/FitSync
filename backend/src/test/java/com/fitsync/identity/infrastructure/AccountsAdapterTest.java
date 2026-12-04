@@ -44,6 +44,11 @@ class AccountsAdapterTest {
         @Override
         public void save(User user) {
         }
+
+        @Override
+        public List<User> findAll() {
+            return List.of();
+        }
     });
 
     @Test

@@ -201,3 +201,16 @@ Every client and coach artboard has its screen. The rules followed:
 | AdminUsers, AdminCatalog | The admin frame (sidebar with the Admin badge) with a **read-only Catalog** over `GET /exercises`; Users & roles, Moderation and GDPR requests are in the sidebar marked "later". Editing users, roles and the catalogue is Phase 2 (FR-29) |
 | AdminModeration | Not built: moderation and GDPR requests are future work (FR-29, FR-30) |
 
+### Phase 2 additions (December 2026)
+- **Dashboard:** every day of the week strip can be selected; the cards then show that day. The Water card has +250 ml.
+- **Workouts:** a Workout history screen (`/train/history`) lists every completed workout; each opens its summary
+  with the exercises, sets and the coach's comments.
+- **ExerciseHistory:** the three tiles of the artboard (Max weight, Est. 1RM, Best volume) and the chart's three
+  measures are now all real.
+- **LogBodyMetrics / BodyMetrics:** measurements (waist, chest, arm, thigh) are logged and shown; photos stay Media.
+- **Profile:** notification switches per type and channel, Export my data, Delete account (password dialog).
+- **FriendProfile / Social:** Block (confirmation dialog), the Blocked list on Privacy; the comparison's PRs and
+  Consistency tabs.
+- **CoachClientReport:** the Sessions card with comments.
+- **AdminUsers / AdminCatalog:** built. Left out (no backend): "last active", "Invite user", exercise photos.
+  Moderation stays future work.

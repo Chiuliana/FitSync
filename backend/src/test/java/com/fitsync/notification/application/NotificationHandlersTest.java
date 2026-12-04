@@ -20,6 +20,14 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import com.fitsync.notification.domain.NotificationErrors;
+import com.fitsync.notification.domain.NotificationPreferenceRepository;
+import com.fitsync.notification.domain.NotificationPreferences;
+import com.fitsync.notification.domain.UserId;
+import com.fitsync.sharedkernel.Result;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,8 +57,27 @@ class NotificationHandlersTest {
             return Channel.EMAIL;
         }
     };
+    private final InMemoryPreferences preferences = new InMemoryPreferences();
     private final NotifyHandler notify = new NotifyHandler(List.of(new InAppSenderCreator(store, CLOCK), email),
-            user -> user.value().equals(ANA) ? Optional.of("ana@example.com") : Optional.empty());
+            user -> user.value().equals(ANA) ? Optional.of("ana@example.com") : Optional.empty(), preferences);
+    private final GetNotificationPreferencesHandler getPreferences = new GetNotificationPreferencesHandler(preferences);
+    private final UpdateNotificationPreferencesHandler updatePreferences =
+            new UpdateNotificationPreferencesHandler(preferences);
+
+    /** Keeps preferences in memory, as the JDBC adapter does in the database. */
+    static final class InMemoryPreferences implements NotificationPreferenceRepository {
+        private final Map<UserId, Set<NotificationPreferences.Switch>> off = new HashMap<>();
+
+        @Override
+        public NotificationPreferences findFor(UserId userId) {
+            return NotificationPreferences.reconstitute(userId, off.getOrDefault(userId, Set.of()));
+        }
+
+        @Override
+        public void save(NotificationPreferences preferences) {
+            off.put(preferences.userId(), preferences.off());
+        }
+    }
     private final GetNotificationsHandler list = new GetNotificationsHandler(store);
     private final MarkNotificationReadHandler markRead = new MarkNotificationReadHandler(store, CLOCK);
 
@@ -119,5 +146,36 @@ class NotificationHandlersTest {
             return saved.values().stream().filter(n -> n.recipientId().equals(recipient))
                     .sorted(Comparator.comparing(Notification::createdAt).reversed()).limit(limit).toList();
         }
+    }
+    @Test
+    void everyPreferenceStartsOn() {
+        assertThat(getPreferences.handle(ANA).preferences()).hasSize(NotificationType.values().length)
+                .allSatisfy((type, channels) -> assertThat(channels).containsOnly(
+                        Map.entry("IN_APP", true), Map.entry("EMAIL", true)));
+    }
+
+    @Test
+    void aSwitchedOffChannelIsSkippedAndTheOthersStillDeliver() {
+        var result = updatePreferences.handle(new UpdateNotificationPreferencesCommand(ANA,
+                Map.of("NEW_PLAN", Map.of("EMAIL", false))));
+        assertThat(result).isInstanceOf(Result.Success.class);
+
+        notify.handle(new NotifyCommand(ANA, NotificationType.NEW_PLAN, "New plan", "Starts Monday."));
+        notify.handle(new NotifyCommand(ANA, NotificationType.PERSONAL_RECORD, "Record", "100 kg."));
+
+        assertThat(list.handle(ANA)).hasSize(2);                                // in the app: both
+        assertThat(emailed).singleElement()                                     // by email: only the record
+                .satisfies(message -> assertThat(message.type()).isEqualTo(NotificationType.PERSONAL_RECORD));
+        assertThat(getPreferences.handle(ANA).preferences().get("NEW_PLAN"))
+                .containsEntry("EMAIL", false).containsEntry("IN_APP", true);
+    }
+
+    @Test
+    void anUnknownNameChangesNothing() {
+        var result = updatePreferences.handle(new UpdateNotificationPreferencesCommand(ANA,
+                Map.of("NEW_PLAN", Map.of("EMAIL", false), "BIRTHDAY", Map.of("EMAIL", false))));
+
+        assertThat(result).isEqualTo(Result.failure(NotificationErrors.PREFERENCE_UNKNOWN));
+        assertThat(getPreferences.handle(ANA).preferences().get("NEW_PLAN")).containsEntry("EMAIL", true);
     }
 }

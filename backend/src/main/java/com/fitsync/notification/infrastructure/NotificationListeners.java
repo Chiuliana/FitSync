@@ -51,9 +51,15 @@ class NotificationListeners {
     DomainEventHandler<PersonalRecordAchieved> notifyPersonalRecord() {
         return listener(PersonalRecordAchieved.class, event -> {
             var exercise = exerciseName(event.exerciseId());
-            notify(event.clientId(), NotificationType.PERSONAL_RECORD, "New personal record: " + exercise,
-                    "You lifted " + kg(event.achievedKg()) + " on " + exercise + ", beating your record of "
-                            + kg(event.previousKg()) + ". Well done!");
+            var body = switch (event.kind()) {
+                case "ESTIMATED_1RM" -> "Your estimated one-rep max on " + exercise + " is now " + kg(event.achievedKg())
+                        + " (it was " + kg(event.previousKg()) + "). Well done!";
+                case "VOLUME" -> "You moved " + kg(event.achievedKg()) + " on " + exercise + " in one workout, beating "
+                        + kg(event.previousKg()) + ". Well done!";
+                default -> "You lifted " + kg(event.achievedKg()) + " on " + exercise + ", beating your record of "
+                        + kg(event.previousKg()) + ". Well done!";
+            };
+            notify(event.clientId(), NotificationType.PERSONAL_RECORD, "New personal record: " + exercise, body);
         });
     }
 

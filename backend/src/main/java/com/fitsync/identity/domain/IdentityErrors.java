@@ -49,6 +49,22 @@ public final class IdentityErrors {
     public static final DomainError PROFILE_NOT_FOUND =
             new DomainError("identity.profile.not-found", "The profile has not been filled in yet");
 
+    public static final DomainError ACCOUNT_SUSPENDED =
+            new DomainError("identity.account.suspended", "This account is suspended; contact the administrator");
+
+    public static final DomainError USER_NOT_FOUND =
+            new DomainError("identity.user.not-found", "There is no such user");
+
+    public static final DomainError ADMIN_SELF =
+            new DomainError("identity.admin.self", "Administrators cannot change their own role or status");
+
+    public static final DomainError ADMIN_CHANGE_INVALID =
+            new DomainError("identity.admin.change-invalid",
+                    "The role must be CLIENT, COACH or ADMIN and the status ACTIVE or SUSPENDED");
+
+    public static final DomainError PASSWORD_WRONG =
+            new DomainError("identity.password.wrong", "The password is wrong; the account was not deleted");
+
     private IdentityErrors() {
     }
 }

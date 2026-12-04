@@ -68,6 +68,31 @@ export function useChangePrivacy() {
   })
 }
 
+/** Type → channel → on (FR-25); every type and channel is always present. */
+export type NotificationPreferences = Record<string, Record<'IN_APP' | 'EMAIL', boolean>>
+
+/** The signed-in user's notification switches (FR-25); everything is on until they change it. */
+export function useNotificationPreferences() {
+  const { api } = useAuth()
+  return useQuery({
+    queryKey: ['notification-preferences'],
+    queryFn: () => api<{ preferences: NotificationPreferences }>('/api/v1/me/notification-preferences')
+      .then((view) => view.preferences),
+  })
+}
+
+/** Turns switches on or off; only the ones sent change (FR-25). */
+export function useChangeNotificationPreferences() {
+  const { api } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (changes: Record<string, Partial<Record<'IN_APP' | 'EMAIL', boolean>>>) =>
+      api<{ preferences: NotificationPreferences }>('/api/v1/me/notification-preferences',
+        { method: 'PUT', body: { preferences: changes } }),
+    onSuccess: (view) => queryClient.setQueryData(['notification-preferences'], view.preferences),
+  })
+}
+
 /** The latest 50 notifications (FR-24), the newest first. */
 export function useNotifications() {
   const { api } = useAuth()
@@ -100,5 +125,19 @@ export function useExportCsv() {
   return useMutation({
     mutationFn: async ({ period, date }: { period: 'weekly' | 'monthly'; date: string }) =>
       saveFile(await download(`/api/v1/reports/export?format=csv&period=${period}&date=${date}`)),
+  })
+}
+
+/** GDPR right of access (FR-30): downloads everything FitSync keeps about the user as one JSON file. */
+export function useExportMyData() {
+  const { download } = useAuth()
+  return useMutation({ mutationFn: async () => saveFile(await download('/api/v1/me/data')) })
+}
+
+/** GDPR right to erasure (FR-30): deletes the account and all its data, after the password is confirmed. */
+export function useDeleteAccount() {
+  const { api } = useAuth()
+  return useMutation({
+    mutationFn: (password: string) => api<void>('/api/v1/me/delete', { method: 'POST', body: { password } }),
   })
 }

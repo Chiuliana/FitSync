@@ -8,6 +8,8 @@ import com.fitsync.training.application.AddSetCommand;
 import com.fitsync.training.application.CompleteWorkoutCommand;
 import com.fitsync.training.application.EditSetCommand;
 import com.fitsync.training.application.GetWorkoutHandler;
+import com.fitsync.training.application.GetWorkoutHistoryHandler;
+import com.fitsync.training.application.GetWorkoutHistoryQuery;
 import com.fitsync.training.application.GetWorkoutQuery;
 import com.fitsync.training.application.RedoCommand;
 import com.fitsync.training.application.RemoveSetCommand;
@@ -16,6 +18,7 @@ import com.fitsync.training.application.UndoCommand;
 import com.fitsync.training.application.WorkoutView;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -61,10 +65,19 @@ class WorkoutController {
 
     private final CommandDispatcher commands;
     private final GetWorkoutHandler getWorkout;
+    private final GetWorkoutHistoryHandler getHistory;
 
-    WorkoutController(CommandDispatcher commands, GetWorkoutHandler getWorkout) {
+    WorkoutController(CommandDispatcher commands, GetWorkoutHandler getWorkout, GetWorkoutHistoryHandler getHistory) {
         this.commands = commands;
         this.getWorkout = getWorkout;
+        this.getHistory = getHistory;
+    }
+
+    /** {@code GET /api/v1/workouts?days=90}: the client's completed workouts, newest first, with exercises and sets. */
+    @GetMapping
+    List<WorkoutView> history(@AuthenticationPrincipal Jwt token,
+                              @RequestParam(defaultValue = "" + GetWorkoutHistoryHandler.DEFAULT_DAYS) int days) {
+        return getHistory.handle(new GetWorkoutHistoryQuery(clientId(token), days));
     }
 
     /** {@code POST /api/v1/workouts}: starts a workout now; the body (with optional notes) may be left out. */

@@ -1,10 +1,17 @@
+import { useLogWater } from '../nutrition/api'
 import type { Dashboard } from './types'
 
 const SEGMENTS = 5
 
-/** Water against the daily target (ui-design canvas: Dashboard; FR-13), as five segments that fill up. */
-export function WaterCard({ nutrition }: { nutrition: Dashboard['nutrition'] }) {
+const GLASS_ML = 250
+
+/**
+ * Water against the daily target (ui-design canvas: Dashboard; FR-13), as five segments that fill up, and a glass of
+ * 250 ml logged with one tap for the day shown (FR-11).
+ */
+export function WaterCard({ nutrition, date }: { nutrition: Dashboard['nutrition']; date: string }) {
   const { waterMl, targetWaterMl } = nutrition
+  const logWater = useLogWater()
   const filled = targetWaterMl ? Math.min(SEGMENTS, Math.round((waterMl / targetWaterMl) * SEGMENTS)) : 0
   return (
     <section aria-labelledby="water-title" className="flex flex-col gap-2 rounded-[28px] bg-surface p-4">
@@ -29,6 +36,11 @@ export function WaterCard({ nutrition }: { nutrition: Dashboard['nutrition'] }) 
           ))}
         </div>
       ) : null}
+      <button type="button" disabled={logWater.isPending} onClick={() => logWater.mutate({ date, ml: GLASS_ML })}
+        className="mt-auto h-10 rounded-full bg-lime text-[13px] font-semibold text-ground disabled:opacity-60">
+        +{GLASS_ML} ml
+      </button>
+      {logWater.isError && <p role="alert" className="text-xs text-danger">{logWater.error.message}</p>}
     </section>
   )
 }

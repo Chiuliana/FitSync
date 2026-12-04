@@ -131,7 +131,10 @@ describe('an exercise', () => {
 
     const records = await screen.findByRole('region', { name: 'Records' })
     expect(records).toHaveTextContent('Max weight82.5 kg')
-    expect(records).toHaveTextContent('Sessions3')
+    expect(records).toHaveTextContent('Est. 1RM—')                                  // no estimated record sent
+    // Epley on each session's best set of up to 12 reps: 77.5 × 8 → 98.2, 82.5 × 6 → 99
+    expect(screen.getByRole('img', { name: /^Est\. 1RM from .* kg estimated 1RM over 3 sessions$/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Top set' }))
     expect(screen.getByRole('img', { name: 'Top set from 77.5 to 82.5 kg top set over 3 sessions' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Volume' }))
     expect(screen.getByRole('img', { name: 'Volume from 620 to 1,135 kg volume over 3 sessions' })).toBeInTheDocument()

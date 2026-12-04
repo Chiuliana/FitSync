@@ -6,6 +6,9 @@ import com.fitsync.metrics.application.LogBodyWeightHandler;
 import com.fitsync.metrics.domain.BodyWeightRepository;
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.time.Clock;
+import com.fitsync.metrics.application.GetMeasurementsHandler;
+import com.fitsync.metrics.application.LogMeasurementHandler;
+import com.fitsync.metrics.domain.BodyMeasurementRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,6 +28,16 @@ class MetricsConfiguration {
     @Bean
     GetBodyWeightHistoryHandler getBodyWeightHistoryHandler(BodyWeightRepository weights, Clock clock) {
         return new GetBodyWeightHistoryHandler(weights, clock);
+    }
+
+    @Bean
+    LogMeasurementHandler logMeasurementHandler(BodyMeasurementRepository measurements, Clock clock) {
+        return new LogMeasurementHandler(measurements, clock);
+    }
+
+    @Bean
+    GetMeasurementsHandler getMeasurementsHandler(BodyMeasurementRepository measurements, Clock clock) {
+        return new GetMeasurementsHandler(measurements, clock);
     }
 
     @Bean

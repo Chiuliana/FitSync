@@ -6,6 +6,7 @@ import { BackIcon } from '../../shared/ui/icons'
 import { useDashboard, usePrivacy, useWeightHistory } from '../today/api'
 import type { WeightDay } from '../today/types'
 import { VISIBILITY_LABELS } from './privacyLabel'
+import { latestByPart, useMeasurements } from './measurements'
 import { WeightChart } from './WeightChart'
 
 /** The periods of the chart; the backend gives at most 366 days at a time. */
@@ -19,7 +20,7 @@ const RANGES = [
 /**
  * Body metrics (ui-design canvas: BodyMetrics; FR-14, FR-15): the 7-day average, how it changed over the period, the
  * chart with a period switch, and the way to log today's weight. The chip on top says who may see the weight (FR-20).
- * Measurements and photos are Phase 2, so their parts of the design are left out.
+ * The latest measurement of each part with its change (FR-14). Progress photos are Media, future work.
  */
 export function BodyMetricsPage() {
   const today = localToday()
@@ -95,6 +96,8 @@ export function BodyMetricsPage() {
         )}
       </section>
 
+      <Measurements />
+
       <Link
         to="/body/log"
         className="flex h-[52px] items-center justify-center rounded-full bg-lime text-[15px] font-semibold text-ground"
@@ -112,4 +115,40 @@ function averageChange(days: WeightDay[]): number | null {
     return null
   }
   return Math.round((averages[averages.length - 1] - averages[0]) * 10) / 10
+}
+
+/** The latest value of each part and its change since the measurement before (FR-14). */
+function Measurements() {
+  const measurements = useMeasurements()
+  const latest = measurements.data ? latestByPart(measurements.data) : []
+  return (
+    <section aria-labelledby="body-measurements-title" className="flex flex-col gap-2 rounded-[28px] bg-surface p-3.5">
+      <div className="flex items-center justify-between">
+        <h2 id="body-measurements-title" className="text-[15px] font-semibold">Measurements</h2>
+        <Link to="/body/log" className="text-sm font-semibold text-lime">Add measurement</Link>
+      </div>
+      {measurements.isError && <p role="alert" className="text-sm text-danger">{measurements.error.message}</p>}
+      {measurements.data && latest.length === 0 && (
+        <p className="text-sm text-muted">No measurements yet. Add your waist, chest, arm or thigh when you log your weight.</p>
+      )}
+      {latest.length > 0 && (
+        <ul aria-label="Latest measurements" className="grid grid-cols-2 gap-2">
+          {latest.map((part) => (
+            <li key={part.key} className="flex flex-col gap-0.5 rounded-[18px] bg-surface-2 px-3 py-2.5">
+              <span className="text-xs text-muted">{part.label}</span>
+              <span className="flex items-baseline gap-2">
+                <b className="font-display text-lg">{part.cm} cm</b>
+                {part.change !== null && part.change !== 0 && (
+                  <span className={`text-xs ${part.change < 0 ? 'text-lime' : 'text-muted'}`}>
+                    {part.change > 0 ? '+' : '−'}{Math.abs(part.change).toFixed(1)}
+                  </span>
+                )}
+              </span>
+              <span className="text-[11px] text-muted">{shortDay(part.date)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
 }

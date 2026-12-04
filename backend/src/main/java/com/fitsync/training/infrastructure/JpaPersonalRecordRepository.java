@@ -6,7 +6,7 @@ import com.fitsync.training.domain.PersonalRecord;
 import com.fitsync.training.domain.PersonalRecordId;
 import com.fitsync.training.domain.PersonalRecordRepository;
 import com.fitsync.training.domain.RecordKind;
-import com.fitsync.training.domain.Weight;
+import com.fitsync.training.domain.RecordValue;
 import com.fitsync.training.domain.WorkoutSessionId;
 import java.util.List;
 import java.util.Optional;
@@ -47,7 +47,7 @@ class JpaPersonalRecordRepository implements PersonalRecordRepository {
     private static PersonalRecord toDomain(PersonalRecordJpaEntity entity) {
         var id = new PersonalRecordId(new ClientId(entity.getClientId()), new ExerciseId(entity.getExerciseId()),
                 RecordKind.valueOf(entity.getKind()));
-        return PersonalRecord.reconstitute(id, new Weight(entity.getValueKg()),
+        return PersonalRecord.reconstitute(id, new RecordValue(entity.getValueKg()),
                 new WorkoutSessionId(entity.getSessionId()), entity.getAchievedAt());
     }
 }

@@ -23,6 +23,10 @@ class ExercisesAdapterTest {
 
     private final ExerciseRepository repository = new ExerciseRepository() {
         @Override
+        public void save(Exercise exercise) {
+        }
+
+        @Override
         public List<Exercise> findAll() {
             return List.of(SQUAT);
         }

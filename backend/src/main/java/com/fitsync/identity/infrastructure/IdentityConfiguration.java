@@ -14,6 +14,12 @@ import com.fitsync.identity.domain.RefreshTokenRepository;
 import com.fitsync.identity.domain.UserRepository;
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.time.Clock;
+import com.fitsync.identity.application.AdministerUserHandler;
+import com.fitsync.identity.application.ListUsersHandler;
+import com.fitsync.identity.application.DeleteAccountHandler;
+import com.fitsync.identity.application.ExportMyDataHandler;
+import com.fitsync.sharedkernel.PersonalData;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -61,5 +67,26 @@ class IdentityConfiguration {
     @Bean
     GetProfileHandler getProfileHandler(ProfileRepository profiles, Clock clock) {
         return new GetProfileHandler(profiles, clock);
+    }
+
+    @Bean
+    ListUsersHandler listUsersHandler(UserRepository users) {
+        return new ListUsersHandler(users);
+    }
+
+    @Bean
+    AdministerUserHandler administerUserHandler(UserRepository users) {
+        return new AdministerUserHandler(users);
+    }
+
+    @Bean
+    ExportMyDataHandler exportMyDataHandler(List<PersonalData> modules, Clock clock) {
+        return new ExportMyDataHandler(modules, clock);
+    }
+
+    @Bean
+    DeleteAccountHandler deleteAccountHandler(UserRepository users, PasswordHasher passwordHasher,
+                                              List<PersonalData> modules) {
+        return new DeleteAccountHandler(users, passwordHasher, modules);
     }
 }

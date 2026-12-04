@@ -1,9 +1,12 @@
 package com.fitsync.notification.infrastructure;
 
 import com.fitsync.notification.application.GetNotificationsHandler;
+import com.fitsync.notification.application.GetNotificationPreferencesHandler;
 import com.fitsync.notification.application.InAppSenderCreator;
+import com.fitsync.notification.application.UpdateNotificationPreferencesHandler;
 import com.fitsync.notification.application.MarkNotificationReadHandler;
 import com.fitsync.notification.application.NotifyHandler;
+import com.fitsync.notification.domain.NotificationPreferenceRepository;
 import com.fitsync.notification.domain.NotificationRepository;
 import com.fitsync.notification.domain.NotificationSenderCreator;
 import com.fitsync.notification.domain.Recipients;
@@ -35,8 +38,20 @@ class NotificationConfiguration {
 
     /** In the app first: it is saved with the event; the email follows after the commit. */
     @Bean
-    NotifyHandler notifyHandler(InAppSenderCreator inApp, EmailSenderCreator email, Recipients recipients) {
-        return new NotifyHandler(List.<NotificationSenderCreator>of(inApp, email), recipients);
+    NotifyHandler notifyHandler(InAppSenderCreator inApp, EmailSenderCreator email, Recipients recipients,
+                                NotificationPreferenceRepository preferences) {
+        return new NotifyHandler(List.<NotificationSenderCreator>of(inApp, email), recipients, preferences);
+    }
+
+    @Bean
+    GetNotificationPreferencesHandler getNotificationPreferencesHandler(NotificationPreferenceRepository preferences) {
+        return new GetNotificationPreferencesHandler(preferences);
+    }
+
+    @Bean
+    UpdateNotificationPreferencesHandler updateNotificationPreferencesHandler(
+            NotificationPreferenceRepository preferences) {
+        return new UpdateNotificationPreferencesHandler(preferences);
     }
 
     @Bean

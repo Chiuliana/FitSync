@@ -29,7 +29,7 @@ class PersonalRecordJpaEntity {
     @Column(length = 20)
     private String kind;
 
-    @Column(name = "value_kg", nullable = false, precision = 6, scale = 2)
+    @Column(name = "value_kg", nullable = false, precision = 9, scale = 2)
     private BigDecimal valueKg;
 
     @Column(name = "session_id", nullable = false)

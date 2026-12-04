@@ -4,6 +4,7 @@ import { ClientLayout } from '../../app/ClientLayout'
 import { BackIcon, CameraIcon, DumbbellIcon, ForkIcon, ScaleIcon } from '../../shared/ui/icons'
 import { usePrivacy } from '../today/api'
 import type { PrivacySettings, VisibilityLevel } from '../today/types'
+import { useBlock, useBlocks } from '../social/api'
 import { useChangePrivacy } from './api'
 
 type DataType = keyof PrivacySettings['visibility']
@@ -91,6 +92,27 @@ export function PrivacyPage() {
           </section>
         </>
       )}
+      <BlockedList />
     </ClientLayout>
+  )
+}
+
+/** The people the client blocked, each with Unblock (FR-19). */
+function BlockedList() {
+  const blocks = useBlocks()
+  const block = useBlock()
+  return (
+    <section aria-labelledby="blocked-title" className="flex flex-col gap-2 rounded-3xl bg-surface p-3.5">
+      <h2 id="blocked-title" className="text-[15px] font-semibold">Blocked</h2>
+      {blocks.data && blocks.data.length === 0 && <p className="text-sm text-muted">You have not blocked anyone.</p>}
+      {(blocks.data ?? []).map((entry) => (
+        <div key={entry.userId} className="flex items-center gap-2 text-sm">
+          <span className="flex-1 truncate">{entry.email ?? 'A former user'}</span>
+          <button type="button" disabled={block.isPending} onClick={() => block.mutate({ userId: entry.userId, block: false })}
+            className="h-9 rounded-full bg-line px-3.5 text-xs disabled:opacity-60">Unblock</button>
+        </div>
+      ))}
+      {block.error && <p role="alert" className="text-sm text-danger">{block.error.message}</p>}
+    </section>
   )
 }

@@ -2,9 +2,10 @@ import { Link } from 'react-router'
 import { CloseIcon, TrophyIcon } from '../../shared/ui/icons'
 import { useProfile } from '../account/api'
 import { useMyCoaches, usePrivacy } from '../today/api'
-import { useExerciseHistories, useSuggestions } from './api'
+import { useExerciseHistories, useMySessionComments, useSuggestions } from './api'
 import { formatNumber, STRATEGY_LABELS, strategyFor, topSet, volumeKg, working } from './labels'
 import { formatKg } from './prefill'
+import { WorkoutLog } from './WorkoutLog'
 import type { Exercise, Suggestion, Workout } from './types'
 
 const VISIBILITY: Record<string, string> = { PRIVATE: 'Only you', COACH: 'Coach', FRIENDS: 'Friends', PUBLIC: 'Public' }
@@ -76,6 +77,9 @@ export function WorkoutSummary({ workout, catalogue }: { workout: Workout; catal
         </section>
       )}
 
+      <WorkoutLog workout={workout} catalogue={catalogue} />
+      <CoachComments workoutId={workout.id} />
+
       <div className="relative flex items-baseline justify-between">
         <h2 className="text-base font-semibold">Next session</h2>
         {coached && <span className="text-xs text-muted">Sent to your coach for review</span>}
@@ -124,5 +128,25 @@ function Total({ label, value }: { label: string; value: string }) {
       <span className="text-[11px] text-muted">{label}</span>
       <b className="font-display text-xl">{value}</b>
     </div>
+  )
+}
+
+/** What the coach wrote about this session (FR-18); nothing when there is no comment. */
+function CoachComments({ workoutId }: { workoutId: string }) {
+  const comments = useMySessionComments()
+  const own = (comments.data ?? []).filter((comment) => comment.workoutId === workoutId)
+  if (own.length === 0) {
+    return null
+  }
+  return (
+    <section aria-labelledby="coach-comments-title" className="flex flex-col gap-2 rounded-3xl bg-surface p-3.5">
+      <h2 id="coach-comments-title" className="text-[15px] font-semibold">From your coach</h2>
+      {own.map((comment) => (
+        <p key={comment.id} className="rounded-2xl bg-surface-2 px-3.5 py-2.5 text-[13px] leading-snug">
+          {comment.text}
+          <span className="mt-1 block text-[11px] text-muted">— {comment.coachEmail?.split('@')[0] ?? 'your coach'}</span>
+        </p>
+      ))}
+    </section>
   )
 }

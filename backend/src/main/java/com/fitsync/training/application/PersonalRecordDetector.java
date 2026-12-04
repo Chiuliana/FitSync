@@ -6,12 +6,14 @@ import com.fitsync.training.domain.PersonalRecord;
 import com.fitsync.training.domain.PersonalRecordId;
 import com.fitsync.training.domain.PersonalRecordRepository;
 import com.fitsync.training.domain.RecordKind;
+import com.fitsync.training.domain.RecordValue;
 import com.fitsync.training.domain.WorkoutCompleted;
 import com.fitsync.training.domain.WorkoutSessionRepository;
 
 /**
  * <b>Observer pattern, a concrete observer</b>: when a workout is completed, checks every trained exercise for a new
- * maximum-weight record (FR-08; specification, section 8, pattern 11).
+ * record of each {@link RecordKind}: maximum weight, estimated 1RM and volume (FR-08; specification, section 8,
+ * pattern 11).
  * <p>
  * The {@code WorkoutSession} that records {@link WorkoutCompleted} does not know this class: the dispatcher finds it
  * because it is a {@link DomainEventHandler} bean. Records could have been checked inside
@@ -45,18 +47,22 @@ public final class PersonalRecordDetector implements DomainEventHandler<WorkoutC
         var session = sessions.findById(event.sessionId()).orElseThrow(
                 () -> new IllegalStateException("The completed session " + event.sessionId() + " is not saved"));
         for (var exercise : event.exercises()) {
-            // The event lists only exercises with a working set, so there is always a heaviest one.
-            var heaviest = session.heaviestWorkingWeight(exercise).orElseThrow();
-            var id = new PersonalRecordId(event.clientId(), exercise, RecordKind.MAX_WEIGHT);
-            records.findById(id).ifPresentOrElse(
-                    record -> {
-                        if (record.tryToBeat(heaviest, event.sessionId(), event.occurredOn())) {
-                            records.save(record);
-                            events.dispatchAll(record.pullDomainEvents());
-                        }
-                    },
-                    () -> records.save(PersonalRecord.first(event.clientId(), exercise, heaviest, event.sessionId(),
-                            event.occurredOn())));
+            var workingSets = session.workingSets(exercise);
+            for (var kind : RecordKind.values()) {
+                kind.measure(workingSets).ifPresent(value -> keepBest(
+                        new PersonalRecordId(event.clientId(), exercise, kind), value, event));
+            }
         }
+    }
+
+    private void keepBest(PersonalRecordId id, RecordValue value, WorkoutCompleted event) {
+        records.findById(id).ifPresentOrElse(
+                record -> {
+                    if (record.tryToBeat(value, event.sessionId(), event.occurredOn())) {
+                        records.save(record);
+                        events.dispatchAll(record.pullDomainEvents());
+                    }
+                },
+                () -> records.save(PersonalRecord.first(id, value, event.sessionId(), event.occurredOn())));
     }
 }

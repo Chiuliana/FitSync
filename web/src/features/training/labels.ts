@@ -57,6 +57,17 @@ export function topSet(sets: WorkoutSet[]): WorkoutSet | null {
   return working(sets).reduce<WorkoutSet | null>((top, set) => (!top || set.weightKg > top.weightKg ? set : top), null)
 }
 
+/**
+ * The best estimated one-rep max of the working sets (Epley: weight × (1 + reps / 30); one rep is the weight itself),
+ * from sets of at most 12 reps, rounded to 0.1 kg; the backend's ESTIMATED_1RM record uses the same formula.
+ */
+export function estimatedOneRepMax(sets: WorkoutSet[]): number | null {
+  const estimates = working(sets)
+    .filter((set) => set.reps <= 12 && set.weightKg > 0)
+    .map((set) => (set.reps === 1 ? set.weightKg : Math.round(set.weightKg * (1 + set.reps / 30) * 10) / 10))
+  return estimates.length > 0 ? Math.max(...estimates) : null
+}
+
 /** "80 × 8, 8, 8, 7" when the weight stays, "80 × 8, 82.5 × 6" when it changes. */
 export function describeSets(sets: WorkoutSet[]): string {
   const groups: { kg: number; reps: number[] }[] = []

@@ -77,6 +77,12 @@ public final class SocialErrors {
     public static final DomainError CHALLENGE_NOT_FRIEND =
             new DomainError("social.challenge.not-friend", "You can invite only your friends");
 
+    public static final DomainError BLOCK_SELF =
+            new DomainError("social.block.self", "You cannot block yourself");
+
+    public static final DomainError BLOCK_NOT_FOUND =
+            new DomainError("social.block.not-found", "You have not blocked this person");
+
     private SocialErrors() {
     }
 }

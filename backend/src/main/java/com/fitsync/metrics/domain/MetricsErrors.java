@@ -22,6 +22,12 @@ public final class MetricsErrors {
                     "The period must start on or before its end and be at most " + MAX_RANGE_DAYS
                             + " days long");
 
+    public static final DomainError MEASUREMENT_EMPTY =
+            new DomainError("metrics.measurement.empty", "Give at least one of waist, chest, arm or thigh");
+
+    public static final DomainError MEASUREMENT_INVALID =
+            new DomainError("metrics.measurement.invalid", "Each measurement must be 10 to 300 cm");
+
     private MetricsErrors() {
     }
 }

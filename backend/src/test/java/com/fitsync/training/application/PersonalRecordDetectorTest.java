@@ -10,6 +10,7 @@ import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.PersonalRecordAchieved;
 import com.fitsync.training.domain.PersonalRecordId;
 import com.fitsync.training.domain.RecordKind;
+import com.fitsync.training.domain.RecordValue;
 import com.fitsync.training.domain.Reps;
 import com.fitsync.training.domain.Rpe;
 import com.fitsync.training.domain.Weight;
@@ -46,9 +47,9 @@ class PersonalRecordDetectorTest {
         detector.handle(complete(MONDAY, "100", "70"));
 
         assertThat(records.findById(maxWeight(SQUAT))).hasValueSatisfying(
-                record -> assertThat(record.value()).isEqualTo(Weight.of("100")));
+                record -> assertThat(record.value()).isEqualTo(RecordValue.of("100")));
         assertThat(records.findById(maxWeight(BENCH))).hasValueSatisfying(
-                record -> assertThat(record.value()).isEqualTo(Weight.of("70")));
+                record -> assertThat(record.value()).isEqualTo(RecordValue.of("70")));
         assertThat(events.published).isEmpty();
     }
 
@@ -59,10 +60,11 @@ class PersonalRecordDetectorTest {
         var thursday = complete(THURSDAY, "102.5", "70");   // squat heavier, bench the same
         detector.handle(thursday);
 
-        assertThat(records.findById(maxWeight(SQUAT)).orElseThrow().value()).isEqualTo(Weight.of("102.5"));
-        assertThat(records.findById(maxWeight(BENCH)).orElseThrow().value()).isEqualTo(Weight.of("70"));
-        assertThat(events.published).containsExactly(new PersonalRecordAchieved(ANA, SQUAT, RecordKind.MAX_WEIGHT,
-                Weight.of("100"), Weight.of("102.5"), thursday.sessionId(), THURSDAY.plusSeconds(3600)));
+        assertThat(records.findById(maxWeight(SQUAT)).orElseThrow().value()).isEqualTo(RecordValue.of("102.5"));
+        assertThat(records.findById(maxWeight(BENCH)).orElseThrow().value()).isEqualTo(RecordValue.of("70"));
+        assertThat(events.published).filteredOn(event -> ((PersonalRecordAchieved) event).kind() == RecordKind.MAX_WEIGHT)
+                .containsExactly(new PersonalRecordAchieved(ANA, SQUAT, RecordKind.MAX_WEIGHT,
+                RecordValue.of("100"), RecordValue.of("102.5"), thursday.sessionId(), THURSDAY.plusSeconds(3600)));
     }
 
     @Test
@@ -75,7 +77,7 @@ class PersonalRecordDetectorTest {
 
         detector.handle(saveCompleted(withHeavyWarmup));
 
-        assertThat(records.findById(maxWeight(SQUAT)).orElseThrow().value()).isEqualTo(Weight.of("100"));
+        assertThat(records.findById(maxWeight(SQUAT)).orElseThrow().value()).isEqualTo(RecordValue.of("100"));
         assertThat(events.published).isEmpty();
     }
 
@@ -89,8 +91,8 @@ class PersonalRecordDetectorTest {
         detector.handle(saveCompleted(bobsWorkout));
 
         assertThat(records.findById(new PersonalRecordId(bob, SQUAT, RecordKind.MAX_WEIGHT)).orElseThrow().value())
-                .isEqualTo(Weight.of("60"));
-        assertThat(records.findById(maxWeight(SQUAT)).orElseThrow().value()).isEqualTo(Weight.of("100"));
+                .isEqualTo(RecordValue.of("60"));
+        assertThat(records.findById(maxWeight(SQUAT)).orElseThrow().value()).isEqualTo(RecordValue.of("100"));
         assertThat(events.published).isEmpty();
     }
 
@@ -113,5 +115,21 @@ class PersonalRecordDetectorTest {
 
     private static PersonalRecordId maxWeight(ExerciseId exercise) {
         return new PersonalRecordId(ANA, exercise, RecordKind.MAX_WEIGHT);
+    }
+    @Test
+    void moreRepsAtTheSameWeightBeatTheEstimatedOneRepMaxAndTheVolumeButNotTheMaximumWeight() {
+        detector.handle(complete(MONDAY, "100", "70"));                 // squat 100 × 5, bench 70 × 8
+        var thursday = saveCompleted(WorkoutSession.builder(ANA, THURSDAY)
+                .exercise(SQUAT).workingSet(Reps.of(8), Weight.of("100"), Rpe.of("9")).build());
+
+        detector.handle(thursday);
+
+        assertThat(records.findById(maxWeight(SQUAT)).orElseThrow().value()).isEqualTo(RecordValue.of("100"));
+        assertThat(records.findById(new PersonalRecordId(ANA, SQUAT, RecordKind.ESTIMATED_1RM)).orElseThrow().value())
+                .isEqualTo(RecordValue.of("126.7"));                    // Epley: 100 × (1 + 8/30)
+        assertThat(records.findById(new PersonalRecordId(ANA, SQUAT, RecordKind.VOLUME)).orElseThrow().value())
+                .isEqualTo(RecordValue.of("800"));
+        assertThat(events.published).extracting(event -> ((PersonalRecordAchieved) event).kind())
+                .containsExactly(RecordKind.ESTIMATED_1RM, RecordKind.VOLUME);
     }
 }

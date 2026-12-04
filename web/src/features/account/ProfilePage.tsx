@@ -4,19 +4,19 @@ import { useAuth } from '../../shared/auth/AuthContext'
 import { addDays, localToday, shortDay } from '../../shared/dates'
 import { useMyCoaches } from '../today/api'
 import { useExportCsv, useProfile, useReport } from './api'
+import { AccountActions } from './AccountActions'
+import { NotificationSwitches } from './NotificationSwitches'
 import type { ActivityLevel, Goal, ReportSummary } from './types'
 
 const GOAL_LABELS: Record<Goal, string> = { CUT: 'Cut', BULK: 'Bulk', MAINTAIN: 'Maintain' }
 const ACTIVITY_LABELS: Record<ActivityLevel, string> = {
   SEDENTARY: 'Sedentary', LIGHT: 'Light', MODERATE: 'Moderate', ACTIVE: 'Active', VERY_ACTIVE: 'Very active',
 }
-const NOTIFICATION_TYPES = ['Progression suggestions', 'Personal records', 'New plan from coach', 'Challenges']
 
 /**
  * Profile (ui-design canvas: Profile; FR-03, FR-27, FR-28): who the client is, their reports with CSV export, the
- * notification channels, privacy, and the account actions. Three parts of the design are future work and are shown
- * as such: PDF export (FR-28), notification preferences (FR-25: today every notification goes to both channels), and
- * data export and account deletion (FR-30).
+ * notification channels (FR-25), privacy, and the GDPR account actions (FR-30). PDF export (FR-28) is future work
+ * and is shown as such.
  */
 export function ProfilePage() {
   const { session, signOut } = useAuth()
@@ -70,34 +70,13 @@ export function ProfilePage() {
         <span className="text-xs text-muted">PDF export comes in a later version.</span>
       </section>
 
-      <section aria-labelledby="channels-title" className="flex flex-col gap-2 rounded-3xl bg-surface p-3.5">
-        <div className="grid grid-cols-[1fr_56px_56px] text-[11px] tracking-[0.06em] text-muted uppercase">
-          <h2 id="channels-title" className="text-[15px] font-semibold tracking-normal text-chalk normal-case">Notifications</h2>
-          <span className="self-end text-center">In-app</span>
-          <span className="self-end text-center">Email</span>
-        </div>
-        {NOTIFICATION_TYPES.map((type) => (
-          <div key={type} className="grid h-[34px] grid-cols-[1fr_56px_56px] items-center text-sm">
-            <span>{type}</span>
-            <span role="img" aria-label={`${type} in the app: on`} className="size-[22px] justify-self-center rounded-full bg-lime" />
-            <span role="img" aria-label={`${type} by email: on`} className="size-[22px] justify-self-center rounded-full bg-lime" />
-          </div>
-        ))}
-        <span className="text-xs text-muted">Every notification arrives in the app and by email. Choosing per type comes in a later version.</span>
-        <Link to="/notifications" className="text-sm font-semibold text-lime">See your notifications ›</Link>
-      </section>
+      <NotificationSwitches />
 
       <div className="flex flex-col gap-1.5">
         <Link to="/me/privacy" className="flex h-12 items-center justify-between rounded-full bg-surface px-4 text-sm">
           Privacy &amp; visibility<span aria-hidden="true" className="text-muted">›</span>
         </Link>
-        <div className="flex gap-1.5">
-          <button type="button" disabled className="h-12 flex-1 rounded-full bg-surface text-sm text-muted">Export my data</button>
-          <button type="button" disabled className="h-12 flex-1 rounded-full border-[1.5px] border-danger/30 text-sm text-danger/60">
-            Delete account
-          </button>
-        </div>
-        <span className="px-2 text-xs text-muted">Exporting and deleting your data (GDPR) come in a later version.</span>
+        <AccountActions />
         <button type="button" onClick={signOut} className="mt-1 h-12 rounded-full border border-line text-sm">Sign out</button>
       </div>
     </ClientLayout>
