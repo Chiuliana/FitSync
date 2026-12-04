@@ -38,7 +38,7 @@ export function TodayHeader() {
         className="relative flex size-11 items-center justify-center rounded-full bg-white/8 text-chalk"
       >
         <BellIcon />
-        {unreadCount > 0 && <span className="absolute top-[9px] right-2.5 size-2 rounded-full bg-pulse" />}
+        {unreadCount > 0 && <span className="absolute top-[9px] right-2.5 size-2 rounded-full bg-lime" />}
       </span>
       {menuOpen && (
         <div

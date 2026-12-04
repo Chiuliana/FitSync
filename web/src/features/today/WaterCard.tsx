@@ -25,7 +25,7 @@ export function WaterCard({ nutrition }: { nutrition: Dashboard['nutrition'] }) 
           className="flex gap-1"
         >
           {Array.from({ length: SEGMENTS }, (_, index) => (
-            <span key={index} className={`h-[18px] flex-1 rounded-md ${index < filled ? 'bg-pulse' : 'bg-line'}`} />
+            <span key={index} className={`h-[18px] flex-1 rounded-md ${index < filled ? 'bg-lime' : 'bg-line'}`} />
           ))}
         </div>
       ) : null}
