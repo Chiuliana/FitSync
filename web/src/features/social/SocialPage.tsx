@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ClientLayout } from '../../app/ClientLayout'
 import { useAuth } from '../../shared/auth/AuthContext'
 import { UserPlusIcon } from '../../shared/ui/icons'
@@ -11,7 +11,8 @@ import { FriendCompare } from './FriendCompare'
 /**
  * Social (ui-design canvas: Social; FR-19, FR-20, FR-22): the friends as a row of avatars, the comparison with the one
  * picked, the way to challenge them, and the client's challenges. The add-friend button opens the requests; its badge
- * counts the requests waiting for the client's answer. Cancelled challenges are left out.
+ * counts the requests waiting for the client's answer. Cancelled challenges are left out. `?friend=` picks who to
+ * compare with, e.g. from a friend's profile.
  */
 export function SocialPage() {
   const { session } = useAuth()
@@ -19,7 +20,8 @@ export function SocialPage() {
   const friends = useFriends()
   const challenges = useChallenges()
   const [adding, setAdding] = useState(false)
-  const [picked, setPicked] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  const [picked, setPicked] = useState<string | null>(params.get('friend'))
   const accepted = (friends.data ?? []).filter((friendship) => friendship.status === 'ACCEPTED')
   const requests = (friends.data ?? []).filter((friendship) => friendship.status === 'PENDING')
   const waitingForMe = requests.filter((request) => request.direction === 'RECEIVED').length
@@ -81,10 +83,16 @@ export function SocialPage() {
       {friend && (
         <>
           <FriendCompare key={friend.friendId} meId={meId} friendId={friend.friendId} friendName={friendName} />
-          <Link to={`/challenges/new?friend=${friend.friendId}`}
-            className="flex h-12 items-center justify-center rounded-full bg-chalk text-sm font-semibold text-ground">
-            Challenge {friendName}
-          </Link>
+          <div className="flex gap-2">
+            <Link to={`/social/friends/${friend.friendId}`}
+              className="flex h-12 flex-1 items-center justify-center rounded-full border-[1.5px] border-[#3a3b40] text-sm font-semibold text-chalk">
+              View profile
+            </Link>
+            <Link to={`/challenges/new?friend=${friend.friendId}`}
+              className="flex h-12 flex-1 items-center justify-center rounded-full bg-chalk text-sm font-semibold text-ground">
+              Challenge {friendName}
+            </Link>
+          </div>
         </>
       )}
 

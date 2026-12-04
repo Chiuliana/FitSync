@@ -13,6 +13,8 @@ import { FoodDetailPage } from '../features/nutrition/FoodDetailPage'
 import { FoodSearchPage } from '../features/nutrition/FoodSearchPage'
 import { NutritionPage } from '../features/nutrition/NutritionPage'
 import { RecipeBuilderPage } from '../features/nutrition/RecipeBuilderPage'
+import { ReportPage } from '../features/reports/ReportPage'
+import { FriendProfilePage } from '../features/social/FriendProfilePage'
 import { SocialPage } from '../features/social/SocialPage'
 import { ActiveWorkoutPage } from '../features/training/ActiveWorkoutPage'
 import { ExerciseDetailPage } from '../features/training/ExerciseDetailPage'
@@ -30,6 +32,8 @@ export const routes: RouteObject[] = [
     { path: '/onboarding', page: <OnboardingPage /> },
     { path: '/me', page: <ProfilePage /> },
     { path: '/me/privacy', page: <PrivacyPage /> },
+    { path: '/me/reports', page: <ReportPage /> },
+    { path: '/social/friends/:friendId', page: <FriendProfilePage /> },
     { path: '/notifications', page: <NotificationsPage /> },
     { path: '/train', page: <WorkoutsPage /> },
     { path: '/nutrition', page: <NutritionPage /> },

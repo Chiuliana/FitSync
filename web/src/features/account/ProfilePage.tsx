@@ -121,10 +121,11 @@ function ReportRow({ period, date }: { period: 'weekly' | 'monthly'; date: strin
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2.5">
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm">{label}</span>
+        <Link to={`/me/reports?${new URLSearchParams({ ...(period === 'monthly' ? { period } : {}), date })}`}
+          aria-label={`Open ${label}`} className="flex min-w-0 flex-1 flex-col text-chalk">
+          <span className="text-sm">{label} <span aria-hidden="true" className="text-muted">›</span></span>
           <span className="text-xs text-muted">{report.data ? summaryLine(report.data) : 'Loading…'}</span>
-        </span>
+        </Link>
         <button type="button" aria-label={`Download ${label} as CSV`} disabled={exportCsv.isPending}
           onClick={() => exportCsv.mutate({ period, date })}
           className="inline-flex h-8 items-center rounded-full bg-line px-2.5 text-xs disabled:opacity-60">CSV</button>
