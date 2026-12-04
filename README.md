@@ -9,7 +9,7 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Phase 1, end of week 7 — the whole backend of the demo flow, and the first screens:
+Phase 1, end of week 8 — the whole backend and the web app of the demo flow:
 - **Identity:** registration, JWT login, roles (client, coach, admin), profile with the client's goal
 - **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
   and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
@@ -28,22 +28,48 @@ Phase 1, end of week 7 — the whole backend of the demo flow, and the first scr
   (10 per hour) and sent only after the transaction commits
 - **Reporting:** the client's daily dashboard (calories, macros, water, workouts, weight, goal) in one call; weekly
   and monthly reports for the client, a per-client report for the coach, and CSV export
-- **Web (React + TypeScript):** sign in, and the active workout screen: the next set prefilled from the suggestion,
-  undo/redo, and the new suggestions when the workout is completed
+- **Web (React + TypeScript, installable PWA):** mobile-first client screens: Today (plan day, calories and macros,
+  water, weight), body metrics with the 30-day weight chart and weight logging, the active workout with the next set
+  prefilled from the suggestion and undo/redo, Social (friends, the comparison through the privacy Proxy) and
+  challenges (create, invite, join, the life-cycle stepper, the leaderboard); the coach's desktop screen: invite
+  clients, review suggestions (approve, modify, block), the clients' progress. Served by nginx in its own container
 - **Patterns implemented (15 of 15):** Builder, Prototype, Factory Method, Abstract Factory, Composite, Proxy,
   Adapter, Facade, Decorator, Strategy, Observer, State, Command, Chain of Responsibility, Template Method (see
   [`docs/patterns.md`](docs/patterns.md))
 
-Next: week 8, the frontend for the demo: the mobile-first screens of the demo flow (sign in, logging with the
-prefilled suggestion, dashboard with the weight chart, coach approval, challenge) and an installable PWA.
+Next: week 9, testing and documentation: demo data (seed), coverage, `docs/patterns.md` and the pattern diagrams.
 
 ## Run it
 ```bash
-docker compose up --build                  # API on http://localhost:8080, mail inbox on http://localhost:8025
+docker compose up --build                  # web app http://localhost:3000, API :8080, mail inbox :8025
 curl http://localhost:8080/actuator/health  # {"status":"UP", ...}
 ```
-Web app (development): with the API running, `cd web && npm install && npm run dev`, then open
-http://localhost:5173 (the dev server forwards `/api` to the API).
+The `web` container (nginx) serves the built app and forwards `/api` to the backend. On a phone in the same network,
+open `http://<your-computer's-IP>:3000`; browsers offer "Install" / "Add to Home Screen" only over HTTPS or on
+`localhost`. The service worker caches nothing yet: offline logging (NFR-06) is Phase 2.
+
+Web app while developing: with the API running, `cd web && npm install && npm run dev`, then open
+http://localhost:5173 (the dev server forwards `/api` to the API and reloads on every change).
+
+## Demo walk-through
+Until the demo data arrives (week 9), create the accounts once (any email and an 8+ character password):
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/register -H "Content-Type: application/json" \
+  -d '{"email":"coach@example.com","password":"demo-2026","role":"COACH"}'
+curl -X POST http://localhost:8080/api/v1/auth/register -H "Content-Type: application/json" \
+  -d '{"email":"client@example.com","password":"demo-2026","role":"CLIENT"}'
+curl -X POST http://localhost:8080/api/v1/auth/register -H "Content-Type: application/json" \
+  -d '{"email":"friend@example.com","password":"demo-2026","role":"CLIENT"}'
+```
+1. **Coach** (`coach@example.com`): **Invite client** → `client@example.com`.
+2. **Client:** accept the coach's invitation on Today; **Start workout**, log a few sets, **Complete**: the
+   progression engine proposes the next weight.
+3. **Coach:** the suggestion is in the queue: **Approve**, **Modify** or **Block**.
+4. **Client:** the next workout starts with the approved weight prefilled; **Log weight** from Today and see the
+   7-day average on Body metrics.
+5. **Client ↔ friend:** on **Social**, add `friend@example.com`; the friend accepts. Create a challenge with them;
+   the friend joins; the scheduled job starts it on the start date, and each completed workout moves the leaderboard.
+
 
 API documentation (Swagger UI): http://localhost:8080/swagger-ui.html. Log in with `POST /api/v1/auth/login`,
 then paste the `accessToken` into **Authorize** to try the protected endpoints.

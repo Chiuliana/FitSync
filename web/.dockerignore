@@ -1,0 +1,5 @@
+# Not needed to build the image: dependencies are installed and the app is built inside it.
+node_modules/
+dist/
+*.tsbuildinfo
+*.log

@@ -1,0 +1,37 @@
+@startuml deployment
+!pragma layout smetana
+title FitSync – Deployment: the Docker containers started by `docker compose up` (NFR-09)
+
+skinparam nodeStyle rectangle
+skinparam node {
+  BackgroundColor<<container>> #F4F9EC
+  BorderColor<<container>> #6B8E23
+}
+
+node "Phone or laptop" as Device {
+  artifact "Browser\n(FitSync PWA, installable;\nservice worker, no offline cache)" as Browser
+}
+
+node "Docker host (docker-compose.yml)" as Host {
+  node "web\nnginx:1.29-alpine\nport 3000 → 80" as Web <<container>> {
+    artifact "Built React app\n(index.html, assets, manifest, sw.js)" as Dist
+  }
+  node "backend\neclipse-temurin:25-jre\nport 8080" as Backend <<container>> {
+    artifact "fitsync.jar\n(Spring Boot modular monolith,\nprofile docker)" as Jar
+  }
+  node "postgres\npostgres:17-alpine\nport 5432" as Postgres <<container>> {
+    database "fitsync\n(one schema per module,\nFlyway migrations)" as Db
+  }
+  node "mailpit\naxllent/mailpit\nSMTP 1025, inbox 8025" as Mailpit <<container>>
+  storage "postgres-data\n(volume)" as Volume
+}
+
+cloud "Open Food Facts API" as Off
+
+Browser --> Web : HTTPS / HTTP\npages + /api/*
+Web --> Backend : /api/* (reverse proxy)\nREST + JWT
+Backend --> Postgres : JDBC
+Postgres --> Volume
+Backend --> Mailpit : SMTP\n(emails, after commit)
+Backend --> Off : HTTPS\n(food search)
+@enduml

@@ -1,5 +1,6 @@
 # FitSync: the whole system with one command (NFR-09).
-#   docker compose up --build      start everything (first run builds the backend image)
+#   docker compose up --build      start everything (first run builds the backend and web images)
+#                                  web app: http://localhost:3000, API: http://localhost:8080, mail: http://localhost:8025
 #   docker compose up postgres     only the database, to run the backend from the IDE
 #   docker compose down            stop (data is kept in the postgres-data volume)
 #   docker compose down -v         stop and delete the data
@@ -49,6 +50,14 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-fitsync}
     ports:
       - "8080:8080"
+
+  web:
+    # The PWA, built and served by nginx; nginx also forwards /api to the backend (web/nginx.conf).
+    build: ./web
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
 
 volumes:
   postgres-data:
