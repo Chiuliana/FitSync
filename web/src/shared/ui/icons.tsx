@@ -106,6 +106,18 @@ export function ChartIcon(props: IconProps) {
   return <Stroke {...props}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></Stroke>
 }
 
+export function ListIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M4 5h16M4 12h16M4 19h10" /></Stroke>
+}
+
+export function ShieldIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></Stroke>
+}
+
+export function DownloadIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></Stroke>
+}
+
 export function DropIcon(props: IconProps) {
   return <Stroke {...props}><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z" /></Stroke>
 }

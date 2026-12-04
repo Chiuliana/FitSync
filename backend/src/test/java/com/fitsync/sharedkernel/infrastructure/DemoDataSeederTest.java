@@ -122,10 +122,21 @@ class DemoDataSeederTest {
     }
 
     @Test
+    void theAdministratorSignsInReadsTheCatalogueAndIsKeptOutOfClientAndCoachData() throws Exception {
+        var admin = signIn("admin@fitsync.test");                                      // FR-02: the third role
+
+        read(admin, "/api/v1/exercises").andExpect(jsonPath("$.length()", greaterThan(0)));
+        mvc.perform(get("/api/v1/dashboard").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isForbidden());                                    // a client's screen
+        mvc.perform(get("/api/v1/coach/clients").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isForbidden());                                    // a coach's screen
+    }
+
+    @Test
     void loadsOnlyOnce() {
         assertThat(seeder.seed()).isFalse();                                           // the app already loaded it
         assertThat(jdbc.queryForObject("SELECT count(*) FROM identity.user_account WHERE email LIKE '%@fitsync.test'",
-                Integer.class)).isEqualTo(4);
+                Integer.class)).isEqualTo(5);
     }
 
     private String signIn(String email) throws Exception {

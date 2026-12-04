@@ -46,17 +46,17 @@ export function CoachLayout({ sidebar, children }: { sidebar?: ReactNode; childr
           })}
         </nav>
         {sidebar}
-        <div className="mt-auto flex items-center gap-2.5 rounded-[22px] bg-surface p-3">
+        <div className="mt-auto flex flex-wrap items-center gap-2.5 rounded-[22px] bg-surface p-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-line text-[13px] font-semibold text-olive-text">
             {name.slice(0, 2).toUpperCase()}
           </span>
-          <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-[96px] flex-1 flex-col">
             <b className="truncate text-[13px]">{name}</b>
-            <span className="text-xs text-muted">
+            <span className="text-xs whitespace-nowrap text-muted">
               {activeClients} {activeClients === 1 ? 'client' : 'clients'}
             </span>
           </span>
-          <button type="button" onClick={signOut} className="h-9 shrink-0 rounded-full border border-line px-3 text-xs">
+          <button type="button" onClick={signOut} className="ml-auto h-9 shrink-0 rounded-full border border-line px-3 text-xs">
             Sign out
           </button>
         </div>

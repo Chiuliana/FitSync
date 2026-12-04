@@ -17,8 +17,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Loads the demo data (week 9) when the application starts with the {@code demo} profile, which
- * {@code docker-compose.yml} turns on: four accounts with four weeks of workouts, meals, weigh-ins, a coach's plan,
- * friends and challenges (see {@code src/main/resources/demo/demo-data.sql}). Tests and production never use it.
+ * {@code docker-compose.yml} turns on: five accounts (an administrator among them) with four weeks of workouts,
+ * meals, weigh-ins, a coach's plan, friends and challenges (see {@code src/main/resources/demo/demo-data.sql}). Tests and production never use it.
  * <p>
  * It runs once: if the demo coach already exists, it does nothing, so restarting the containers keeps the data as
  * it is. To start again from today's date, remove the database volume ({@code docker compose down -v}).

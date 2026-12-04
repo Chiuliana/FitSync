@@ -12,7 +12,7 @@ export function TemplatesSidebar({ openId }: { openId: string | null }) {
           className={`flex h-10 items-center justify-between rounded-full px-3.5 text-[13px] ${
             template.id === openId ? 'bg-[#1e1f23] text-chalk' : 'text-[#d4d4ce]'}`}>
           <span className="truncate">{template.name}</span>
-          <span className="text-muted">{template.weeks} w</span>
+          <span className="shrink-0 pl-2 whitespace-nowrap text-muted">{template.weeks} w</span>
         </Link>
       ))}
       <Link to="/coach/templates/new" className="flex h-10 items-center rounded-full px-3.5 text-[13px] text-lime">+ New template</Link>

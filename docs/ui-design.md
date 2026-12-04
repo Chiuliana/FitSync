@@ -198,5 +198,6 @@ Every client and coach artboard has its screen. The rules followed:
 | WeeklyReport | Days on target and the report's notes instead of the protein average, planned workouts and records |
 | PlanBuilder | Templates are not edited once saved (Duplicate instead); per-client changes are sets and reps; no 1RMs, machine swap or approval switch |
 | CoachClientReport | 8 weeks of volume; the report's rows and notes instead of session details; no coach comments (Phase 2) |
-| AdminUsers, AdminCatalog, AdminModeration | Not built: the administration UI is Phase 2 (FR-29, FR-30) |
+| AdminUsers, AdminCatalog | The admin frame (sidebar with the Admin badge) with a **read-only Catalog** over `GET /exercises`; Users & roles, Moderation and GDPR requests are in the sidebar marked "later". Editing users, roles and the catalogue is Phase 2 (FR-29) |
+| AdminModeration | Not built: moderation and GDPR requests are future work (FR-29, FR-30) |
 
