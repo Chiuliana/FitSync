@@ -24,6 +24,14 @@ public final class SocialErrors {
     public static final DomainError ANSWER_UNKNOWN =
             new DomainError("social.friendship.answer-unknown", "The answer must be ACCEPT or REJECT");
 
+    public static final DomainError DATA_TYPE_UNKNOWN =
+            new DomainError("social.privacy.data-type-unknown",
+                    "The kind of data must be WEIGHT, PHOTOS, WORKOUTS or NUTRITION");
+
+    public static final DomainError VISIBILITY_UNKNOWN =
+            new DomainError("social.privacy.visibility-unknown",
+                    "The visibility must be PRIVATE, COACH, FRIENDS or PUBLIC");
+
     private SocialErrors() {
     }
 }
