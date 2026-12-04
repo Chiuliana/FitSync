@@ -95,7 +95,7 @@ class ChallengeStateTest {
     void workoutsCountOnlyWhileActive(ChallengeStatus status) {
         var challenge = in(status);
 
-        assertThat(challenge.recordWorkout(ANA)).isEqualTo(status == ChallengeStatus.ACTIVE);  // Ana is in every stage
+        assertThat(challenge.recordWorkout(ANA, START)).isEqualTo(status == ChallengeStatus.ACTIVE);  // Ana is in every stage
         assertThat(challenge.participant(ANA).orElseThrow().workouts())
                 .isEqualTo(status == ChallengeStatus.ACTIVE ? 1 : 0);
     }

@@ -93,9 +93,9 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
         return state.finish(this, today, now);
     }
 
-    /** A person completed a workout; returns whether it counted for this challenge. */
-    public boolean recordWorkout(UserId user) {
-        return state.recordWorkout(this, user);
+    /** A person completed a workout on {@code day}; returns whether it counted for this challenge. */
+    public boolean recordWorkout(UserId user, LocalDate day) {
+        return state.recordWorkout(this, user, day);
     }
 
     // ---- used by the states ----

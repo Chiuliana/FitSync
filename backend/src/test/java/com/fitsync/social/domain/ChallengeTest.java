@@ -51,19 +51,22 @@ class ChallengeTest {
                 new ChallengeStarted(challenge.id(), List.of(ANA, DAN), START, challenge.endDate(), NOW));
 
         for (int workout = 0; workout < 3; workout++) {
-            assertThat(challenge.recordWorkout(DAN)).isTrue();
+            assertThat(challenge.recordWorkout(DAN, START)).isTrue();
         }
-        assertThat(challenge.recordWorkout(ANA)).isTrue();
-        assertThat(challenge.recordWorkout(EVE)).isFalse();                          // invited, never joined
-        assertThat(challenge.recordWorkout(new UserId(UUID.randomUUID()))).isFalse();
+        assertThat(challenge.recordWorkout(ANA, START)).isTrue();
+        assertThat(challenge.recordWorkout(EVE, START)).isFalse();                          // invited, never joined
+        assertThat(challenge.recordWorkout(new UserId(UUID.randomUUID()), START)).isFalse();
 
+        assertThat(challenge.recordWorkout(DAN, START.minusDays(1))).isFalse();       // before the start date
+        assertThat(challenge.recordWorkout(DAN, challenge.endDate().plusDays(1))).isFalse();  // after the end date
+        assertThat(challenge.recordWorkout(ANA, challenge.endDate())).isTrue();      // the last day counts
         assertThat(challenge.finish(challenge.endDate(), NOW)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_TOO_EARLY));
         challenge.finish(challenge.endDate().plusDays(1), NOW).orElseThrow();
 
         assertThat(challenge.status()).isEqualTo(ChallengeStatus.FINISHED);
         assertThat(challenge.pullDomainEvents()).containsExactly(
                 new ChallengeFinished(challenge.id(), List.of(ANA, DAN), List.of(DAN), NOW));
-        assertThat(challenge.participants()).extracting(ChallengeParticipant::workouts).containsExactly(1, 3, 0);
+        assertThat(challenge.participants()).extracting(ChallengeParticipant::workouts).containsExactly(2, 3, 0);
     }
 
     @Test

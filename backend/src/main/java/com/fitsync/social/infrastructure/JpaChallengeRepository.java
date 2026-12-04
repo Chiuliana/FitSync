@@ -9,6 +9,7 @@ import com.fitsync.social.domain.ChallengeStatus;
 import com.fitsync.social.domain.ChallengeType;
 import com.fitsync.social.domain.ParticipantStatus;
 import com.fitsync.social.domain.UserId;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -45,6 +46,27 @@ class JpaChallengeRepository implements ChallengeRepository {
     @Transactional(readOnly = true)
     public List<Challenge> findByUser(UserId user) {
         return jpa.findByParticipant(user.value()).stream().map(JpaChallengeRepository::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Challenge> findActiveByUser(UserId user) {
+        return jpa.findByParticipantAndStatus(user.value(), ChallengeStatus.ACTIVE.name()).stream()
+                .map(JpaChallengeRepository::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Challenge> findDueToStart(LocalDate today) {
+        return jpa.findByStatusInAndStartDateLessThanEqual(
+                        List.of(ChallengeStatus.DRAFT.name(), ChallengeStatus.INVITING.name()), today).stream()
+                .map(JpaChallengeRepository::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Challenge> findActive() {
+        return jpa.findByStatus(ChallengeStatus.ACTIVE.name()).stream().map(JpaChallengeRepository::toDomain).toList();
     }
 
     private static Challenge toDomain(ChallengeJpaEntity row) {

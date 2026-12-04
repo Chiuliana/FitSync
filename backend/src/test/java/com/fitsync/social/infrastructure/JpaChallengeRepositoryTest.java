@@ -64,8 +64,8 @@ class JpaChallengeRepositoryTest {
 
         var loaded = challenges.findById(challenge.id()).orElseThrow();
         loaded.start(START, NOW).orElseThrow();
-        loaded.recordWorkout(dan);
-        loaded.recordWorkout(dan);
+        loaded.recordWorkout(dan, START);
+        loaded.recordWorkout(dan, START);
         challenges.save(loaded);
 
         var found = challenges.findById(challenge.id()).orElseThrow();
@@ -84,6 +84,27 @@ class JpaChallengeRepositoryTest {
 
         assertThat(challenges.findByUser(dan)).extracting(Challenge::id).containsExactly(newer.id(), older.id());
         assertThat(challenges.findByUser(ana)).extracting(Challenge::id).containsExactly(older.id());
+    }
+
+    @Test
+    void findsWhatTheScheduledJobAndTheWorkoutListenerNeed() {
+        var dueDraft = newChallenge(ana, NOW);
+        challenges.save(dueDraft);
+        var started = newChallenge(ana, NOW);
+        started.invite(ana, dan).orElseThrow();
+        started.join(dan).orElseThrow();
+        started.start(START, NOW).orElseThrow();
+        challenges.save(started);
+        var later = Challenge.create(ChallengeId.newId(), ana, ChallengeGoal.workoutsInDays(3, 7).orElseThrow(),
+                START.plusDays(1), TODAY, NOW).orElseThrow();
+        challenges.save(later);
+
+        assertThat(challenges.findDueToStart(START)).extracting(Challenge::id)
+                .contains(dueDraft.id()).doesNotContain(started.id(), later.id());
+        assertThat(challenges.findActive()).extracting(Challenge::id)
+                .contains(started.id()).doesNotContain(dueDraft.id(), later.id());
+        assertThat(challenges.findActiveByUser(dan)).extracting(Challenge::id).containsExactly(started.id());
+        assertThat(challenges.findActiveByUser(eve)).isEmpty();
     }
 
     private Challenge newChallenge(UserId creator, Instant createdAt) {

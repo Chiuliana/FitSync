@@ -46,8 +46,8 @@ sealed interface ChallengeState permits Draft, Inviting, Active, Finished, Cance
         return Result.failure(SocialErrors.CHALLENGE_FINISH_CLOSED);
     }
 
-    /** A participant completed a workout; returns whether it counted. */
-    default boolean recordWorkout(Challenge challenge, UserId user) {
+    /** A participant completed a workout on {@code day}; returns whether it counted. */
+    default boolean recordWorkout(Challenge challenge, UserId user, LocalDate day) {
         return false;
     }
 }

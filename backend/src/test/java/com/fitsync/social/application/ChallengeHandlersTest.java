@@ -165,28 +165,6 @@ class ChallengeHandlersTest {
         friendships.save(friendship);
     }
 
-    private static final class InMemoryChallenges implements ChallengeRepository {
-        final Map<ChallengeId, Challenge> saved = new LinkedHashMap<>();
-        int saves;
-
-        @Override
-        public void save(Challenge challenge) {
-            saved.put(challenge.id(), challenge);
-            saves++;
-        }
-
-        @Override
-        public Optional<Challenge> findById(ChallengeId id) {
-            return Optional.ofNullable(saved.get(id));
-        }
-
-        @Override
-        public List<Challenge> findByUser(UserId user) {
-            return saved.values().stream().filter(c -> c.involves(user))
-                    .sorted(Comparator.comparing(Challenge::createdAt).reversed()).toList();
-        }
-    }
-
     private static final class InMemoryFriendships implements FriendshipRepository {
         final Map<FriendshipId, Friendship> saved = new LinkedHashMap<>();
 

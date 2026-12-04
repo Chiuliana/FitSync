@@ -1,5 +1,7 @@
 package com.fitsync.social.infrastructure;
 
+import com.fitsync.sharedkernel.DomainEventDispatcher;
+import com.fitsync.social.application.AdvanceChallengesHandler;
 import com.fitsync.social.application.AnswerFriendRequestHandler;
 import com.fitsync.social.application.CancelChallengeHandler;
 import com.fitsync.social.application.CreateChallengeHandler;
@@ -10,6 +12,7 @@ import com.fitsync.social.application.GetPrivacyHandler;
 import com.fitsync.social.application.GetUserProgressHandler;
 import com.fitsync.social.application.InviteToChallengeHandler;
 import com.fitsync.social.application.JoinChallengeHandler;
+import com.fitsync.social.application.RecordChallengeWorkoutHandler;
 import com.fitsync.social.application.SendFriendRequestHandler;
 import com.fitsync.social.domain.ChallengeRepository;
 import com.fitsync.social.domain.CoachDirectory;
@@ -96,5 +99,17 @@ class SocialConfiguration {
     @Bean
     GetChallengesHandler getChallengesHandler(ChallengeRepository challenges, UserDirectory users) {
         return new GetChallengesHandler(challenges, users);
+    }
+
+    /** Challenge progress (Training's public {@code WorkoutCompleted}) and the scheduled job (FR-22). */
+    @Bean
+    RecordChallengeWorkoutHandler recordChallengeWorkoutHandler(ChallengeRepository challenges, Clock clock) {
+        return new RecordChallengeWorkoutHandler(challenges, clock);
+    }
+
+    @Bean
+    AdvanceChallengesHandler advanceChallengesHandler(ChallengeRepository challenges, DomainEventDispatcher events,
+                                                      Clock clock) {
+        return new AdvanceChallengesHandler(challenges, events, clock);
     }
 }

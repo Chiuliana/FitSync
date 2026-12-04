@@ -15,8 +15,12 @@ final class Active implements ChallengeState {
         return ChallengeStatus.ACTIVE;
     }
 
+    /** Counts a workout of someone who joined, done between the start and the end date (both included). */
     @Override
-    public boolean recordWorkout(Challenge challenge, UserId user) {
+    public boolean recordWorkout(Challenge challenge, UserId user, LocalDate day) {
+        if (day.isBefore(challenge.startDate()) || day.isAfter(challenge.endDate())) {
+            return false;
+        }
         var participant = challenge.participant(user).filter(ChallengeParticipant::hasJoined);
         participant.ifPresent(ChallengeParticipant::countWorkout);
         return participant.isPresent();
