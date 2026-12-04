@@ -1,0 +1,93 @@
+package com.fitsync.social.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+import com.fitsync.TestcontainersConfiguration;
+import com.fitsync.social.domain.Challenge;
+import com.fitsync.social.domain.ChallengeGoal;
+import com.fitsync.social.domain.ChallengeId;
+import com.fitsync.social.domain.ChallengeParticipant;
+import com.fitsync.social.domain.ChallengeStatus;
+import com.fitsync.social.domain.ParticipantStatus;
+import com.fitsync.social.domain.UserId;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+/** Challenges against a real PostgreSQL (FR-22). */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class JpaChallengeRepositoryTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 15);
+    private static final LocalDate START = LocalDate.of(2026, 12, 21);
+    private static final Instant NOW = Instant.parse("2026-12-15T10:00:00Z");
+
+    @Autowired
+    JpaChallengeRepository challenges;
+
+    private final UserId ana = new UserId(UUID.randomUUID());
+    private final UserId dan = new UserId(UUID.randomUUID());
+    private final UserId eve = new UserId(UUID.randomUUID());
+
+    @Test
+    void savesTheChallengeWithItsStageAndParticipantsInOrder() {
+        var challenge = newChallenge(ana, NOW);
+        challenge.invite(ana, dan).orElseThrow();
+        challenge.invite(ana, eve).orElseThrow();
+        challenge.join(dan).orElseThrow();
+        challenges.save(challenge);
+
+        var found = challenges.findById(challenge.id()).orElseThrow();
+        assertThat(found.status()).isEqualTo(ChallengeStatus.INVITING);
+        assertThat(found.creatorId()).isEqualTo(ana);
+        assertThat(found.goal()).isEqualTo(ChallengeGoal.workoutsInDays(3, 7).orElseThrow());
+        assertThat(found.startDate()).isEqualTo(START);
+        assertThat(found.createdAt()).isEqualTo(NOW);
+        assertThat(found.participants()).extracting(ChallengeParticipant::userId, ChallengeParticipant::status)
+                .containsExactly(tuple(ana, ParticipantStatus.JOINED), tuple(dan, ParticipantStatus.JOINED),
+                        tuple(eve, ParticipantStatus.INVITED));
+        assertThat(challenges.findById(ChallengeId.newId())).isEmpty();
+    }
+
+    @Test
+    void savingAgainKeepsTheProgressAndTheNewStage() {
+        var challenge = newChallenge(ana, NOW);
+        challenge.invite(ana, dan).orElseThrow();
+        challenge.join(dan).orElseThrow();
+        challenges.save(challenge);
+
+        var loaded = challenges.findById(challenge.id()).orElseThrow();
+        loaded.start(START, NOW).orElseThrow();
+        loaded.recordWorkout(dan);
+        loaded.recordWorkout(dan);
+        challenges.save(loaded);
+
+        var found = challenges.findById(challenge.id()).orElseThrow();
+        assertThat(found.status()).isEqualTo(ChallengeStatus.ACTIVE);
+        assertThat(found.participants()).extracting(ChallengeParticipant::workouts).containsExactly(0, 2);
+    }
+
+    @Test
+    void findsTheChallengesAUserIsInTheLatestFirst() {
+        var older = newChallenge(ana, NOW);
+        older.invite(ana, dan).orElseThrow();
+        challenges.save(older);
+        var newer = newChallenge(dan, NOW.plusSeconds(60));
+        challenges.save(newer);
+        challenges.save(newChallenge(eve, NOW));                                    // not Dan's
+
+        assertThat(challenges.findByUser(dan)).extracting(Challenge::id).containsExactly(newer.id(), older.id());
+        assertThat(challenges.findByUser(ana)).extracting(Challenge::id).containsExactly(older.id());
+    }
+
+    private Challenge newChallenge(UserId creator, Instant createdAt) {
+        return Challenge.create(ChallengeId.newId(), creator, ChallengeGoal.workoutsInDays(3, 7).orElseThrow(),
+                START, TODAY, createdAt).orElseThrow();
+    }
+}

@@ -71,6 +71,12 @@ public final class SocialErrors {
     public static final DomainError CHALLENGE_TOO_EARLY =
             new DomainError("social.challenge.too-early", "The date for this has not come yet");
 
+    public static final DomainError CHALLENGE_START_MISSING =
+            new DomainError("social.challenge.start-missing", "A challenge needs a start date");
+
+    public static final DomainError CHALLENGE_NOT_FRIEND =
+            new DomainError("social.challenge.not-friend", "You can invite only your friends");
+
     private SocialErrors() {
     }
 }
