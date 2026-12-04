@@ -9,6 +9,10 @@ import { BodyMetricsPage } from '../features/body/BodyMetricsPage'
 import { LogWeightPage } from '../features/body/LogWeightPage'
 import { ChallengeDetailPage } from '../features/social/ChallengeDetailPage'
 import { CreateChallengePage } from '../features/social/CreateChallengePage'
+import { FoodDetailPage } from '../features/nutrition/FoodDetailPage'
+import { FoodSearchPage } from '../features/nutrition/FoodSearchPage'
+import { NutritionPage } from '../features/nutrition/NutritionPage'
+import { RecipeBuilderPage } from '../features/nutrition/RecipeBuilderPage'
 import { SocialPage } from '../features/social/SocialPage'
 import { ActiveWorkoutPage } from '../features/training/ActiveWorkoutPage'
 import { ExerciseDetailPage } from '../features/training/ExerciseDetailPage'
@@ -28,6 +32,10 @@ export const routes: RouteObject[] = [
     { path: '/me/privacy', page: <PrivacyPage /> },
     { path: '/notifications', page: <NotificationsPage /> },
     { path: '/train', page: <WorkoutsPage /> },
+    { path: '/nutrition', page: <NutritionPage /> },
+    { path: '/nutrition/add', page: <FoodSearchPage /> },
+    { path: '/nutrition/item', page: <FoodDetailPage /> },
+    { path: '/nutrition/recipes/new', page: <RecipeBuilderPage /> },
     { path: '/exercises', page: <ExerciseLibraryPage /> },
     { path: '/exercises/:exerciseId', page: <ExerciseDetailPage /> },
     { path: '/exercises/:exerciseId/history', page: <ExerciseHistoryPage /> },

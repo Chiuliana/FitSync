@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { CalorieRing } from './CalorieRing'
 import type { DailyTarget, Dashboard } from './types'
 
@@ -9,7 +10,7 @@ interface CaloriesCardProps {
 
 /**
  * The tall Calories card (ui-design canvas: Dashboard): the ring with the calories left (FR-26) and protein and
- * carbs against their targets (FR-12, FR-13). Without a target the macros are plain grams.
+ * carbs against their targets (FR-12, FR-13). Without a target the macros are plain grams. It leads to Nutrition.
  */
 export function CaloriesCard({ nutrition, target }: CaloriesCardProps) {
   return (
@@ -22,6 +23,7 @@ export function CaloriesCard({ nutrition, target }: CaloriesCardProps) {
         <Macro label="Protein" grams={nutrition.proteinG} target={target?.proteinG ?? null} barClass="bg-lime" />
         <Macro label="Carbs" grams={nutrition.carbsG} target={target?.carbsG ?? null} barClass="bg-chalk" />
       </dl>
+      <Link to="/nutrition" className="mt-auto text-xs font-semibold text-lime">Log food ›</Link>
     </section>
   )
 }
