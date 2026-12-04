@@ -2,6 +2,9 @@ import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 
 import { LoginPage } from '../features/auth/LoginPage'
 import { BodyMetricsPage } from '../features/body/BodyMetricsPage'
 import { LogWeightPage } from '../features/body/LogWeightPage'
+import { ChallengeDetailPage } from '../features/social/ChallengeDetailPage'
+import { CreateChallengePage } from '../features/social/CreateChallengePage'
+import { SocialPage } from '../features/social/SocialPage'
 import { ActiveWorkoutPage } from '../features/training/ActiveWorkoutPage'
 import { HomeRoute } from './HomeRoute'
 import { RequireAuth } from './RequireAuth'
@@ -30,6 +33,30 @@ export const routes: RouteObject[] = [
     element: (
       <RequireAuth>
         <LogWeightPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/social',
+    element: (
+      <RequireAuth>
+        <SocialPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/challenges/new',
+    element: (
+      <RequireAuth>
+        <CreateChallengePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/challenges/:challengeId',
+    element: (
+      <RequireAuth>
+        <ChallengeDetailPage />
       </RequireAuth>
     ),
   },
