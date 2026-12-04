@@ -7,6 +7,7 @@ function day(name: string): PlanDay {
 }
 
 const PLAN: PlanAssignment = {
+  coachId: 'c1',
   startDate: '2026-12-07',
   plan: {
     name: 'Strength 3×',

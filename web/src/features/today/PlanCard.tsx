@@ -16,7 +16,7 @@ interface PlanCardProps {
 /**
  * The big green card of the design (ui-design canvas: Dashboard): the next plan day (FR-17), a bar for each plan day
  * of the week (dark when done), the first progression suggestion for the day's exercises (FR-09), and the way into
- * the active workout (FR-05). The whole card is the start button.
+ * the active workout (FR-05), named after the day and with its exercises added. The whole card is the start button.
  */
 export function PlanCard({ next, doneThisWeek, training }: PlanCardProps) {
   const navigate = useNavigate()
@@ -36,7 +36,8 @@ export function PlanCard({ next, doneThisWeek, training }: PlanCardProps) {
         aria-label="Start workout"
         aria-describedby="plan-card-details"
         disabled={start.isPending}
-        onClick={() => start.mutate(undefined, { onSuccess: (workout) => navigate(`/workouts/${workout.id}`) })}
+        onClick={() => start.mutate(next ? { name: next.day.name, exerciseIds: dayExercises.map((exercise) => exercise.exerciseId) } : {},
+          { onSuccess: (workout) => navigate(`/workouts/${workout.id}`) })}
         className="flex flex-col gap-2.5 rounded-[28px] bg-lime p-[18px] text-left text-ground disabled:opacity-70"
       >
         <span id="plan-card-details" className="flex flex-col gap-2.5">

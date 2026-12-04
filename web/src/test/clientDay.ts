@@ -47,6 +47,7 @@ export function week(trainedDays: number[]) {
 }
 
 export const PLAN: PlanAssignment = {
+  coachId: 'c1',
   startDate: MONDAY,
   plan: {
     name: 'Strength 3×',

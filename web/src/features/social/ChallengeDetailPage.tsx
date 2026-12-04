@@ -193,7 +193,7 @@ function Actions({ challenge, invitedMe, joinedMe, isCreator }: ActionsProps) {
         )}
         {joinedMe && challenge.status === 'ACTIVE' && (
           <button type="button" disabled={start.isPending}
-            onClick={() => start.mutate(undefined, { onSuccess: (workout) => navigate(`/workouts/${workout.id}`) })}
+            onClick={() => start.mutate({}, { onSuccess: (workout) => navigate(`/workouts/${workout.id}`) })}
             className="h-[52px] flex-[2] rounded-full bg-lime text-[15px] font-semibold text-ground disabled:opacity-60">
             Start a workout
           </button>

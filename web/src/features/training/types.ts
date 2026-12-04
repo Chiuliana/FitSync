@@ -57,3 +57,11 @@ export interface SetDraft {
   rpe: number
   warmup: boolean
 }
+
+/** `GET /api/v1/exercises/{id}/history` (FR-08): the client's completed workouts with the exercise, newest first. */
+export interface ExerciseHistory {
+  exerciseId: string
+  /** The heaviest working set ever, and the workout it was lifted in; `null` before the first one. */
+  maxWeight: { weightKg: number; workoutId: string; achievedAt: string } | null
+  workouts: { workoutId: string; completedAt: string; sets: WorkoutSet[] }[]
+}
