@@ -1,0 +1,121 @@
+@startuml domain-social
+title FitSync – Domain model of the Social module (social.domain)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "Friends (FR-19)" {
+  class Friendship <<AggregateRoot>> {
+    requesterId : UserId
+    addresseeId : UserId
+    status : FriendshipStatus
+    requestedAt : Instant
+    + accept(by) / reject(by) : Result
+    + involves(user) : boolean
+    + otherThan(user) : UserId
+  }
+  enum FriendshipStatus {
+    PENDING
+    ACCEPTED
+    REJECTED
+  }
+}
+
+package "Privacy (FR-20, NFR-02) – Proxy" {
+  class PrivacySettings <<AggregateRoot>> {
+    id = the client's UserId
+    + visibilityOf(type) : Visibility
+    + change(type, level)
+  }
+  enum DataType {
+    WEIGHT
+    PHOTOS
+    WORKOUTS
+    NUTRITION
+  }
+  enum Visibility {
+    PRIVATE
+    COACH
+    FRIENDS
+    PUBLIC
+    + allows(relationship) : boolean
+  }
+  enum Relationship {
+    SELF
+    COACH
+    FRIEND
+    STRANGER
+  }
+  interface ProgressReader <<Subject>>
+  class PrivacyProgressProxy <<Proxy>>
+  class RelationshipResolver
+}
+
+package "Challenges (FR-22) – State" {
+  class Challenge <<AggregateRoot>> {
+    creatorId : UserId
+    goal : ChallengeGoal
+    startDate : LocalDate
+    endDate() : LocalDate
+    + invite(by, friend, now) / join(user) / cancel(by)
+    + start(today) / finish(today)
+    + recordWorkout(user, day)
+  }
+  class ChallengeGoal <<ValueObject>> {
+    workouts : int  (1–100)
+    days : int  (1–365)
+  }
+  class ChallengeParticipant <<Entity>> {
+    userId : UserId
+    status : ParticipantStatus
+    workouts : int
+    + reachedGoal(goal) : boolean
+  }
+  enum ParticipantStatus {
+    INVITED
+    JOINED
+  }
+  interface ChallengeState <<State, sealed>>
+  class Draft
+  class Inviting
+  class Active
+  class Finished
+  class Cancelled
+}
+
+package "Domain events" {
+  class ChallengeInvited <<DomainEvent>>
+  class ChallengeStarted <<DomainEvent>>
+  class ChallengeFinished <<DomainEvent>>
+}
+
+Friendship --> FriendshipStatus
+PrivacySettings "1" *-- "4" DataType : one Visibility each >
+PrivacySettings ..> Visibility
+Visibility ..> Relationship
+ProgressReader <|.. PrivacyProgressProxy
+PrivacyProgressProxy ..> PrivacySettings
+PrivacyProgressProxy ..> RelationshipResolver
+RelationshipResolver ..> Friendship : accepted friends
+
+Challenge *-- "1" ChallengeGoal
+Challenge "1" *-- "1..*" ChallengeParticipant : the creator first
+ChallengeParticipant --> ParticipantStatus
+Challenge o--> "1" ChallengeState : current state
+ChallengeState <|.. Draft
+ChallengeState <|.. Inviting
+ChallengeState <|.. Active
+ChallengeState <|.. Finished
+ChallengeState <|.. Cancelled
+Challenge ..> ChallengeInvited : records
+Challenge ..> ChallengeStarted : records
+Challenge ..> ChallengeFinished : records
+
+note bottom of Challenge
+  Only accepted friends can be invited
+  (checked by InviteToChallengeHandler).
+  The life cycle is in state-challenge.puml.
+end note
+
+@enduml

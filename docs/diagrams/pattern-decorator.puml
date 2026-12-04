@@ -1,0 +1,71 @@
+@startuml pattern-decorator
+title Pattern 9 – Decorator (notification): logging, retries, a rate limit and "after commit" wrapped around the email sender (FR-24)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "notification.domain" {
+  interface NotificationSender <<Component>> {
+    + send(message : Message) : Delivery
+  }
+  abstract class SenderDecorator <<Decorator>> {
+    # wrapped : NotificationSender
+    + send(message) : Delivery
+  }
+  class LoggingSenderDecorator <<ConcreteDecorator>> {
+    - channel : Channel
+    + send(message) : Delivery
+  }
+  class RetrySenderDecorator <<ConcreteDecorator>> {
+    - attempts : int
+    - backoff : Duration
+    - pause : Pause
+    + send(message) : Delivery
+  }
+  class RateLimitSenderDecorator <<ConcreteDecorator>> {
+    - limit : int
+    - window : Duration
+    - clock : Clock
+    + send(message) : Delivery
+  }
+}
+
+package "notification.infrastructure" {
+  class SmtpEmailSender <<ConcreteComponent>> {
+    + send(message) : Delivery
+  }
+  class AfterCommitSenderDecorator <<ConcreteDecorator>> {
+    + send(message) : Delivery
+  }
+  class EmailSenderCreator {
+    # createSender() : NotificationSender
+  }
+}
+
+NotificationSender <|.. SmtpEmailSender
+NotificationSender <|.. SenderDecorator
+SenderDecorator o--> "1" NotificationSender : wrapped
+SenderDecorator <|-- LoggingSenderDecorator
+SenderDecorator <|-- RetrySenderDecorator
+SenderDecorator <|-- RateLimitSenderDecorator
+SenderDecorator <|-- AfterCommitSenderDecorator
+EmailSenderCreator ..> AfterCommitSenderDecorator : builds the stack
+
+note bottom of EmailSenderCreator
+  The stack, from the outside in:
+  AfterCommit → Logging → RateLimit → Retry → SmtpEmailSender
+  · AfterCommit: sends only after the transaction commits
+  · Logging: one line per message and outcome
+  · RateLimit: at most 10 emails per user per hour → RATE_LIMITED
+  · Retry: up to 3 tries, waiting 200 ms, then 400 ms
+end note
+
+note right of SenderDecorator
+  Each decorator does one thing before
+  or after passing the message on, so the
+  extras stack in any order and the
+  sender they wrap never changes.
+end note
+
+@enduml

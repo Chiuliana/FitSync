@@ -1,0 +1,74 @@
+@startuml pattern-facade
+title Pattern 8 – Facade (reporting): the dashboard from four modules in one call (FR-26)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "reporting.web" {
+  class DashboardController <<Client>> {
+    + dashboard(token, date) : DashboardView
+  }
+}
+
+package "reporting.application" {
+  class DashboardFacade <<Facade>> {
+    + dashboard(clientId : UUID, date : LocalDate) : DashboardView
+    - nutritionOf(client, day)
+    - trainingOf(client, day)
+    - weightOf(client, day)
+  }
+  class DashboardView {
+    date
+    goal
+    nutrition : Nutrition
+    training : Training
+    weight : Weight
+  }
+}
+
+package "reporting.domain (ports)" {
+  interface NutritionLog
+  interface WorkoutLog
+  interface WeightLog
+  interface GoalLookup
+}
+
+package "reporting.infrastructure (adapters)" {
+  class ReportingNutritionLog
+  class ReportingWorkoutLog
+  class ReportingWeightLog
+  class ReportingGoalLookup
+}
+
+package "Subsystems: other modules' contracts" {
+  interface "nutrition.contracts.NutritionDays" as NutritionDays
+  interface "training.contracts.Workouts" as Workouts
+  interface "metrics.contracts.BodyWeightHistory" as BodyWeightHistory
+  interface "identity.contracts.Profiles" as Profiles
+}
+
+DashboardController --> DashboardFacade : one call
+DashboardFacade ..> DashboardView : builds
+DashboardFacade --> NutritionLog
+DashboardFacade --> WorkoutLog
+DashboardFacade --> WeightLog
+DashboardFacade --> GoalLookup
+NutritionLog <|.. ReportingNutritionLog
+WorkoutLog <|.. ReportingWorkoutLog
+WeightLog <|.. ReportingWeightLog
+GoalLookup <|.. ReportingGoalLookup
+ReportingNutritionLog ..> NutritionDays
+ReportingWorkoutLog ..> Workouts
+ReportingWeightLog ..> BodyWeightHistory
+ReportingGoalLookup ..> Profiles
+
+note right of DashboardFacade
+  Hides four subsystems and their rules:
+  remaining kcal = target − eaten,
+  today's workouts only, the latest
+  weigh-in of the last 30 days, the goal.
+  Logs how long it took (NFR-04: < 500 ms).
+end note
+
+@enduml
