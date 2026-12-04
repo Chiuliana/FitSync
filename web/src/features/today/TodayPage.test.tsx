@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../app/App'
 import { Providers } from '../../app/Providers'
-import { clientDay, dashboard, NO_PLAN, NO_TARGET, URL, week, weights } from '../../test/clientDay'
+import { clientDay, dashboard, NO_PLAN, NO_PROFILE, NO_TARGET, URL, week, weights } from '../../test/clientDay'
 import { fakeBackend, type Handler } from '../../test/fakeBackend'
 import { clientToken } from '../../test/tokens'
 
@@ -26,7 +26,7 @@ describe('Today', () => {
       renderToday(clientDay())
 
       expect(await screen.findByRole('heading', { name: 'ana' })).toBeInTheDocument()
-      expect(await screen.findByRole('img', { name: '2 unread notifications' })).toBeInTheDocument()
+      expect(await screen.findByRole('link', { name: 'Notifications, 2 unread' })).toHaveAttribute('href', '/notifications')
 
       // The week from the weekly report; the goal is the plan's days this week.
       const thisWeek = await screen.findByRole('region', { name: 'Weekly goal' })
@@ -85,7 +85,7 @@ describe('Today', () => {
     expect(screen.getAllByText('0 g')).toHaveLength(2)
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Weigh in/ })).toHaveAttribute('href', '/body')
-    expect(screen.getByRole('img', { name: 'No unread notifications' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Notifications' })).toBeInTheDocument()
   })
 
   it('says how far over the calorie target the client went, and what was done today', async () => {
@@ -134,15 +134,18 @@ describe('Today', () => {
     expect(requests.some((request) => request.url === '/api/v1/me/coaches/l1/decline')).toBe(true)
   })
 
-  it('signs out from the account menu', async () => {
+  it('opens the profile from the avatar', async () => {
     const { router } = renderToday(clientDay())
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Account' }))
-    expect(screen.getByText('ana@example.com')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Profile' }))
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.pathname).toBe('/me')
+  })
+
+  it('asks a client without a profile to finish setting up', async () => {
+    renderToday(clientDay({ [URL.profile]: NO_PROFILE }))
+
+    expect(await screen.findByRole('link', { name: /Finish setting up/ })).toHaveAttribute('href', '/onboarding')
   })
 
   it('starts a workout even when the day could not be read', async () => {

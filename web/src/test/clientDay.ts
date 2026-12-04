@@ -21,6 +21,7 @@ export const URL = {
   privacy: 'GET /api/v1/me/privacy',
   exercises: 'GET /api/v1/exercises',
   coaches: 'GET /api/v1/me/coaches',
+  profile: 'GET /api/v1/me/profile',
   benchSuggestion: `GET /api/v1/exercises/${BENCH}/suggestion`,
   weights: (days: number) => `GET /api/v1/body-weight?from=${addDays(TODAY, -(days - 1))}&to=${TODAY}`,
 }
@@ -89,9 +90,15 @@ export function clientDay(overrides: Record<string, Handler> = {}): Record<strin
       reason: 'INCREASE', status: 'PROPOSED', proposedWeightKg: 82.5, proposedReps: 6 } }),
     [URL.weights(30)]: () => ({ status: 200, body: weights(30, { 0: [81, 81], 28: [80, 80.4] }) }),
     [URL.coaches]: () => ({ status: 200, body: [] }),
+    [URL.profile]: () => ({ status: 200, body: PROFILE }),
     ...overrides,
   }
 }
 
+/** The client's profile: a 30-year-old woman, 168 cm, moderately active, cutting. */
+export const PROFILE = { userId: 'u1', birthDate: addDays(TODAY, -30 * 365 - 7), age: 30, sex: 'FEMALE', heightCm: 168,
+  activityLevel: 'MODERATE', goal: 'CUT' }
+
 export const NO_PLAN = notFound('coaching.assignment.not-found')
+export const NO_PROFILE = notFound('identity.profile.not-found')
 export const NO_TARGET = notFound('nutrition.target.not-set')

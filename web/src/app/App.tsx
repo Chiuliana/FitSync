@@ -1,4 +1,9 @@
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router'
+import { NotificationsPage } from '../features/account/NotificationsPage'
+import { OnboardingPage } from '../features/account/OnboardingPage'
+import { PrivacyPage } from '../features/account/PrivacyPage'
+import { ProfilePage } from '../features/account/ProfilePage'
+import { RegisterPage } from '../features/account/RegisterPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { BodyMetricsPage } from '../features/body/BodyMetricsPage'
 import { LogWeightPage } from '../features/body/LogWeightPage'
@@ -12,6 +17,13 @@ import { RequireAuth } from './RequireAuth'
 /** The app's pages. Exported separately so tests can mount them in a memory router. */
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
+  ...[
+    { path: '/onboarding', page: <OnboardingPage /> },
+    { path: '/me', page: <ProfilePage /> },
+    { path: '/me/privacy', page: <PrivacyPage /> },
+    { path: '/notifications', page: <NotificationsPage /> },
+  ].map(({ path, page }) => ({ path, element: <RequireAuth>{page}</RequireAuth> })),
   {
     path: '/',
     element: (
