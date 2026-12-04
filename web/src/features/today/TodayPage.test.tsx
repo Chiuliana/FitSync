@@ -1,0 +1,128 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import { routes } from '../../app/App'
+import { Providers } from '../../app/Providers'
+import { clientDay, dashboard, NO_PLAN, NO_TARGET, URL, week, weights } from '../../test/clientDay'
+import { fakeBackend, type Handler } from '../../test/fakeBackend'
+import { clientToken } from '../../test/tokens'
+
+function renderToday(handlers: Record<string, Handler>) {
+  localStorage.setItem('fitsync.accessToken', clientToken())
+  const requests = fakeBackend(handlers)
+  const router = createMemoryRouter(routes, { initialEntries: ['/'] })
+  render(
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>,
+  )
+  return { requests, router }
+}
+
+describe('Today', () => {
+  it('shows the day as the design does: week, next plan day with its suggestion, calories, water and weight',
+    async () => {
+      renderToday(clientDay())
+
+      expect(await screen.findByRole('heading', { name: 'ana' })).toBeInTheDocument()
+      expect(await screen.findByRole('img', { name: '2 unread notifications' })).toBeInTheDocument()
+
+      // The week from the weekly report; the goal is the plan's days this week.
+      const thisWeek = await screen.findByRole('region', { name: 'Weekly goal' })
+      expect(within(thisWeek).getByText('1 / 3 workouts')).toBeInTheDocument()
+      expect(within(thisWeek).getAllByRole('listitem')).toHaveLength(7)
+      expect(within(thisWeek).getByText(/Mon/).closest('li')).toHaveTextContent('1 workout')
+
+      // One workout done this week, so the plan's day 2 is next, with the bench press suggestion.
+      const training = screen.getByRole('region', { name: 'Training' })
+      expect(within(training).getByText('Up next · Week 1, Day 2')).toBeInTheDocument()
+      expect(within(training).getByText('Push Day A')).toBeInTheDocument()
+      expect(within(training).getByText('1 exercise')).toBeInTheDocument()
+      expect(await within(training).findByText('↑ Barbell Bench Press 82.5 kg suggested')).toBeInTheDocument()
+      expect(within(training).getByRole('button', { name: 'Start workout' })).toBeInTheDocument()
+
+      const calories = screen.getByRole('region', { name: 'Calories' })
+      expect(within(calories).getByRole('img', { name: '1650 of 2000 kcal eaten' })).toBeInTheDocument()
+      expect(within(calories).getByText('350')).toBeInTheDocument()
+      expect(within(calories).getByText('kcal left')).toBeInTheDocument()
+      expect(await within(calories).findByText('120 / 150 g')).toBeInTheDocument()
+      expect(within(calories).getByRole('progressbar', { name: 'Protein' })).toHaveAttribute('aria-valuenow', '120')
+      expect(within(calories).getByText('150 / 200 g')).toBeInTheDocument()
+
+      const water = screen.getByRole('region', { name: 'Water' })
+      expect(within(water).getByText('/ 2.5 L', { exact: false })).toBeInTheDocument()
+      expect(within(water).getByRole('progressbar', { name: 'Water' })).toHaveAttribute('aria-valuenow', '1250')
+
+      const weight = screen.getByRole('link', { name: /Weight · 7-day avg/ })
+      expect(weight).toHaveTextContent('80.4 kg')
+      expect(weight).toHaveAttribute('href', '/body')
+      expect(await within(weight).findByTestId('sparkline')).toBeInTheDocument()
+    })
+
+  it('gives a new client a complete but empty day: no plan, no target, no weight', async () => {
+    renderToday(clientDay({
+      [URL.dashboard]: () => ({
+        status: 200,
+        body: dashboard({
+          goal: null,
+          nutrition: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, targetKcal: null, remainingKcal: null, waterMl: 0,
+            targetWaterMl: null },
+          weight: null,
+        }),
+      }),
+      [URL.week]: () => ({ status: 200, body: week([]) }),
+      [URL.plan]: NO_PLAN,
+      [URL.target]: NO_TARGET,
+      [URL.notifications]: () => ({ status: 200, body: [] }),
+      [URL.weights(30)]: () => ({ status: 200, body: weights(30, {}) }),
+    }))
+
+    expect(await screen.findByRole('region', { name: 'This week' })).toHaveTextContent('0 workouts')
+    expect(await screen.findByText('Free workout')).toBeInTheDocument()
+    expect(screen.getByText('No plan from a coach yet')).toBeInTheDocument()
+    expect(await screen.findByText('kcal eaten')).toBeInTheDocument()
+    expect(screen.getAllByText('0 g')).toHaveLength(2)
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Weigh in/ })).toHaveAttribute('href', '/body')
+    expect(screen.getByRole('img', { name: 'No unread notifications' })).toBeInTheDocument()
+  })
+
+  it('says how far over the calorie target the client went, and what was done today', async () => {
+    const over = dashboard({ training: { workouts: 1, workingSets: 12, volumeKg: 3500 } })
+    over.nutrition = { ...over.nutrition, kcal: 2120, remainingKcal: -120 }
+    renderToday(clientDay({
+      [URL.dashboard]: () => ({ status: 200, body: over }),
+      [URL.plan]: NO_PLAN,
+    }))
+
+    expect(await screen.findByText('120')).toBeInTheDocument()
+    expect(screen.getByText('kcal over')).toBeInTheDocument()
+    expect(screen.getByText('✓ 1 done today · 12 sets')).toBeInTheDocument()
+  })
+
+  it('signs out from the account menu', async () => {
+    const { router } = renderToday(clientDay())
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Account' }))
+    expect(screen.getByText('ana@example.com')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('starts a workout even when the day could not be read', async () => {
+    const { router } = renderToday(clientDay({
+      [URL.dashboard]: () => ({ status: 500, body: { detail: 'Something went wrong' } }),
+      'POST /api/v1/workouts': () => ({ status: 201, body: { id: 'w1', startedAt: '', completedAt: null,
+        exercises: [], canUndo: false, canRedo: false } }),
+    }))
+
+    // A server error is asked once more (retryOnce), so the message comes after the second answer.
+    expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent('Something went wrong')
+    await userEvent.click(screen.getByRole('button', { name: 'Start workout' }))
+
+    expect(router.state.location.pathname).toBe('/workouts/w1')
+  })
+})

@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { fakeBackend } from '../test/fakeBackend'
 import { clientToken, fakeToken } from '../test/tokens'
 import { routes } from './App'
 import { Providers } from './Providers'
@@ -16,14 +17,15 @@ function renderAt(path: string) {
   return router
 }
 
-function answer(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+/** The sign-in endpoint answering `status` with `body`; every other request is 404 (the screens show an error). */
+function login(status: number, body: unknown) {
+  return fakeBackend({ 'POST /api/v1/auth/login': () => ({ status, body }) })
 }
 
 describe('signing in', () => {
   it('sends a visitor to sign in, then back to the page they wanted', async () => {
     const token = clientToken()
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer(200, { accessToken: token }))
+    const requests = login(200, { accessToken: token })
     const router = renderAt('/')
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
@@ -32,10 +34,10 @@ describe('signing in', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'gym-2026')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    expect(await screen.findByRole('heading', { name: 'Hi, ana@example.com' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'ana' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/auth/login')
-    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+    expect(requests[0].url).toBe('/api/v1/auth/login')
+    expect(requests[0].body).toEqual({
       email: 'ana@example.com',
       password: 'gym-2026',
     })
@@ -43,9 +45,7 @@ describe('signing in', () => {
   })
 
   it('shows the backend message when the credentials are wrong', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      answer(401, { detail: 'Wrong email or password', code: 'identity.credentials.invalid' }),
-    )
+    login(401, { detail: 'Wrong email or password', code: 'identity.credentials.invalid' })
     renderAt('/login')
 
     await userEvent.type(screen.getByLabelText('Email'), 'ana@example.com')
@@ -57,7 +57,7 @@ describe('signing in', () => {
   })
 
   it('refuses a token it cannot read', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer(200, { accessToken: 'not-a-jwt' }))
+    login(200, { accessToken: 'not-a-jwt' })
     renderAt('/login')
 
     await userEvent.type(screen.getByLabelText('Email'), 'ana@example.com')
@@ -71,9 +71,11 @@ describe('signing in', () => {
 describe('a signed-in user', () => {
   it('stays signed in on the next visit and can sign out', async () => {
     localStorage.setItem('fitsync.accessToken', clientToken())
+    fakeBackend({})
     renderAt('/login')                                           // already signed in: no sign-in form
 
     expect(await screen.findByRole('button', { name: 'Start workout' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Account' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
