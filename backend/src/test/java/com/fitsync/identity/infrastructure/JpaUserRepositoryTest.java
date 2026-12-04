@@ -1,5 +1,6 @@
 package com.fitsync.identity.infrastructure;
 
+import com.fitsync.identity.domain.AccountStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -40,7 +41,7 @@ class JpaUserRepositoryTest {
     JdbcTemplate jdbc;
 
     private static User user(String email, Role role) {
-        return User.reconstitute(UserId.newId(), new Email(email), new PasswordHash("$2a$10$hash"), role, REGISTERED_AT);
+        return User.reconstitute(UserId.newId(), new Email(email), new PasswordHash("$2a$10$hash"), role, REGISTERED_AT, AccountStatus.ACTIVE);
     }
 
     @Test

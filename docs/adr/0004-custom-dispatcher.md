@@ -7,7 +7,7 @@
 Modules must communicate without depending on each other's internals (specification, section 4), and use cases
 need a single entry point from the web layer. The domain and application layers must not depend on Spring
 (specification, section 6, rules 1 and 2), and the Observer pattern must be visible and testable in our own code
-(specification, section 8, pattern 11). CLAUDE.md also excludes a mediator framework.
+(specification, section 8, pattern 11). The project rules also exclude a mediator framework.
 
 ## Decision
 Define framework-free interfaces in `sharedkernel` (`DomainEvent`, `DomainEventDispatcher`, `DomainEventHandler`,
@@ -24,7 +24,7 @@ driving side) translates the event into a command of its own module.
 |---|---|---|---|
 | Direct calls between modules | Simplest; easy to follow | Couples modules, creates cycles, breaks `ApplicationModules.verify()` | Violates the module boundaries |
 | Spring `ApplicationEventPublisher` and `@EventListener` in the modules | No custom code; transactional listeners for free | Spring in domain and application; the Observer pattern is hidden inside the framework | Violates rules 1 and 2; pattern not demonstrable |
-| A mediator library (e.g. a MediatR-style port for Java) | Ready-made command dispatch | Extra dependency; hides the patterns; excluded by CLAUDE.md | Excluded |
+| A mediator library (e.g. a MediatR-style port for Java) | Ready-made command dispatch | Extra dependency; hides the patterns; excluded by the project rules | Excluded |
 | Custom interfaces + Spring as transport (chosen) | Framework-free modules; Observer visible; can later use transactional delivery and the Spring Modulith event publication registry without changing modules | About 100 lines of our own code to maintain and test | — |
 
 ## Consequences

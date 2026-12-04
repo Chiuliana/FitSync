@@ -32,12 +32,6 @@ public final class PersonalRecord extends AggregateRoot<PersonalRecordId> {
         return new PersonalRecord(id, value, session, at);
     }
 
-    /** The starting maximum-weight record. */
-    public static PersonalRecord first(ClientId client, ExerciseId exercise, Weight weight, WorkoutSessionId session,
-                                       Instant at) {
-        return first(new PersonalRecordId(client, exercise, RecordKind.MAX_WEIGHT), RecordValue.of(weight), session, at);
-    }
-
     /** A record loaded from the database. */
     public static PersonalRecord reconstitute(PersonalRecordId id, RecordValue value, WorkoutSessionId sessionId,
                                               Instant achievedAt) {
@@ -61,11 +55,6 @@ public final class PersonalRecord extends AggregateRoot<PersonalRecordId> {
         registerEvent(new PersonalRecordAchieved(id().clientId(), id().exerciseId(), id().kind(), previous, candidate,
                 session, at));
         return true;
-    }
-
-    /** A maximum weight as a candidate. */
-    public boolean tryToBeat(Weight weight, WorkoutSessionId session, Instant at) {
-        return tryToBeat(RecordValue.of(Objects.requireNonNull(weight, "weight must not be null")), session, at);
     }
 
     public RecordValue value() {

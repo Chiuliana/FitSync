@@ -40,7 +40,7 @@ class UserTest {
 
     @Test
     void reconstitutingAnExistingUserRecordsNoEvent() {
-        var user = User.reconstitute(UserId.newId(), EMAIL, HASH, Role.COACH, NOW);
+        var user = User.reconstitute(UserId.newId(), EMAIL, HASH, Role.COACH, NOW, AccountStatus.ACTIVE);
 
         assertThat(user.pullDomainEvents()).isEmpty();
     }

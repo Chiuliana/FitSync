@@ -11,7 +11,6 @@ import com.fitsync.TestcontainersConfiguration;
 import com.fitsync.training.domain.PersonalRecordAchieved;
 import com.fitsync.training.domain.RecordKind;
 import com.fitsync.training.domain.RecordValue;
-import com.fitsync.training.domain.Weight;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

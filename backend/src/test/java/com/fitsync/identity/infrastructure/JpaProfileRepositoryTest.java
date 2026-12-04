@@ -1,5 +1,6 @@
 package com.fitsync.identity.infrastructure;
 
+import com.fitsync.identity.domain.AccountStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -49,7 +50,7 @@ class JpaProfileRepositoryTest {
 
     private UserId existingUser() {
         var user = User.reconstitute(UserId.newId(), new Email("user-" + UUID.randomUUID() + "@example.com"), new PasswordHash("$2a$10$hash"),
-                Role.CLIENT, Instant.parse("2026-12-01T10:00:00Z"));
+                Role.CLIENT, Instant.parse("2026-12-01T10:00:00Z"), AccountStatus.ACTIVE);
         users.save(user);
         userJpa.flush();
         return user.id();

@@ -1,5 +1,6 @@
 package com.fitsync.social.application;
 
+import com.fitsync.social.domain.NoBlocks;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitsync.social.domain.CoachDirectory;
@@ -81,11 +82,11 @@ class GetUserProgressHandlerTest {
 
         @Override
         public ProgressPart<List<WorkoutProgress>> recentWorkouts(UserId owner) {
-            return ProgressPart.visible(List.of(new WorkoutProgress(WORKOUT_ID, DONE, 2, 6, new BigDecimal("800"))));
+            return ProgressPart.visible(List.of(new WorkoutProgress(WORKOUT_ID, DONE, 2, 6, new BigDecimal("800"), 0)));
         }
     };
     private final GetUserProgressHandler handler =
-            new GetUserProgressHandler(real, settings, new RelationshipResolver(noFriends, noCoaches));
+            new GetUserProgressHandler(real, settings, new RelationshipResolver(noFriends, noCoaches, NoBlocks.INSTANCE));
 
     @Test
     void theOwnerSeesEveryPart() {

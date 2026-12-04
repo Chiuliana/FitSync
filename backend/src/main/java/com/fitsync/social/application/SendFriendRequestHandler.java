@@ -32,10 +32,6 @@ public final class SendFriendRequestHandler implements CommandHandler<SendFriend
         this.blocks = blocks;
     }
 
-    public SendFriendRequestHandler(FriendshipRepository friendships, UserDirectory users, Clock clock) {
-        this(friendships, users, clock, BlockRepository.NONE);
-    }
-
     @Override
     public Class<SendFriendRequestCommand> commandType() {
         return SendFriendRequestCommand.class;

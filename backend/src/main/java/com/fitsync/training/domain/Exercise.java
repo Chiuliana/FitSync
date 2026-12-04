@@ -4,8 +4,8 @@ import com.fitsync.sharedkernel.AggregateRoot;
 import java.util.Objects;
 
 /**
- * An exercise of the catalogue (FR-04). In Phase 1 the catalogue is read-only: it comes from a Flyway seed
- * and is administered only in Phase 2 (FR-29).
+ * An exercise of the catalogue (FR-04). The catalogue starts from a Flyway seed; the administrator adds and corrects
+ * exercises (FR-29).
  * <p>
  * The {@code weightStep} is the smallest possible increase on this exercise (two 1.25 kg plates on a barbell,
  * one plate of the machine's stack); the progression engine never suggests a smaller jump.

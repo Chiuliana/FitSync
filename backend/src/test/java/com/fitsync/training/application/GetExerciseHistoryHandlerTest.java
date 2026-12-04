@@ -1,5 +1,8 @@
 package com.fitsync.training.application;
 
+import com.fitsync.training.domain.RecordValue;
+import com.fitsync.training.domain.RecordKind;
+import com.fitsync.training.domain.PersonalRecordId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitsync.sharedkernel.Result;
@@ -51,7 +54,7 @@ class GetExerciseHistoryHandlerTest {
         sessions.save(WorkoutSession.builder(new ClientId(ana), MONDAY.plusSeconds(6 * 24 * 3600))   // in progress
                 .exercise(SQUAT.id()).workingSet(Reps.of(5), Weight.of("105"), Rpe.of("9")).build());
         completed(UUID.randomUUID(), MONDAY, "140");                                                   // someone else
-        records.save(PersonalRecord.first(new ClientId(ana), SQUAT.id(), Weight.of("102.5"), thursday.id(),
+        records.save(PersonalRecord.first(new PersonalRecordId(new ClientId(ana), SQUAT.id(), RecordKind.MAX_WEIGHT), RecordValue.of("102.5"), thursday.id(),
                 thursday.completedAt().orElseThrow()));
 
         var history = handler.handle(new GetExerciseHistoryQuery(ana, SQUAT.id().value())).orElseThrow();

@@ -1,5 +1,6 @@
 package com.fitsync.identity.infrastructure;
 
+import com.fitsync.identity.domain.AccountStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitsync.identity.domain.Email;
@@ -21,9 +22,9 @@ class AccountsAdapterTest {
 
     private static final Instant NOW = Instant.parse("2026-12-07T09:00:00Z");
     private static final User ANA = User.reconstitute(new UserId(UUID.randomUUID()), new Email("ana@example.com"),
-            new PasswordHash("hash"), Role.CLIENT, NOW);
+            new PasswordHash("hash"), Role.CLIENT, NOW, AccountStatus.ACTIVE);
     private static final User MARIA = User.reconstitute(new UserId(UUID.randomUUID()), new Email("maria@coach.ro"),
-            new PasswordHash("hash"), Role.COACH, NOW);
+            new PasswordHash("hash"), Role.COACH, NOW, AccountStatus.ACTIVE);
 
     private final AccountsAdapter accounts = new AccountsAdapter(new UserRepository() {
         @Override

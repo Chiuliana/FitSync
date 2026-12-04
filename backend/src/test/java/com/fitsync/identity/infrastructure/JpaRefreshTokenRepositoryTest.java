@@ -1,5 +1,6 @@
 package com.fitsync.identity.infrastructure;
 
+import com.fitsync.identity.domain.AccountStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitsync.TestcontainersConfiguration;
@@ -44,7 +45,7 @@ class JpaRefreshTokenRepositoryTest {
     void anAccount() {
         ana = UserId.newId();
         users.save(User.reconstitute(ana, Email.parse("ana-" + UUID.randomUUID() + "@example.com").orElseThrow(),
-                new PasswordHash("$2a$10$hash"), Role.CLIENT, NOW));
+                new PasswordHash("$2a$10$hash"), Role.CLIENT, NOW, AccountStatus.ACTIVE));
     }
 
     @Test

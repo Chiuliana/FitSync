@@ -47,11 +47,6 @@ public final class User extends AggregateRoot<UserId> {
         return new User(id, email, passwordHash, role, registeredAt, status);
     }
 
-    /** An active account, as every account was before FR-29. */
-    public static User reconstitute(UserId id, Email email, PasswordHash passwordHash, Role role, Instant registeredAt) {
-        return reconstitute(id, email, passwordHash, role, registeredAt, AccountStatus.ACTIVE);
-    }
-
     /** An administrator gives the account another role (FR-29); it applies from the next sign-in. */
     public void changeRole(Role newRole) {
         this.role = Objects.requireNonNull(newRole, "newRole must not be null");

@@ -15,11 +15,6 @@ public final class RelationshipResolver {
         this.blocks = Objects.requireNonNull(blocks, "blocks must not be null");
     }
 
-    /** Without blocks (FR-19): every pair is judged by coaching and friendship only. */
-    public RelationshipResolver(FriendshipRepository friendships, CoachDirectory coaches) {
-        this(friendships, coaches, BlockRepository.NONE);
-    }
-
     /** How {@code viewer} is related to {@code owner}, the client whose data is asked for. */
     public Relationship between(UserId viewer, UserId owner) {
         if (viewer.equals(owner)) {

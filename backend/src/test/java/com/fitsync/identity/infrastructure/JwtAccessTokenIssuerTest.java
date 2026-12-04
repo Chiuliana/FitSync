@@ -1,5 +1,6 @@
 package com.fitsync.identity.infrastructure;
 
+import com.fitsync.identity.domain.AccountStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
@@ -27,7 +28,7 @@ class JwtAccessTokenIssuerTest {
     private static final String SECRET = "test-secret-with-at-least-thirty-two-bytes!";
     private static final JwtProperties PROPERTIES = new JwtProperties(SECRET, "fitsync", Duration.ofMinutes(15), Duration.ofDays(7));
     private static final User ANA = User.reconstitute(UserId.newId(), new Email("ana@example.com"),
-            new PasswordHash("hash"), Role.COACH, Instant.parse("2026-12-01T09:00:00Z"));
+            new PasswordHash("hash"), Role.COACH, Instant.parse("2026-12-01T09:00:00Z"), AccountStatus.ACTIVE);
 
     private final SecurityConfiguration security = new SecurityConfiguration();
     private final JwtDecoder decoder = security.jwtDecoder(PROPERTIES);

@@ -14,7 +14,7 @@ const CHART_WEEKS = 8
  * A client's progress for their coach (ui-design canvas: CoachClientReport; FR-27, FR-28): the week or month in
  * numbers, eight weeks of volume, the days (or weeks) and the report's notes. The reports are the backend's Template
  * Method (`CoachClientReport` checks that the coach is the client's coach). Export is CSV; PDF is future work. The
- * design's plan adherence, records, session details and coach comments are not in the API (comments: Phase 2).
+ * coach comments on sessions in the Sessions card (FR-18); the design's plan adherence and records are not in the API.
  */
 export function CoachReportPage() {
   const today = localToday()

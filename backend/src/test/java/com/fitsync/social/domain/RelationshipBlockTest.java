@@ -51,6 +51,6 @@ class RelationshipBlockTest {
         assertThat(resolver.between(DAN, ANA)).isEqualTo(Relationship.STRANGER);
         assertThat(resolver.between(ANA, DAN)).isEqualTo(Relationship.STRANGER);
         assertThat(resolver.between(ANA, ANA)).isEqualTo(Relationship.SELF);
-        assertThat(new RelationshipResolver(friendships, danCoachesAna).between(DAN, ANA)).isEqualTo(Relationship.COACH);
+        assertThat(new RelationshipResolver(friendships, danCoachesAna, NoBlocks.INSTANCE).between(DAN, ANA)).isEqualTo(Relationship.COACH);
     }
 }

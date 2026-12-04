@@ -56,7 +56,8 @@ class DemoDataSeederTest {
     void theClientsDayHasAPlanMealsWaterAndWeight() throws Exception {
         var ana = signIn("ana@fitsync.test");
 
-        read(ana, "/api/v1/dashboard?date=" + LocalDate.now(ZoneOffset.UTC))
+        var today = jdbc.queryForObject("SELECT current_date", LocalDate.class);         // the seed's own "today"
+        read(ana, "/api/v1/dashboard?date=" + today)
                 .andExpect(jsonPath("$.goal").value("CUT"))
                 .andExpect(jsonPath("$.nutrition.targetKcal").value(1721))
                 .andExpect(jsonPath("$.nutrition.kcal").value(greaterThan(0.0)))

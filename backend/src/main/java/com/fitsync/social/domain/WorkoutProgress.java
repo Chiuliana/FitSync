@@ -10,10 +10,6 @@ public record WorkoutProgress(UUID id, Instant completedAt, int exercises, int w
                               int personalRecords) {
 
     /** A workout without a standing personal record. */
-    public WorkoutProgress(UUID id, Instant completedAt, int exercises, int workingSets, BigDecimal volumeKg) {
-        this(id, completedAt, exercises, workingSets, volumeKg, 0);
-    }
-
     public WorkoutProgress {
         Objects.requireNonNull(id, "id must not be null");
         Objects.requireNonNull(completedAt, "completedAt must not be null");

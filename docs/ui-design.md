@@ -1,6 +1,6 @@
 # FitSync – UI Design
 
-Nov 11, 2026 · Design canvas: https://claude.ai/artifact/T7a1NrKs8Dt98dSecUwRsc
+Nov 11, 2026 · Design canvas: an interactive prototype with one artboard per screen
 
 > **Status, 4 December 2026.** Every backend feature has its screen, built from the canvas (decision of
 > 4 December 2026). Where the backend has nothing for a part of an artboard, the screen leaves it out or shows a

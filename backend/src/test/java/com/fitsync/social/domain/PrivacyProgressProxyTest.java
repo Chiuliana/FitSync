@@ -26,7 +26,7 @@ class PrivacyProgressProxyTest {
     private final SocialFakes.Settings settings = new SocialFakes.Settings();
     private final SocialFakes.Friendships friendships = new SocialFakes.Friendships();
     private final SocialFakes.Coaches coaches = new SocialFakes.Coaches();
-    private final RelationshipResolver relationships = new RelationshipResolver(friendships, coaches);
+    private final RelationshipResolver relationships = new RelationshipResolver(friendships, coaches, NoBlocks.INSTANCE);
 
     PrivacyProgressProxyTest() {
         var friendship = Friendship.request(FriendshipId.newId(), ANA, DAN, NOW).orElseThrow();
@@ -133,7 +133,7 @@ class PrivacyProgressProxyTest {
         private static final WeightProgress WEIGHT =
                 new WeightProgress(LocalDate.of(2026, 12, 15), new BigDecimal("64.2"), new BigDecimal("64.5"));
         private static final WorkoutProgress WORKOUT =
-                new WorkoutProgress(UUID.randomUUID(), NOW, 3, 9, new BigDecimal("4200.00"));
+                new WorkoutProgress(UUID.randomUUID(), NOW, 3, 9, new BigDecimal("4200.00"), 0);
         int calls;
 
         @Override
