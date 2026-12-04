@@ -3,10 +3,9 @@ package com.fitsync.social.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.fitsync.sharedkernel.DomainEvent;
 import com.fitsync.sharedkernel.Result;
-import com.fitsync.social.domain.Challenge;
-import com.fitsync.social.domain.ChallengeId;
-import com.fitsync.social.domain.ChallengeRepository;
+import com.fitsync.social.domain.ChallengeInvited;
 import com.fitsync.social.domain.Friendship;
 import com.fitsync.social.domain.FriendshipId;
 import com.fitsync.social.domain.FriendshipRepository;
@@ -17,7 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,9 +52,11 @@ class ChallengeHandlersTest {
         }
     };
     private final CreateChallengeHandler create = new CreateChallengeHandler(challenges, users, CLOCK);
-    private final InviteToChallengeHandler invite = new InviteToChallengeHandler(challenges, friendships, users);
-    private final JoinChallengeHandler join = new JoinChallengeHandler(challenges, users);
-    private final CancelChallengeHandler cancel = new CancelChallengeHandler(challenges, users);
+    private final List<DomainEvent> published = new ArrayList<>();
+    private final InviteToChallengeHandler invite =
+            new InviteToChallengeHandler(challenges, friendships, users, published::add, CLOCK);
+    private final JoinChallengeHandler join = new JoinChallengeHandler(challenges, users, published::add);
+    private final CancelChallengeHandler cancel = new CancelChallengeHandler(challenges, users, published::add);
     private final GetChallengesHandler list = new GetChallengesHandler(challenges, users);
 
     ChallengeHandlersTest() {
@@ -77,6 +78,10 @@ class ChallengeHandlersTest {
 
         var invited = invite.handle(new InviteToChallengeCommand(ANA, created.id(), DAN)).orElseThrow();
         assertThat(invited.status()).isEqualTo("INVITING");
+        assertThat(published).singleElement().isInstanceOfSatisfying(ChallengeInvited.class, event -> {
+            assertThat(event.invitedId()).isEqualTo(new UserId(DAN));                 // published for Notification
+            assertThat(event.occurredOn()).isEqualTo(CLOCK.instant());
+        });
 
         var joined = join.handle(new JoinChallengeCommand(DAN, created.id())).orElseThrow();
         assertThat(joined.participants()).extracting(ChallengeView.Participant::email,

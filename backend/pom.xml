@@ -38,6 +38,12 @@
 			<version>${springdoc.version}</version>
 		</dependency>
 
+		<!-- Email notifications over SMTP (FR-24); in development and Docker, Mailpit catches every email -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
 		<!-- Module boundaries (NFR-07) -->
 		<dependency>
 			<groupId>org.springframework.modulith</groupId>

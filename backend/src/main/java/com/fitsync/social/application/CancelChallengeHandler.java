@@ -1,6 +1,7 @@
 package com.fitsync.social.application;
 
 import com.fitsync.sharedkernel.CommandHandler;
+import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.sharedkernel.Result;
 import com.fitsync.social.domain.ChallengeRepository;
 import com.fitsync.social.domain.UserDirectory;
@@ -11,8 +12,8 @@ public final class CancelChallengeHandler implements CommandHandler<CancelChalle
 
     private final ChallengeActions actions;
 
-    public CancelChallengeHandler(ChallengeRepository challenges, UserDirectory users) {
-        this.actions = new ChallengeActions(challenges, users);
+    public CancelChallengeHandler(ChallengeRepository challenges, UserDirectory users, DomainEventDispatcher events) {
+        this.actions = new ChallengeActions(challenges, users, events);
     }
 
     @Override

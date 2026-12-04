@@ -1,5 +1,6 @@
 package com.fitsync.social.application;
 
+import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.sharedkernel.Result;
 import com.fitsync.social.domain.Challenge;
 import com.fitsync.social.domain.ChallengeId;
@@ -12,17 +13,19 @@ import java.util.function.Function;
 
 /**
  * The steps every action on an existing challenge shares (FR-22): load it, check that the user is in it, let the
- * challenge (and so its current state) decide, save, and show the result. A challenge the user is not in is "not
+ * challenge (and so its current state) decide, save, publish what it recorded, and show the result. A challenge the user is not in is "not
  * found", so its id gives nothing away (NFR-02).
  */
 final class ChallengeActions {
 
     private final ChallengeRepository challenges;
     private final ChallengeViews views;
+    private final DomainEventDispatcher events;
 
-    ChallengeActions(ChallengeRepository challenges, UserDirectory users) {
+    ChallengeActions(ChallengeRepository challenges, UserDirectory users, DomainEventDispatcher events) {
         this.challenges = challenges;
         this.views = new ChallengeViews(users);
+        this.events = events;
     }
 
     Result<ChallengeView> apply(UUID userId, UUID challengeId, Function<Challenge, Result<Challenge>> action) {
@@ -33,6 +36,7 @@ final class ChallengeActions {
         }
         return action.apply(found.get()).map(changed -> {
             challenges.save(changed);
+            events.dispatchAll(changed.pullDomainEvents());
             return views.of(changed);
         });
     }

@@ -19,8 +19,8 @@ final class Inviting implements ChallengeState {
     }
 
     @Override
-    public Result<Challenge> invite(Challenge challenge, UserId by, UserId friend) {
-        return challenge.addInvitation(by, friend);
+    public Result<Challenge> invite(Challenge challenge, UserId by, UserId friend, Instant now) {
+        return challenge.addInvitation(by, friend, now);
     }
 
     @Override

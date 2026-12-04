@@ -68,9 +68,9 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
 
     // ---- the actions: each one is handed to the current state ----
 
-    /** The creator invites a friend (that they are friends is checked by the use case). */
-    public Result<Challenge> invite(UserId by, UserId friend) {
-        return state.invite(this, by, friend);
+    /** The creator invites a friend (that they are friends is checked by the use case); records ChallengeInvited. */
+    public Result<Challenge> invite(UserId by, UserId friend, Instant now) {
+        return state.invite(this, by, friend, now);
     }
 
     /** An invited person joins. */
@@ -109,7 +109,7 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
     }
 
     /** The checks every invitation needs, whatever the stage that allows it. */
-    Result<Challenge> addInvitation(UserId by, UserId friend) {
+    Result<Challenge> addInvitation(UserId by, UserId friend, Instant now) {
         if (!creatorId.equals(by)) {
             return Result.failure(SocialErrors.CHALLENGE_NOT_CREATOR);
         }
@@ -120,6 +120,7 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
             return Result.failure(SocialErrors.CHALLENGE_ALREADY_INVITED);
         }
         participants.put(friend, ChallengeParticipant.invited(friend));
+        registerEvent(new ChallengeInvited(id(), creatorId, friend, goal, startDate, now));
         return Result.success(this);
     }
 

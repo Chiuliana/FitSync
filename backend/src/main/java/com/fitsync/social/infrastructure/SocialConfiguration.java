@@ -82,18 +82,21 @@ class SocialConfiguration {
 
     @Bean
     InviteToChallengeHandler inviteToChallengeHandler(ChallengeRepository challenges,
-                                                      FriendshipRepository friendships, UserDirectory users) {
-        return new InviteToChallengeHandler(challenges, friendships, users);
+                                                      FriendshipRepository friendships, UserDirectory users,
+                                                      DomainEventDispatcher events, Clock clock) {
+        return new InviteToChallengeHandler(challenges, friendships, users, events, clock);
     }
 
     @Bean
-    JoinChallengeHandler joinChallengeHandler(ChallengeRepository challenges, UserDirectory users) {
-        return new JoinChallengeHandler(challenges, users);
+    JoinChallengeHandler joinChallengeHandler(ChallengeRepository challenges, UserDirectory users,
+                                              DomainEventDispatcher events) {
+        return new JoinChallengeHandler(challenges, users, events);
     }
 
     @Bean
-    CancelChallengeHandler cancelChallengeHandler(ChallengeRepository challenges, UserDirectory users) {
-        return new CancelChallengeHandler(challenges, users);
+    CancelChallengeHandler cancelChallengeHandler(ChallengeRepository challenges, UserDirectory users,
+                                                  DomainEventDispatcher events) {
+        return new CancelChallengeHandler(challenges, users, events);
     }
 
     @Bean

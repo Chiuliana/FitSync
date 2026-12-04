@@ -41,10 +41,13 @@ class ChallengeTest {
 
     @Test
     void theWholeLifeOfAChallenge() {
-        challenge.invite(ANA, DAN).orElseThrow();
-        challenge.invite(ANA, EVE).orElseThrow();
+        challenge.invite(ANA, DAN, NOW).orElseThrow();
+        challenge.invite(ANA, EVE, NOW).orElseThrow();
         challenge.join(DAN).orElseThrow();                                           // Eve never joins
         assertThat(challenge.involves(EVE)).isTrue();
+        assertThat(challenge.pullDomainEvents()).containsExactly(                     // each invitation is an event
+                new ChallengeInvited(challenge.id(), ANA, DAN, threeInSevenDays, START, NOW),
+                new ChallengeInvited(challenge.id(), ANA, EVE, threeInSevenDays, START, NOW));
 
         challenge.start(START, NOW).orElseThrow();
         assertThat(challenge.pullDomainEvents()).containsExactly(
@@ -71,7 +74,8 @@ class ChallengeTest {
 
     @Test
     void withFewerThanTwoPeopleItIsCalledOffAtTheStart() {
-        challenge.invite(ANA, DAN).orElseThrow();                                    // Dan never joins
+        challenge.invite(ANA, DAN, NOW).orElseThrow();                                    // Dan never joins
+        challenge.pullDomainEvents();
 
         assertThat(challenge.start(START.minusDays(1), NOW)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_TOO_EARLY));
         challenge.start(START, NOW).orElseThrow();
@@ -88,18 +92,18 @@ class ChallengeTest {
 
     @Test
     void onlyTheCreatorInvitesAndCancels() {
-        assertThat(challenge.invite(DAN, EVE)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_NOT_CREATOR));
-        challenge.invite(ANA, DAN).orElseThrow();
-        assertThat(challenge.invite(DAN, EVE)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_NOT_CREATOR));
+        assertThat(challenge.invite(DAN, EVE, NOW)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_NOT_CREATOR));
+        challenge.invite(ANA, DAN, NOW).orElseThrow();
+        assertThat(challenge.invite(DAN, EVE, NOW)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_NOT_CREATOR));
         assertThat(challenge.cancel(DAN)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_NOT_CREATOR));
         assertThat(challenge.status()).isEqualTo(ChallengeStatus.INVITING);
     }
 
     @Test
     void everyPersonIsInvitedOnceAndJoinsOnce() {
-        assertThat(challenge.invite(ANA, ANA)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_INVITE_SELF));
-        challenge.invite(ANA, DAN).orElseThrow();
-        assertThat(challenge.invite(ANA, DAN)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_ALREADY_INVITED));
+        assertThat(challenge.invite(ANA, ANA, NOW)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_INVITE_SELF));
+        challenge.invite(ANA, DAN, NOW).orElseThrow();
+        assertThat(challenge.invite(ANA, DAN, NOW)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_ALREADY_INVITED));
 
         challenge.join(DAN).orElseThrow();
         assertThat(challenge.join(DAN)).isEqualTo(Result.failure(SocialErrors.CHALLENGE_ALREADY_JOINED));

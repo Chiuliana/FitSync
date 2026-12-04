@@ -38,8 +38,8 @@ class JpaChallengeRepositoryTest {
     @Test
     void savesTheChallengeWithItsStageAndParticipantsInOrder() {
         var challenge = newChallenge(ana, NOW);
-        challenge.invite(ana, dan).orElseThrow();
-        challenge.invite(ana, eve).orElseThrow();
+        challenge.invite(ana, dan, NOW).orElseThrow();
+        challenge.invite(ana, eve, NOW).orElseThrow();
         challenge.join(dan).orElseThrow();
         challenges.save(challenge);
 
@@ -58,7 +58,7 @@ class JpaChallengeRepositoryTest {
     @Test
     void savingAgainKeepsTheProgressAndTheNewStage() {
         var challenge = newChallenge(ana, NOW);
-        challenge.invite(ana, dan).orElseThrow();
+        challenge.invite(ana, dan, NOW).orElseThrow();
         challenge.join(dan).orElseThrow();
         challenges.save(challenge);
 
@@ -76,7 +76,7 @@ class JpaChallengeRepositoryTest {
     @Test
     void findsTheChallengesAUserIsInTheLatestFirst() {
         var older = newChallenge(ana, NOW);
-        older.invite(ana, dan).orElseThrow();
+        older.invite(ana, dan, NOW).orElseThrow();
         challenges.save(older);
         var newer = newChallenge(dan, NOW.plusSeconds(60));
         challenges.save(newer);
@@ -91,7 +91,7 @@ class JpaChallengeRepositoryTest {
         var dueDraft = newChallenge(ana, NOW);
         challenges.save(dueDraft);
         var started = newChallenge(ana, NOW);
-        started.invite(ana, dan).orElseThrow();
+        started.invite(ana, dan, NOW).orElseThrow();
         started.join(dan).orElseThrow();
         started.start(START, NOW).orElseThrow();
         challenges.save(started);
