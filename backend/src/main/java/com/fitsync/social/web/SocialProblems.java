@@ -12,11 +12,18 @@ import org.springframework.http.ResponseEntity;
  */
 final class SocialProblems {
 
-    private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.of(
-            "social.friendship.not-found", HttpStatus.NOT_FOUND,
-            // the request is fine, but the friendships as they stand do not allow it
-            "social.friendship.exists", HttpStatus.CONFLICT,
-            "social.friendship.answered", HttpStatus.CONFLICT);
+    private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.ofEntries(
+            Map.entry("social.friendship.not-found", HttpStatus.NOT_FOUND),
+            Map.entry("social.challenge.not-found", HttpStatus.NOT_FOUND),
+            Map.entry("social.challenge.not-creator", HttpStatus.FORBIDDEN),
+            // the request is fine, but the friendships or the challenge's stage as they stand do not allow it
+            Map.entry("social.friendship.exists", HttpStatus.CONFLICT),
+            Map.entry("social.friendship.answered", HttpStatus.CONFLICT),
+            Map.entry("social.challenge.already-invited", HttpStatus.CONFLICT),
+            Map.entry("social.challenge.already-joined", HttpStatus.CONFLICT),
+            Map.entry("social.challenge.invite-closed", HttpStatus.CONFLICT),
+            Map.entry("social.challenge.join-closed", HttpStatus.CONFLICT),
+            Map.entry("social.challenge.cancel-closed", HttpStatus.CONFLICT));
 
     /** A bad request (400) unless listed in {@code STATUS_BY_CODE}. */
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {

@@ -5,3 +5,5 @@ fitsync:
   nutrition:
     open-food-facts:
       enabled: false # tests never call the internet; OpenFoodFactsAdapterTest uses a fake HTTP server instead
+  challenges:
+    schedule: "-" # the hourly challenge job never fires during tests; tests send AdvanceChallengesCommand themselves

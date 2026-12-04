@@ -1,0 +1,46 @@
+@startuml seq-friend-progress
+title Viewing a friend's progress through the Proxy (FR-20, NFR-02)\nAna shares WORKOUTS with FRIENDS and keeps WEIGHT PRIVATE; her friend Dan asks
+
+autonumber
+actor "Dan (friend)" as Dan
+participant "UserProgressController\n(social.web)" as Ctrl
+participant "GetUserProgressHandler\n(social.application)" as Handler
+participant "PrivacyProgressProxy\n(Proxy)" as Proxy
+participant "PrivacySettingsRepository" as Settings
+participant "RelationshipResolver" as Rel
+participant "DefaultProgressReader\n(RealSubject)" as Real
+participant "metrics.contracts\nBodyWeights" as Metrics
+participant "training.contracts\nWorkouts" as Training
+
+Dan -> Ctrl : GET /api/v1/users/{ana}/progress (JWT)
+Ctrl -> Handler : handle(viewer = Dan, owner = Ana)
+create Proxy
+Handler -> Proxy : new PrivacyProgressProxy(real, Dan, ...)
+
+== weight ==
+Handler -> Proxy : latestWeight(Ana)
+Proxy -> Settings : findByUser(Ana)
+Settings --> Proxy : WEIGHT = PRIVATE
+Proxy -> Rel : between(Dan, Ana)
+Rel --> Proxy : FRIEND
+Proxy -> Proxy : PRIVATE.allows(FRIEND) = false
+Proxy --> Handler : Hidden
+note right of Real : not called:\nAna's weight is never loaded
+
+== workouts ==
+Handler -> Proxy : recentWorkouts(Ana)
+Proxy -> Settings : findByUser(Ana)
+Settings --> Proxy : WORKOUTS = FRIENDS
+Proxy -> Rel : between(Dan, Ana)
+Rel --> Proxy : FRIEND
+Proxy -> Proxy : FRIENDS.allows(FRIEND) = true
+Proxy -> Real : recentWorkouts(Ana)
+Real -> Training : completedSince(Ana, now − 30 days)
+Training --> Real : workouts
+Real --> Proxy : Visible(workouts)
+Proxy --> Handler : Visible(workouts)
+
+Handler --> Ctrl : UserProgressView
+Ctrl --> Dan : 200 {weight: {visible: false},\nworkouts: {visible: true, recent: [...]}}
+
+@enduml

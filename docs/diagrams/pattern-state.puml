@@ -1,0 +1,97 @@
+@startuml pattern-state
+title Pattern 12 – State (social.domain): a challenge has different rules at each stage (FR-22)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "social.domain" {
+  class Challenge <<Context>> <<AggregateRoot>> {
+    - state : ChallengeState
+    - goal : ChallengeGoal
+    - startDate : LocalDate
+    - participants : List<ChallengeParticipant>
+    + invite(by, friend) : Result<Challenge>
+    + join(user) : Result<Challenge>
+    + cancel(by) : Result<Challenge>
+    + start(today, now) : Result<Challenge>
+    + finish(today, now) : Result<Challenge>
+    + recordWorkout(user, day) : boolean
+    + status() : ChallengeStatus
+    ~ moveTo(next : ChallengeState)
+  }
+
+  interface ChallengeState <<State>> <<sealed>> {
+    + status() : ChallengeStatus
+    + invite(c, by, friend) : Result  «refused by default»
+    + join(c, user) : Result  «refused by default»
+    + cancel(c, by) : Result  «refused by default»
+    + start(c, today, now) : Result  «refused by default»
+    + finish(c, today, now) : Result  «refused by default»
+    + recordWorkout(c, user, day) : boolean  «false by default»
+  }
+
+  class Draft <<ConcreteState>> {
+    invite → Inviting
+    cancel → Cancelled
+    start → Cancelled (nobody invited)
+  }
+  class Inviting <<ConcreteState>> {
+    invite, join
+    cancel → Cancelled
+    start → Active (≥ 2 joined)
+    start → Cancelled (fewer)
+  }
+  class Active <<ConcreteState>> {
+    recordWorkout (between the dates)
+    finish → Finished (after the end date)
+  }
+  class Finished <<ConcreteState>>
+  class Cancelled <<ConcreteState>>
+
+  enum ChallengeStatus {
+    DRAFT
+    INVITING
+    ACTIVE
+    FINISHED
+    CANCELLED
+    ~ toState() : ChallengeState
+  }
+
+  class ChallengeParticipant <<Entity>> {
+    - status : INVITED | JOINED
+    - workouts : int
+  }
+  class ChallengeStarted <<DomainEvent>>
+  class ChallengeFinished <<DomainEvent>>
+}
+
+package "social.application" {
+  class "Create / Invite / Join / Cancel handlers" as Handlers
+  class AdvanceChallengesHandler <<scheduled job>>
+  class RecordChallengeWorkoutHandler <<on WorkoutCompleted>>
+}
+
+Challenge o--> "1" ChallengeState : current state
+Challenge *-- "1..*" ChallengeParticipant
+ChallengeState <|.. Draft
+ChallengeState <|.. Inviting
+ChallengeState <|.. Active
+ChallengeState <|.. Finished
+ChallengeState <|.. Cancelled
+ChallengeState ..> ChallengeStatus : names
+Inviting ..> ChallengeStarted : records
+Active ..> ChallengeFinished : records
+Handlers ..> Challenge
+AdvanceChallengesHandler ..> Challenge : start / finish
+RecordChallengeWorkoutHandler ..> Challenge : recordWorkout
+
+note right of Challenge
+  Every action is handed to the current state:
+    join(user) { return state.join(this, user); }
+  The state checks its rules, changes the
+  challenge and may move it on: moveTo(new Active()).
+  No switch on the status anywhere.
+end note
+
+@enduml

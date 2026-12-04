@@ -10,13 +10,13 @@ Each entry follows the same structure: **problem → why this pattern (and the r
 | 3 | Factory Method | Notification | Planned (week 7) |
 | 4 | [Abstract Factory](#4-abstract-factory) | Nutrition + Training | **Implemented** |
 | 5 | [Composite](#5-composite) | Nutrition | **Implemented** |
-| 6 | Proxy (protection) | Social | Planned (week 6) |
+| 6 | [Proxy (protection)](#6-proxy-protection) | Social | **Implemented** |
 | 7 | [Adapter](#7-adapter) | Nutrition | **Implemented** |
 | 8 | Facade | Reporting | Planned (week 7) |
 | 9 | Decorator | Notification | Planned (week 7) |
 | 10 | [Strategy](#10-strategy) | Nutrition, Training | **Implemented** |
 | 11 | [Observer](#11-observer) | sharedkernel | **Implemented** |
-| 12 | State | Social | Planned (week 6) |
+| 12 | [State](#12-state) | Social | **Implemented** |
 | 13 | [Command](#13-command) | Training | **Implemented** |
 | 14 | [Chain of Responsibility](#14-chain-of-responsibility) | Training | **Implemented** |
 | 15 | Template Method | Reporting | Planned (week 7) |
@@ -337,6 +337,83 @@ Source: [`diagrams/pattern-composite.puml`](diagrams/pattern-composite.puml) · 
 
 ---
 
+## 6. Proxy (protection)
+
+**Category:** structural · **Module:** `social` · **Requirements:** FR-20 (visibility per data type), NFR-02
+(nobody sees another user's data without permission)
+
+### Problem
+A client's progress (latest weight, recent workouts) can be seen by other people: their coach, their friends,
+anyone. Each client chooses, **for each kind of data**, who may see it: Private, Coach, Friends or Public (FR-20).
+The data itself lives in other modules (Body Metrics, Training) and is read through their contracts. If every place
+that shows progress had to check the settings itself, the check would be repeated, easy to forget in a new screen,
+and mixed with the code that fetches the data. One forgotten check leaks private data.
+
+### Why Proxy
+A **protection proxy** stands in front of the real object, has **the same interface**, and decides before each call
+whether the caller may go through. `ProgressReader` is the interface (Subject). `DefaultProgressReader` (Real Subject)
+only fetches data, and knows nothing about privacy. `PrivacyProgressProxy` (Proxy) is created for one viewer. For
+each part it asks two questions: what level the owner chose for this kind of data (`PrivacySettings`), and who the
+viewer is to the owner (`RelationshipResolver`: self, coach, friend or stranger). Then it answers with
+`Visibility.allows(relationship)`:
+- **allowed:** it calls the real reader and returns its answer unchanged;
+- **not allowed:** it returns `ProgressPart.Hidden` and **never calls the real reader**, so data the viewer may not
+  see is not even loaded.
+
+`GetUserProgressHandler` (Client) puts a proxy in front of the real reader and only ever asks the proxy. A part is
+either `Visible` or `Hidden`, so "hidden" is never confused with "empty" (a client with no workouts shares an empty
+list; a client who keeps workouts private shares nothing). The levels widen step by step: PRIVATE (self) → COACH
+(+ the coach) → FRIENDS (+ friends) → PUBLIC (every signed-in user). Every kind of data starts PRIVATE.
+
+**Rejected alternatives:**
+- *Checking the settings in each handler or controller:* the rule is repeated wherever progress is shown, and a
+  new screen that forgets it leaks data.
+- *Putting the check inside the real reader:* one class would both fetch data from two modules and decide privacy;
+  the fetching could no longer be reused or tested on its own.
+- *Filtering after reading everything:* works, but private data is loaded first and then thrown away; one mistake in
+  the filter shows it. The proxy does not read it at all.
+- *Spring Security method annotations (`@PreAuthorize` with a custom expression):* hides the rule in the framework,
+  outside the domain, and cannot hide one part of the answer while showing another.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Subject | `ProgressReader` (`latestWeight`, `recentWorkouts`, each a `ProgressPart`) |
+| RealSubject | `DefaultProgressReader` (infrastructure: `metrics.contracts.BodyWeights`, `training.contracts.Workouts`) |
+| Proxy | `PrivacyProgressProxy` (with `PrivacySettingsRepository`, `RelationshipResolver`, `Visibility.allows`) |
+| Client | `GetUserProgressHandler` (behind `GET /api/v1/users/{id}/progress`) |
+
+### Class diagram
+Source: [`diagrams/pattern-proxy.puml`](diagrams/pattern-proxy.puml) · PNG: `diagrams/png/pattern-proxy.png`.
+Sequence (Dan views his friend Ana's progress): [`diagrams/seq-friend-progress.puml`](diagrams/seq-friend-progress.puml)
+· PNG: `diagrams/png/seq-friend-progress.png`
+
+### Code
+- [`ProgressReader`](../backend/src/main/java/com/fitsync/social/domain/ProgressReader.java),
+  [`PrivacyProgressProxy`](../backend/src/main/java/com/fitsync/social/domain/PrivacyProgressProxy.java),
+  [`ProgressPart`](../backend/src/main/java/com/fitsync/social/domain/ProgressPart.java),
+  [`Visibility`](../backend/src/main/java/com/fitsync/social/domain/Visibility.java),
+  [`RelationshipResolver`](../backend/src/main/java/com/fitsync/social/domain/RelationshipResolver.java),
+  [`PrivacySettings`](../backend/src/main/java/com/fitsync/social/domain/PrivacySettings.java)
+- [`DefaultProgressReader`](../backend/src/main/java/com/fitsync/social/infrastructure/DefaultProgressReader.java),
+  [`GetUserProgressHandler`](../backend/src/main/java/com/fitsync/social/application/GetUserProgressHandler.java)
+
+### Tests
+- [`PrivacyProgressProxyTest`](../backend/src/test/java/com/fitsync/social/domain/PrivacyProgressProxyTest.java): the proxy is a `ProgressReader`
+  that gives the real reader's answer when allowed; **by default only the owner sees anything**; **a hidden part is
+  never read from the real reader** (a counting fake stays at 0); each kind of data is checked on its own; COACH is
+  for the coach and not for friends; FRIENDS includes the coach; a waiting friend request is not a friendship; a
+  changed setting counts at once.
+- [`VisibilityTest`](../backend/src/test/java/com/fitsync/social/domain/VisibilityTest.java) (who may see each level),
+  [`RelationshipResolverTest`](../backend/src/test/java/com/fitsync/social/domain/RelationshipResolverTest.java),
+  [`GetUserProgressHandlerTest`](../backend/src/test/java/com/fitsync/social/application/GetUserProgressHandlerTest.java),
+  [`DefaultProgressReaderTest`](../backend/src/test/java/com/fitsync/social/infrastructure/DefaultProgressReaderTest.java).
+- [`UserProgressApiTest`](../backend/src/test/java/com/fitsync/social/web/UserProgressApiTest.java): over HTTP, Ana, her friend, her coach and a
+  stranger each see only what Ana shares; an unknown id looks like a client who shares nothing.
+
+---
+
 ## 7. Adapter
 
 **Category:** structural · **Module:** `nutrition` · **Requirements:** FR-10 (food search, external food database)
@@ -505,7 +582,10 @@ so new reactions are added without touching it (open/closed principle).
 
 This is now visible in the code: `CompleteWorkoutHandler` was written in step 7 and has not changed since, yet two
 observers react to its event: `PersonalRecordDetector` (FR-08) and `ProgressionSuggestionHandler` (FR-09). Each was
-added as one class and one bean. Observers run synchronously, inside the transaction of the completion, so the
+added as one class and one bean. In week 6 the first observer **in another module** arrived: Social counts
+challenge workouts (FR-22). Following ADR 0004, Training's `PublicWorkoutCompletedPublisher` (itself an observer)
+publishes a public copy, `training.contracts.WorkoutCompleted`, and Social's `ChallengeWorkoutListener` turns it into
+a Social command; Training was not changed. Observers run synchronously, inside the transaction of the completion, so the
 workout, its records and its suggestions are saved together or not at all.
 
 **Rejected alternatives:**
@@ -548,6 +628,86 @@ Source: [`diagrams/pattern-observer.puml`](diagrams/pattern-observer.puml) · PN
 - [`ExerciseHistoryApiTest`](../backend/src/test/java/com/fitsync/training/web/ExerciseHistoryApiTest.java),
   [`SuggestionApiTest`](../backend/src/test/java/com/fitsync/training/web/SuggestionApiTest.java):
   completing a workout over HTTP reaches both observers through the real dispatcher.
+
+---
+
+## 12. State
+
+**Category:** behavioral · **Module:** `social.domain` · **Requirements:** FR-22 (challenges with invitations and
+automatic completion)
+
+### Problem
+A challenge ("12 workouts in 30 days") goes through stages: set up, invitations out, under way, over, or called
+off. **The same action has a different meaning in each stage:** a friend may join only while invitations are open; a
+workout counts only while the challenge is under way; nothing may change once it is over. With a status field, every
+method of `Challenge` would start with a `switch` on it, and the rules of one stage would be spread over six methods.
+Adding a stage, or changing one, would mean editing all of them.
+
+### Why State
+Each stage is **its own class** holding that stage's rules: `Draft`, `Inviting`, `Active`, `Finished`, `Cancelled`,
+behind the sealed interface `ChallengeState`. The `Challenge` (Context) keeps its current state and **hands every
+action to it**: `join(user)` is `state.join(this, user)`. `ChallengeState` refuses every action by default, and each
+stage overrides only what it allows. A state that allows an action changes the challenge and may move it on, for
+example `Inviting.start` → `challenge.moveTo(new Active())`, recording `ChallengeStarted`.
+
+- **Draft:** only the creator is in; the first invitation moves it to Inviting; at the start date, with nobody
+  invited, it is called off.
+- **Inviting:** the creator invites more friends, invited friends join; at the start date it becomes Active with
+  at least 2 joined, otherwise it is called off.
+- **Active:** the only stage where workouts count (for people who joined, between the dates); after the end date it
+  finishes and records `ChallengeFinished` with those who reached the goal.
+- **Finished, Cancelled:** every action is refused.
+
+The stages move on by themselves: a scheduled job (`ChallengeScheduler`, every hour) sends `AdvanceChallengesCommand`,
+whose handler only asks each due challenge to start or finish; the states decide. "Today" comes from a `Clock`, so
+the tests choose the day. Workouts arrive from Training's public `WorkoutCompleted` event (Observer, pattern 11).
+`ChallengeStatus` only *names* the stage, for the database and the API, and turns a stored name back into its state
+object.
+
+**Rejected alternatives:**
+- *A status enum and a `switch` in every method:* the rules of one stage are scattered across all the methods, and
+  the compiler cannot help when a stage is added.
+- *Behaviour on the enum constants (each constant overriding methods):* close, but the states need the challenge's
+  package-private operations and would mix the stage's name (stored, shown) with its behaviour.
+- *A generic state-machine library (Spring Statemachine):* heavy for five stages, puts the framework into the domain
+  (forbidden by rules 1 and 2 of the specification, section 6) and hides the pattern.
+
+### Participants
+
+| GoF role | FitSync class |
+|---|---|
+| Context | `Challenge` (aggregate root) |
+| State | `ChallengeState` (sealed interface; every action refused by default) |
+| ConcreteState | `Draft`, `Inviting`, `Active`, `Finished`, `Cancelled` |
+| Clients | `CreateChallengeHandler`, `InviteToChallengeHandler`, `JoinChallengeHandler`, `CancelChallengeHandler`, `RecordChallengeWorkoutHandler`, `AdvanceChallengesHandler` (sent by `ChallengeScheduler`) |
+
+### Class diagram
+Source: [`diagrams/pattern-state.puml`](diagrams/pattern-state.puml) · PNG: `diagrams/png/pattern-state.png`.
+State diagram (the life cycle): [`diagrams/state-challenge.puml`](diagrams/state-challenge.puml) · PNG:
+`diagrams/png/state-challenge.png`
+
+### Code
+- [`Challenge`](../backend/src/main/java/com/fitsync/social/domain/Challenge.java),
+  [`ChallengeState`](../backend/src/main/java/com/fitsync/social/domain/ChallengeState.java),
+  [`Draft`](../backend/src/main/java/com/fitsync/social/domain/Draft.java), [`Inviting`](../backend/src/main/java/com/fitsync/social/domain/Inviting.java),
+  [`Active`](../backend/src/main/java/com/fitsync/social/domain/Active.java), [`Finished`](../backend/src/main/java/com/fitsync/social/domain/Finished.java),
+  [`Cancelled`](../backend/src/main/java/com/fitsync/social/domain/Cancelled.java), [`ChallengeStatus`](../backend/src/main/java/com/fitsync/social/domain/ChallengeStatus.java)
+- [`AdvanceChallengesHandler`](../backend/src/main/java/com/fitsync/social/application/AdvanceChallengesHandler.java),
+  [`ChallengeScheduler`](../backend/src/main/java/com/fitsync/social/infrastructure/ChallengeScheduler.java),
+  [`RecordChallengeWorkoutHandler`](../backend/src/main/java/com/fitsync/social/application/RecordChallengeWorkoutHandler.java)
+
+### Tests
+- [`ChallengeStateTest`](../backend/src/test/java/com/fitsync/social/domain/ChallengeStateTest.java): **every action tried in every stage**: invite,
+  join, cancel, start, finish and counting a workout each succeed only where the stage allows it, and **a refusal
+  changes nothing** (same stage, same participants, no event).
+- [`ChallengeTest`](../backend/src/test/java/com/fitsync/social/domain/ChallengeTest.java): a whole challenge from creation to its results, with
+  `ChallengeStarted` and `ChallengeFinished`; called off with fewer than 2 people; workouts outside the dates do not
+  count.
+- [`ChallengeProgressHandlersTest`](../backend/src/test/java/com/fitsync/social/application/ChallengeProgressHandlersTest.java): with a fixed clock,
+  the scheduled run starts, calls off and finishes challenges on the right day; a second run changes nothing.
+- [`ChallengeApiTest`](../backend/src/test/java/com/fitsync/social/web/ChallengeApiTest.java),
+  [`ChallengeFlowApiTest`](../backend/src/test/java/com/fitsync/social/web/ChallengeFlowApiTest.java): over HTTP; after a cancel, joining is refused
+  with `join-closed`; a workout completed in Training counts in the active challenge.
 
 ---
 
