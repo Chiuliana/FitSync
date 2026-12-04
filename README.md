@@ -9,7 +9,7 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Phase 1, end of week 8 — the whole backend and the web app of the demo flow:
+Phase 1, week 9 — the whole backend, the web app of the demo flow and its demo data:
 - **Identity:** registration, JWT login, roles (client, coach, admin), profile with the client's goal
 - **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
   and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
@@ -37,7 +37,10 @@ Phase 1, end of week 8 — the whole backend and the web app of the demo flow:
   Adapter, Facade, Decorator, Strategy, Observer, State, Command, Chain of Responsibility, Template Method (see
   [`docs/patterns.md`](docs/patterns.md))
 
-Next: week 9, testing and documentation: demo data (seed), coverage, `docs/patterns.md` and the pattern diagrams.
+Week 9: demo data loaded by `docker compose up` (see the walk-through below).
+
+Next: the web screens for the rest of the backend (account, training, nutrition, reports, coach plans), then the
+reports, presentations and video.
 
 ## Run it
 ```bash
@@ -52,27 +55,25 @@ Web app while developing: with the API running, `cd web && npm install && npm ru
 http://localhost:5173 (the dev server forwards `/api` to the API and reloads on every change).
 
 ## Demo walk-through
-Until the demo data arrives (week 9), create the accounts once (any email and an 8+ character password):
-```bash
-curl -X POST http://localhost:8080/api/v1/auth/register -H "Content-Type: application/json" \
-  -d '{"email":"coach@example.com","password":"demo-2026","role":"COACH"}'
-curl -X POST http://localhost:8080/api/v1/auth/register -H "Content-Type: application/json" \
-  -d '{"email":"client@example.com","password":"demo-2026","role":"CLIENT"}'
-curl -X POST http://localhost:8080/api/v1/auth/register -H "Content-Type: application/json" \
-  -d '{"email":"friend@example.com","password":"demo-2026","role":"CLIENT"}'
-```
-1. **Coach** (`coach@example.com`): **Invite client** → `client@example.com`.
-2. **Client:** accept the coach's invitation on Today; **Start workout**, log a few sets, **Complete**: the
-   progression engine proposes the next weight.
-3. **Coach:** the suggestion is in the queue: **Approve**, **Modify** or **Block**.
-4. **Client:** the next workout starts with the approved weight prefilled; **Log weight** from Today and see the
-   7-day average on Body metrics.
-5. **Client ↔ friend:** on **Social**, add `friend@example.com`; the friend accepts. Create a challenge with them;
-   the friend joins; the scheduled job starts it on the start date, and each completed workout moves the leaderboard.
+`docker compose up` loads demo data the first time it starts (the `demo` profile): four accounts with four weeks of
+workouts, meals, water and weigh-ins, a coach's plan, friends and challenges, all dated from the day it was loaded.
+Every account has the password `demo-2026`:
 
+| Account | Role | What it shows |
+|---|---|---|
+| `ana@fitsync.test` | Client | The main client: plan from Maria, workout history and records, meals and water, weight trend, friend Dan, a request from Radu, an active and an open challenge |
+| `maria@fitsync.test` | Coach | Clients Ana and Radu (and an invitation to Dan); suggestions waiting for review |
+| `dan@fitsync.test` | Client | Ana's friend; shares his workouts with friends; has a pending invitation from Maria |
+| `radu@fitsync.test` | Client | Maria's second client, on a machine plan |
 
-API documentation (Swagger UI): http://localhost:8080/swagger-ui.html. Log in with `POST /api/v1/auth/login`,
-then paste the `accessToken` into **Authorize** to try the protected endpoints.
+1. **Ana:** Today shows her plan day, calories, water and weight; **Start workout**, log the sets (prefilled from the
+   suggestions), **Complete**: the progression engine proposes the next weights.
+2. **Maria** (on a laptop): the new suggestions are in the queue: **Approve**, **Modify** or **Block**.
+3. **Ana:** the next workout starts with the approved weights; **Log weight** and see the 7-day average.
+4. **Ana ↔ Dan:** on **Social**, compare the last four weeks with Dan, open the active challenge (the workout just
+   completed counts), or join Dan's open one; the scheduled job starts and finishes challenges by date.
+
+To start again with fresh data dated from today: `docker compose down -v`, then `docker compose up`.
 
 ## Test
 ```bash
