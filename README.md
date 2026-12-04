@@ -9,7 +9,8 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Phase 1, week 9 — the whole backend, the web app of the demo flow and its demo data:
+**Phase 1 is complete** (checkpoint met on 4 December 2026, see [`docs/checkpoint.md`](docs/checkpoint.md)), and every
+backend feature has its web screen. The backend:
 - **Identity:** registration, JWT login, roles (client, coach, admin), profile with the client's goal
 - **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
   and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
@@ -28,19 +29,24 @@ Phase 1, week 9 — the whole backend, the web app of the demo flow and its demo
   (10 per hour) and sent only after the transaction commits
 - **Reporting:** the client's daily dashboard (calories, macros, water, workouts, weight, goal) in one call; weekly
   and monthly reports for the client, a per-client report for the coach, and CSV export
-- **Web (React + TypeScript, installable PWA):** mobile-first client screens: Today (plan day, calories and macros,
-  water, weight), body metrics with the 30-day weight chart and weight logging, the active workout with the next set
-  prefilled from the suggestion and undo/redo, Social (friends, the comparison through the privacy Proxy) and
-  challenges (create, invite, join, the life-cycle stepper, the leaderboard); the coach's desktop screen: invite
-  clients, review suggestions (approve, modify, block), the clients' progress. Served by nginx in its own container
 - **Patterns implemented (15 of 15):** Builder, Prototype, Factory Method, Abstract Factory, Composite, Proxy,
   Adapter, Facade, Decorator, Strategy, Observer, State, Command, Chain of Responsibility, Template Method (see
   [`docs/patterns.md`](docs/patterns.md))
 
-Week 9: demo data loaded by `docker compose up` (see the walk-through below).
+The web app (React + TypeScript, installable PWA, served by nginx in its own container), built from the
+[UI design](docs/ui-design.md):
 
-Next: the web screens for the rest of the backend (account, training, nutrition, reports, coach plans), then the
-reports, presentations and video.
+| Who | Screens |
+|---|---|
+| Everyone | Sign in, Create account (client or coach) |
+| Client (mobile, bottom bar Today · Train · Eat · Social · Me) | **Today** (week strip, plan day, calories and macros, water, weight, a coach's invitation) · **Onboarding / profile setup** (body data, BMR formula with a preview, goal, activity) · **Body metrics** (30-day chart) and **Log weight** · **Workouts** (the assigned plan) · **Exercise library**, **Exercise detail**, **Exercise history** (records, chart, strategy) · **Active workout** (one exercise at a time, suggestion prefilled, undo/redo, edit a set, rest timer) · **Workout complete** · **Nutrition day** (target, macros, water, meals, earlier days) · **Add food** (catalogue, my recipes, manual entry), **Food detail**, **Recipe builder** (foods and sub-recipes) · **Social** (friends, requests, comparison) · **Friend profile** · **Create challenge**, **Challenge** (life-cycle stepper, leaderboard) · **Profile** (reports with CSV) · **Weekly / monthly report** · **Privacy** · **Notifications** |
+| Coach (desktop, sidebar Clients · Plan templates · Reports) | **Clients** (summary, invite a client, suggestion queue with Approve / Modify / Block, clients table) · **Plan templates** (week by week, Duplicate, Clone & assign with per-client sets and reps) · **Template builder** · **Client progress** (week or month, 8 weeks of volume, CSV) |
+
+Shown as placeholders, future work: photos (Media: a default illustration instead), PDF export, notification
+preferences, exporting and deleting personal data (GDPR), body measurements. Not built: the administrator screens
+(the admin role exists in security; its UI is Phase 2).
+
+Next: the deliverables (week 10): the patterns and architecture reports, their presentations and the video.
 
 ## Run it
 ```bash
@@ -66,12 +72,31 @@ Every account has the password `demo-2026`:
 | `dan@fitsync.test` | Client | Ana's friend; shares his workouts with friends; has a pending invitation from Maria |
 | `radu@fitsync.test` | Client | Maria's second client, on a machine plan |
 
-1. **Ana:** Today shows her plan day, calories, water and weight; **Start workout**, log the sets (prefilled from the
-   suggestions), **Complete**: the progression engine proposes the next weights.
-2. **Maria** (on a laptop): the new suggestions are in the queue: **Approve**, **Modify** or **Block**.
-3. **Ana:** the next workout starts with the approved weights; **Log weight** and see the 7-day average.
-4. **Ana ↔ Dan:** on **Social**, compare the last four weeks with Dan, open the active challenge (the workout just
-   completed counts), or join Dan's open one; the scheduled job starts and finishes challenges by date.
+**Client: Ana** (`ana@fitsync.test`, phone-sized window)
+1. **Today:** the week strip, Maria's plan day with its first suggestion, calories and macros against the target,
+   water, weight. **Start workout**: one exercise at a time, the next set prefilled from the suggestion; log sets,
+   try **Undo** / **Redo**, change a logged set, open the **rest timer**, then **Complete workout**: totals, new
+   records and the next targets chosen by the progression engine.
+2. **Train:** the plan week by week; the **exercise library** → an exercise → its **history** (record, chart,
+   strategy).
+3. **Eat:** the day's meals and water (**+250 ml**); **Add food** → search "oat" → pick a portion → add; open
+   **My recipes**, or build a new **recipe** with a sub-recipe (the Composite pattern).
+4. **Weight card** → **Body metrics** → **Log weight**.
+5. **Social:** compare four weeks with Dan, **View profile** (only what Dan shares with friends: the Proxy),
+   answer Radu's request, open the active challenge (the workout just completed counts) or join Dan's open one.
+6. **Me:** profile and goal, the weekly and monthly **reports** (open one, Export CSV), **Privacy** (set Workouts to
+   Private, then open Ana's profile from Dan's account: the Proxy hides them), **Notifications**.
+
+**Coach: Maria** (`maria@fitsync.test`, laptop window)
+7. **Clients:** Ana's new suggestions are in the queue: **Approve**, **Modify** or **Block**; invite a client by
+   email; click a client's name for their **progress report**.
+8. **Plan templates:** open the template, **Duplicate** it or build a new one; **Clone & assign** to Radu with
+   "Adjust sets and reps for this client": the client gets an adjusted copy, the template stays as it is (the
+   Prototype pattern).
+
+**Back to Ana:** the next workout starts with the weights Maria approved.
+
+**A new account:** **Create account** → the profile setup asks for body data, formula and goal, then Today.
 
 To start again with fresh data dated from today: `docker compose down -v`, then `docker compose up`.
 

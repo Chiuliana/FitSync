@@ -2,7 +2,12 @@
 
 Nov 11, 2026 · Design canvas: https://claude.ai/artifact/T7a1NrKs8Dt98dSecUwRsc
 
-This document records the agreed UI design for FitSync. The canvas is the source of truth for visuals; this doc is the reference for building the React + TypeScript PWA (Tailwind + shadcn/ui, Recharts) and for the report and presentation. All UI copy is in English.
+> **Status, 4 December 2026.** Every backend feature has its screen, built from the canvas (decision of
+> 4 December 2026). Where the backend has nothing for a part of an artboard, the screen leaves it out or shows a
+> placeholder; section 8 lists what was adapted. The colour `pulse` (#58F670) is **not used** in the app: lime and
+> chalk take its places.
+
+This document records the agreed UI design for FitSync. The canvas is the source of truth for visuals; this doc is the reference for building the React + TypeScript PWA (Tailwind; no component or chart library) and for the report and presentation. All UI copy is in English.
 
 ## 1. Design principles
 
@@ -25,12 +30,12 @@ This document records the agreed UI design for FitSync. The canvas is the source
 | `chalk` | `#FCFCFC` | Primary text, secondary buttons (dark text on it) |
 | `muted` | `#A3A39B` | Secondary text (≥ 4.5:1 on ground) |
 | `lime` (primary) | `#B2EE37` | Primary buttons, active tab, selection, suggestions "Increase" |
-| `pulse` | `#58F670` | Active training cards, personal records, success, water |
+| ~~`pulse`~~ | ~~`#58F670`~~ | Not used in the app (decision of 4 Dec 2026): what the canvas shows in it is lime, or chalk where a second colour is needed |
 | `moss` | `#1F3311` / `#22301A` | Tinted surfaces, illustration tiles, gradients (`#2A4A0E`) |
 | `olive-text` | `#C6E07A` | Deload / hold chip text, secondary accent text |
 | `danger` | `#FF4D6D` / `#FF6B85` | Destructive actions only |
 
-Chip backgrounds: lime tint `rgba(178,238,55,0.10–0.14)`, pulse tint `rgba(88,246,112,0.14)`. Text on lime/pulse/chalk is always `#0F1012`.
+Chip backgrounds: lime tint `rgba(178,238,55,0.10–0.14)`. Text on lime/chalk is always `#0F1012`.
 
 ### Typography
 
@@ -53,7 +58,7 @@ theme: {
     colors: {
       ground: '#0F1012', surface: '#1B1C1F', line: '#2A2B30',
       chalk: '#FCFCFC', muted: '#A3A39B',
-      lime: '#B2EE37', pulse: '#58F670', moss: '#22301A', olive: '#C6E07A',
+      lime: '#B2EE37', moss: '#22301A', olive: '#C6E07A',
       danger: '#FF4D6D',
     },
     fontFamily: { display: ['"Inter Tight"', 'Inter', 'sans-serif'], sans: ['Inter', 'system-ui', 'sans-serif'] },
@@ -72,7 +77,7 @@ theme: {
 | Value picker | − / value / + with neighbouring values faded above/below | Active workout (weight, reps) |
 | Stepper card | Large number with − / + (44–56 px buttons) | Profile setup, food grams, log weight, challenge goal |
 | Segmented control | Pill track with white active segment | Tabs, durations, privacy levels, strategies |
-| Status chips | Increase (lime), Hold (grey), Deload (olive), New PR (pulse), visibility | Suggestions, records, privacy |
+| Status chips | Increase (lime), Hold (grey), Deload (olive), New PR (lime), visibility | Suggestions, records, privacy |
 | Illustration tile | Moss radial gradient + line-art SVG; optional "My photo" badge | Exercise/food lists, detail screens, rest timer |
 | Ring timer | 300 px progress ring with large countdown | Rest timer |
 | Desktop sidebar | Logo, role badge, nav items (active = lime pill) | Coach and admin pages |
@@ -155,7 +160,7 @@ All 30 functional requirements have at least one screen. The style guide is the 
 
 ## 6. Illustrations and photos
 
-- 11 line-art SVG illustrations (lime figure `#B2EE37`, equipment `#D9D9D2`, motion arrows `#58F670`, transparent background): bench press, squat, lat pulldown, lateral raise, leg press, deadlift; salmon, oats, yogurt, rice bowl, protein bar. They are uploaded as assets on the canvas; for the codebase, store them in `web/public/illustrations/` and reference them from `Exercise.illustrationKey` / `Food.illustrationKey`.
+- 11 line-art SVG illustrations (lime figure `#B2EE37`, equipment `#D9D9D2`, motion arrows in lime, transparent background): bench press, squat, lat pulldown, lateral raise, leg press, deadlift; salmon, oats, yogurt, rice bowl, protein bar. They are uploaded as assets on the canvas; for the codebase, store them in `web/public/illustrations/` and reference them from `Exercise.illustrationKey` / `Food.illustrationKey`.
 - Rule: show the default illustration until the user adds a photo; a "My photo" badge marks items with user photos. Machine photos attach to the exercise (and optionally a session) via the Media module (`PhotoUploaded`, FR-06, FR-23).
 - Photo visibility follows the user's privacy setting for "Photos" (default Private).
 
@@ -166,4 +171,32 @@ All 30 functional requirements have at least one screen. The style guide is the 
 - **Rest timer** runs client-side; default rest per exercise comes from the plan template (e.g. 2:30 for compounds).
 - **Privacy (Proxy):** UI never renders hidden data; the API returns explicit "not shared" markers that map to the dashed locked placeholders.
 - **Accessibility:** real buttons/links/inputs, `aria-label` on icon buttons, text contrast ≥ 4.5:1, tap targets ≥ 44 px.
-- **Charts:** Recharts with lime (you / primary) vs grey `#6E6F68` (comparison), dashed grid `#2A2B30`.
+- **Charts:** small hand-written SVG charts (no chart library), lime (you / primary) vs grey (comparison), grid `#2A2B30`.
+
+## 8. What was built, and what was adapted (4 December 2026)
+
+Every client and coach artboard has its screen. The rules followed:
+
+- **Only what the backend has.** A part of an artboard with no endpoint behind it is left out, or shown disabled with
+  "later" when the user would look for it. Nothing is faked.
+- **Photos are future work** (Media, FR-06, FR-23): exercises and foods show a default illustration; "Photos later"
+  marks where a photo would go.
+- **PDF export is future work** (FR-28): a disabled "PDF later" button next to Export CSV.
+- **No `pulse` green:** lime, or chalk for a second series.
+
+| Artboard | Adapted |
+|---|---|
+| Dashboard | The week strip shows the days trained (no weekly target in the API) |
+| ExerciseDetail, ExerciseHistory | No estimated 1RM or volume records (Phase 2, FR-08), no cues or machine settings |
+| ActiveWorkout | No offline queue indicator (NFR-06, Phase 2) |
+| FoodSearch, FoodDetail | No barcode, "Recent" list or thumbnails; Open Food Facts results come through the backend's search |
+| RecipeBuilder | No portions: the totals are for the whole recipe, and logging it takes the grams eaten |
+| BodyMetrics, LogBodyMetrics | Weight only; measurements and progress photos are Phase 2 |
+| Social, FriendProfile | The comparison has volume and workouts (no records or consistency); no "friends since", streak, remove or block |
+| CreateChallenge | Workout challenges only (no volume or streak types) |
+| Profile | Notification preferences (FR-25) and GDPR export / delete (FR-30) shown disabled |
+| WeeklyReport | Days on target and the report's notes instead of the protein average, planned workouts and records |
+| PlanBuilder | Templates are not edited once saved (Duplicate instead); per-client changes are sets and reps; no 1RMs, machine swap or approval switch |
+| CoachClientReport | 8 weeks of volume; the report's rows and notes instead of session details; no coach comments (Phase 2) |
+| AdminUsers, AdminCatalog, AdminModeration | Not built: the administration UI is Phase 2 (FR-29, FR-30) |
+
