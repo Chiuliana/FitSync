@@ -125,3 +125,27 @@ export function CameraIcon(props: IconProps) {
 export function ForkIcon(props: IconProps) {
   return <Stroke {...props}><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 0-3 2-3 5s1 4 3 4v9" /></Stroke>
 }
+
+export function HistoryIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /></Stroke>
+}
+
+export function TimerIcon(props: IconProps) {
+  return <Stroke {...props}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></Stroke>
+}
+
+export function UndoIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></Stroke>
+}
+
+export function RedoIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M15 14l5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h3" /></Stroke>
+}
+
+export function CheckIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M5 12l5 5 9-10" /></Stroke>
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M6 9l6 6 6-6" /></Stroke>
+}

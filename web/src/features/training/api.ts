@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../shared/api/client'
 import { useAuth } from '../../shared/auth/AuthContext'
-import type { Exercise, SetDraft, Suggestion, Workout } from './types'
+import type { Exercise, ExerciseHistory, SetDraft, Suggestion, Workout } from './types'
 
 /**
  * The training screens' server state (TanStack Query). Every change to a workout answers with the whole workout,
@@ -53,18 +53,54 @@ export function useSuggestions(exerciseIds: string[]) {
   return useQueries({ queries: exerciseIds.map((exerciseId) => suggestionQuery(api, exerciseId)) })
 }
 
+/** What a new workout starts with: a name (a plan day's, kept as the workout's notes) and the exercises to add. */
+export interface WorkoutStart {
+  name?: string
+  exerciseIds?: string[]
+}
+
+/**
+ * Starts a workout (FR-05). From a plan day it is named after the day and its exercises are added one by one, so
+ * the client starts logging at once; a free workout starts empty.
+ */
 export function useStartWorkout() {
   const { api } = useAuth()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => api<Workout>('/api/v1/workouts', { method: 'POST', body: {} }),
+    mutationFn: async ({ name, exerciseIds = [] }: WorkoutStart = {}) => {
+      let workout = await api<Workout>('/api/v1/workouts', { method: 'POST', body: name ? { notes: name } : {} })
+      for (const exerciseId of exerciseIds) {
+        workout = await api<Workout>(`/api/v1/workouts/${workout.id}/exercises`, { method: 'POST', body: { exerciseId } })
+      }
+      return workout
+    },
     onSuccess: (workout) => queryClient.setQueryData(workoutKey(workout.id), workout),
+  })
+}
+
+/** The client's history with one exercise and its maximum-weight record (FR-08). */
+export function useExerciseHistory(exerciseId: string) {
+  const { api } = useAuth()
+  return useQuery({
+    queryKey: ['exercise-history', exerciseId],
+    queryFn: () => api<ExerciseHistory>(`/api/v1/exercises/${exerciseId}/history`),
+  })
+}
+
+export function useExerciseHistories(exerciseIds: string[]) {
+  const { api } = useAuth()
+  return useQueries({
+    queries: exerciseIds.map((exerciseId) => ({
+      queryKey: ['exercise-history', exerciseId],
+      queryFn: () => api<ExerciseHistory>(`/api/v1/exercises/${exerciseId}/history`),
+    })),
   })
 }
 
 export type WorkoutChange =
   | { kind: 'addExercise'; exerciseId: string }
   | { kind: 'addSet'; sessionExerciseId: string; draft: SetDraft }
+  | { kind: 'editSet'; setId: string; draft: SetDraft }
   | { kind: 'removeSet'; setId: string }
   | { kind: 'undo' }
   | { kind: 'redo' }
@@ -93,6 +129,13 @@ export function useChangeWorkout(workoutId: string) {
             },
           })
         }
+        case 'editSet': {
+          const { draft } = change
+          return api<Workout>(`${base}/sets/${change.setId}`, {
+            method: 'PUT',
+            body: { weightKg: draft.weightKg, reps: draft.reps, rpe: draft.warmup ? null : draft.rpe, warmup: draft.warmup },
+          })
+        }
         case 'removeSet':
           return api<Workout>(`${base}/sets/${change.setId}`, { method: 'DELETE' })
         case 'undo':
@@ -111,6 +154,7 @@ export function useChangeWorkout(workoutId: string) {
           queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
           queryClient.invalidateQueries({ queryKey: ['week'] }),
           queryClient.invalidateQueries({ queryKey: ['challenges'] }),
+          queryClient.invalidateQueries({ queryKey: ['exercise-history'] }),
         ])
       }
     },

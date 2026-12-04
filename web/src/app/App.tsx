@@ -11,6 +11,10 @@ import { ChallengeDetailPage } from '../features/social/ChallengeDetailPage'
 import { CreateChallengePage } from '../features/social/CreateChallengePage'
 import { SocialPage } from '../features/social/SocialPage'
 import { ActiveWorkoutPage } from '../features/training/ActiveWorkoutPage'
+import { ExerciseDetailPage } from '../features/training/ExerciseDetailPage'
+import { ExerciseHistoryPage } from '../features/training/ExerciseHistoryPage'
+import { ExerciseLibraryPage } from '../features/training/ExerciseLibraryPage'
+import { WorkoutsPage } from '../features/training/WorkoutsPage'
 import { HomeRoute } from './HomeRoute'
 import { RequireAuth } from './RequireAuth'
 
@@ -23,6 +27,10 @@ export const routes: RouteObject[] = [
     { path: '/me', page: <ProfilePage /> },
     { path: '/me/privacy', page: <PrivacyPage /> },
     { path: '/notifications', page: <NotificationsPage /> },
+    { path: '/train', page: <WorkoutsPage /> },
+    { path: '/exercises', page: <ExerciseLibraryPage /> },
+    { path: '/exercises/:exerciseId', page: <ExerciseDetailPage /> },
+    { path: '/exercises/:exerciseId/history', page: <ExerciseHistoryPage /> },
   ].map(({ path, page }) => ({ path, element: <RequireAuth>{page}</RequireAuth> })),
   {
     path: '/',

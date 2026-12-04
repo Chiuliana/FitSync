@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../app/App'
 import { Providers } from '../../app/Providers'
-import { clientDay, dashboard, NO_PLAN, NO_PROFILE, NO_TARGET, URL, week, weights } from '../../test/clientDay'
+import { BENCH, clientDay, dashboard, NO_PLAN, NO_PROFILE, NO_TARGET, URL, week, weights } from '../../test/clientDay'
 import { fakeBackend, type Handler } from '../../test/fakeBackend'
 import { clientToken } from '../../test/tokens'
 
@@ -148,17 +148,21 @@ describe('Today', () => {
     expect(await screen.findByRole('link', { name: /Finish setting up/ })).toHaveAttribute('href', '/onboarding')
   })
 
-  it('starts a workout even when the day could not be read', async () => {
-    const { router } = renderToday(clientDay({
+  it('starts the plan day with its exercises, even when the day could not be read', async () => {
+    const started = { id: 'w1', startedAt: '', completedAt: null, notes: 'Push Day A', exercises: [], canUndo: false,
+      canRedo: false }
+    const { requests, router } = renderToday(clientDay({
       [URL.dashboard]: () => ({ status: 500, body: { detail: 'Something went wrong' } }),
-      'POST /api/v1/workouts': () => ({ status: 201, body: { id: 'w1', startedAt: '', completedAt: null,
-        exercises: [], canUndo: false, canRedo: false } }),
+      'POST /api/v1/workouts': () => ({ status: 201, body: started }),
+      'POST /api/v1/workouts/w1/exercises': () => ({ status: 201, body: started }),
     }))
 
     // A server error is asked once more (retryOnce), so the message comes after the second answer.
     expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent('Something went wrong')
     await userEvent.click(screen.getByRole('button', { name: 'Start workout' }))
 
-    expect(router.state.location.pathname).toBe('/workouts/w1')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/workouts/w1'))
+    expect(requests.find((request) => request.url === '/api/v1/workouts')?.body).toEqual({ notes: 'Push Day A' })
+    expect(requests.find((request) => request.url === '/api/v1/workouts/w1/exercises')?.body).toEqual({ exerciseId: BENCH })
   })
 })

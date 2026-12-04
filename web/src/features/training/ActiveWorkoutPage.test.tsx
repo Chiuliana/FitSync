@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -107,7 +107,7 @@ describe('the active workout', () => {
     expect(within(bench).getByLabelText('Reps')).toHaveTextContent('5')
     expect(screen.getByRole('button', { name: 'Complete workout' })).toBeDisabled()
 
-    await user.click(within(bench).getByRole('button', { name: 'Log set' }))           // tap 1: done
+    await user.click(within(bench).getByRole('button', { name: /^Log set/ }))           // tap 1: done
 
     expect(await within(bench).findByText('× 5')).toBeInTheDocument()
     expect(requests.find((r) => r.url === `${W}/sets`)?.body).toEqual(
@@ -116,8 +116,10 @@ describe('the active workout', () => {
     await user.click(screen.getByRole('button', { name: 'Complete workout' }))
 
     expect(await screen.findByRole('heading', { name: 'Well done!' })).toBeInTheDocument()
-    expect(screen.getByText('1 exercises · 1 working sets')).toBeInTheDocument()
-    expect(await screen.findByText('Increase · 85 kg × 5')).toBeInTheDocument()         // the new suggestion
+    expect(screen.getByRole('region', { name: 'Totals' })).toHaveTextContent('Duration60 minVolume413 kgSets1')
+    const next = screen.getByRole('list', { name: 'Next session' })                       // the new suggestion
+    expect(await within(next).findByText('Double · 82.5 → 85 kg × 5')).toBeInTheDocument()
+    expect(within(next).getByText('Increase')).toBeInTheDocument()
   })
 
   it('changes the weight, reps and RPE in a few taps, and logs a warm-up without RPE', async () => {
@@ -126,19 +128,19 @@ describe('the active workout', () => {
     renderAt('/workouts/w1')
     const user = userEvent.setup()
     const bench = await screen.findByRole('region', { name: 'Barbell Bench Press' })
-    await within(bench).findByText('82.5 kg')
+    expect(await within(bench).findByLabelText('Weight')).toHaveTextContent('82.5 kg')
 
     await user.click(within(bench).getByRole('button', { name: 'Less weight' }))
     await user.click(within(bench).getByRole('button', { name: 'More reps' }))
     await user.click(within(bench).getByRole('button', { name: '9' }))
-    await user.click(within(bench).getByRole('button', { name: 'Log set' }))
+    await user.click(within(bench).getByRole('button', { name: /^Log set/ }))
     await within(bench).findByText('× 6')
 
     await user.click(within(bench).getByRole('button', { name: 'More weight' }))
     await user.click(within(bench).getByRole('button', { name: 'Less reps' }))
     await user.click(within(bench).getByLabelText('Warm-up'))
     expect(within(bench).getByRole('button', { name: '9' })).toBeDisabled()
-    await user.click(within(bench).getByRole('button', { name: 'Log set' }))
+    await user.click(within(bench).getByRole('button', { name: /^Log set/ }))
     await within(bench).findByText('warm-up')
 
     const sets = requests.filter((r) => r.url === `${W}/sets`).map((r) => r.body)
@@ -157,7 +159,7 @@ describe('the active workout', () => {
     const bench = await screen.findByRole('region', { name: 'Barbell Bench Press' })
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
 
-    await user.click(await within(bench).findByRole('button', { name: 'Log set' }))
+    await user.click(await within(bench).findByRole('button', { name: /^Log set/ }))
     await within(bench).findByText('× 5')
     await user.click(screen.getByRole('button', { name: 'Undo' }))
 
@@ -184,11 +186,11 @@ describe('the active workout', () => {
     const user = userEvent.setup()
     const bench = await screen.findByRole('region', { name: 'Barbell Bench Press' })
 
-    await user.click(await within(bench).findByRole('button', { name: 'Log set' }))
+    await user.click(await within(bench).findByRole('button', { name: /^Log set/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The weight must be a multiple of 2.5 kg')
 
     await user.click(within(bench).getByRole('button', { name: 'Remove set 1' }))
-    expect(await within(bench).findByText('81 kg')).toBeInTheDocument()                   // prefilled again from the suggestion
+    await waitFor(() => expect(within(bench).getByLabelText('Weight')).toHaveTextContent('81 kg'))   // prefilled again from the suggestion
     expect(requests.some((r) => r.method === 'DELETE')).toBe(true)
   })
 
@@ -218,7 +220,7 @@ describe('the active workout', () => {
     await user.click(screen.getByRole('button', { name: /Barbell Back Squat/ }))
 
     const squat = await screen.findByRole('region', { name: 'Barbell Back Squat' })
-    expect(await within(squat).findByRole('button', { name: 'Log set' })).toBeInTheDocument()
+    expect(await within(squat).findByRole('button', { name: /^Log set/ })).toBeInTheDocument()
     expect(within(squat).queryByTestId('suggestion')).toBeNull()
     expect(within(squat).getByLabelText('Reps')).toHaveTextContent('8')
   })
@@ -230,7 +232,7 @@ describe('the active workout', () => {
     renderAt('/workouts/w1')
 
     expect(await screen.findByRole('heading', { name: 'Well done!' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to today' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Done' })).toHaveAttribute('href', '/')
   })
 
   it('explains a workout that is not there, without asking twice', async () => {

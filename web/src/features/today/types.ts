@@ -47,6 +47,7 @@ export interface WeekReport {
 
 /** `GET /api/v1/me/plan` (FR-17): the client's own copy of the plan their coach assigned. */
 export interface PlanAssignment {
+  coachId: string
   startDate: string
   plan: {
     name: string

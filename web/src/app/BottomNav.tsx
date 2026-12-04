@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { HomeIcon, UserIcon, UsersIcon } from '../shared/ui/icons'
+import { DumbbellIcon, HomeIcon, UserIcon, UsersIcon } from '../shared/ui/icons'
 
 interface NavItem {
   to: string
@@ -11,12 +11,14 @@ interface NavItem {
 }
 
 /**
- * The destinations the app has so far. The design also shows Train and Nutrition; they join when their screens
+ * The destinations the app has so far. The design also shows Nutrition; it joins when its screens
  * exist, rather than leading nowhere.
  */
 const ITEMS: NavItem[] = [
   { to: '/', label: 'Today', icon: <HomeIcon />,
     owns: (path) => path === '/' || path.startsWith('/body') || path.startsWith('/notifications') },
+  { to: '/train', label: 'Train', icon: <DumbbellIcon size={22} />,
+    owns: (path) => path.startsWith('/train') || path.startsWith('/exercises') || path.startsWith('/workouts') },
   { to: '/social', label: 'Social', icon: <UsersIcon size={22} />,
     owns: (path) => path.startsWith('/social') || path.startsWith('/challenges') },
   { to: '/me', label: 'Me', icon: <UserIcon size={22} />, owns: (path) => path.startsWith('/me') },
