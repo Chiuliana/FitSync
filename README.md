@@ -11,7 +11,8 @@ Master's project — modular monolith with hexagonal modules and 15 GoF design p
 ## Status
 **Phase 1 is complete** (checkpoint met on 4 December 2026, see [`docs/checkpoint.md`](docs/checkpoint.md)), and every
 backend feature has its web screen. The backend:
-- **Identity:** registration, JWT login, roles (client, coach, admin), profile with the client's goal
+- **Identity:** registration, JWT login with a refresh token (Phase 2: the session renews itself for 7 days),
+  roles (client, coach, admin), profile with the client's goal
 - **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
   and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
 - **Nutrition:** food search (local catalogue + Open Food Facts), recipes made of foods and sub-recipes,

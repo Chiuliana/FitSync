@@ -11,7 +11,7 @@ import { PasswordField } from './PasswordField'
  * no password reset, so there is no "forgot password" link.
  */
 export function LoginPage() {
-  const { session, signIn } = useAuth()
+  const { session, restoring, signIn } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
@@ -22,6 +22,9 @@ export function LoginPage() {
     onSuccess: () => navigate(from, { replace: true }),
   })
 
+  if (restoring) {
+    return null                                        // a kept session is being renewed
+  }
   if (session && !login.isPending) {
     return <Navigate to={from} replace />
   }

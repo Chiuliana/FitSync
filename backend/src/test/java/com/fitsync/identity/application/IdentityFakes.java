@@ -1,5 +1,9 @@
 package com.fitsync.identity.application;
 
+import com.fitsync.identity.domain.RefreshToken;
+import com.fitsync.identity.domain.RefreshTokenRepository;
+import java.util.UUID;
+
 import com.fitsync.identity.domain.AccessToken;
 import com.fitsync.identity.domain.AccessTokenIssuer;
 import com.fitsync.identity.domain.Email;
@@ -68,6 +72,29 @@ final class IdentityFakes {
         @Override
         public AccessToken issue(User user) {
             return new AccessToken("token-for-" + user.email().value(), EXPIRES_AT);
+        }
+    }
+
+    /** Keeps tokens by the hash of their secret, like the real table. */
+    static final class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
+        final Map<String, RefreshToken> tokens = new HashMap<>();
+
+        @Override
+        public Optional<RefreshToken> findByHash(String tokenHash) {
+            return Optional.ofNullable(tokens.get(tokenHash));
+        }
+
+        @Override
+        public void save(RefreshToken token) {
+            tokens.put(token.tokenHash(), token);
+        }
+
+        @Override
+        public void revokeFamily(UUID familyId, Instant now) {
+            tokens.replaceAll((hash, token) -> token.familyId().equals(familyId) && token.revokedAt().isEmpty()
+                    ? RefreshToken.reconstitute(token.id(), token.userId(), token.familyId(), token.tokenHash(),
+                    token.issuedAt(), token.expiresAt(), token.usedAt().orElse(null), now)
+                    : token);
         }
     }
 

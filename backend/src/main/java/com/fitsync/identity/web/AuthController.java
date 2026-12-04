@@ -1,7 +1,10 @@
 package com.fitsync.identity.web;
 
 import com.fitsync.identity.application.LogInCommand;
+import com.fitsync.identity.application.LogOutCommand;
 import com.fitsync.identity.application.LoggedIn;
+import com.fitsync.identity.application.RefreshOutcome;
+import com.fitsync.identity.application.RefreshSessionCommand;
 import com.fitsync.identity.application.RegisterUserCommand;
 import com.fitsync.identity.application.RegisteredUser;
 import com.fitsync.sharedkernel.CommandDispatcher;
@@ -16,7 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Registration and login (FR-01, FR-02). Both endpoints are open to everyone (see SecurityConfiguration).
+ * Registration, login, session refresh and sign-out (FR-01, FR-02). All four are open to everyone (see
+ * SecurityConfiguration): refresh and sign-out are proven by the refresh token in the body, not by an access token.
  * The controller only translates: JSON → command → dispatcher → HTTP status and JSON.
  */
 @RestController
@@ -37,9 +41,23 @@ class AuthController {
         }
     }
 
-    record TokenResponse(String accessToken, String tokenType, Instant expiresAt) {
+    record RefreshRequest(String refreshToken) {
+        @Override
+        public String toString() {
+            return "RefreshRequest[refreshToken=******]";
+        }
+    }
+
+    record TokenResponse(String accessToken, String tokenType, Instant expiresAt, String refreshToken,
+                         Instant refreshExpiresAt) {
         static TokenResponse bearer(LoggedIn loggedIn) {
-            return new TokenResponse(loggedIn.accessToken(), "Bearer", loggedIn.expiresAt());
+            return new TokenResponse(loggedIn.accessToken(), "Bearer", loggedIn.expiresAt(), loggedIn.refreshToken(),
+                    loggedIn.refreshExpiresAt());
+        }
+
+        @Override
+        public String toString() {
+            return "TokenResponse[accessToken=******, expiresAt=" + expiresAt + ", refreshToken=******]";
         }
     }
 
@@ -64,5 +82,22 @@ class AuthController {
             case Result.Success<LoggedIn>(LoggedIn loggedIn) -> ResponseEntity.ok(TokenResponse.bearer(loggedIn));
             case Result.Failure<LoggedIn>(DomainError error) -> IdentityProblems.toResponse(error);
         };
+    }
+
+    @PostMapping("/refresh")
+    ResponseEntity<?> refresh(@RequestBody RefreshRequest request) {
+        return switch (commands.dispatch(new RefreshSessionCommand(request.refreshToken()))) {
+            case Result.Success<RefreshOutcome>(RefreshOutcome.Renewed(LoggedIn loggedIn)) ->
+                    ResponseEntity.ok(TokenResponse.bearer(loggedIn));
+            case Result.Success<RefreshOutcome>(RefreshOutcome.ReuseDetected(DomainError error)) ->
+                    IdentityProblems.toResponse(error);                       // the same answer as any other refusal
+            case Result.Failure<RefreshOutcome>(DomainError error) -> IdentityProblems.toResponse(error);
+        };
+    }
+
+    @PostMapping("/logout")
+    ResponseEntity<Void> logOut(@RequestBody RefreshRequest request) {
+        commands.dispatch(new LogOutCommand(request.refreshToken()));
+        return ResponseEntity.noContent().build();
     }
 }

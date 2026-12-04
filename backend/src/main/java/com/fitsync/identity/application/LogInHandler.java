@@ -1,7 +1,5 @@
 package com.fitsync.identity.application;
 
-import com.fitsync.identity.domain.AccessToken;
-import com.fitsync.identity.domain.AccessTokenIssuer;
 import com.fitsync.identity.domain.Email;
 import com.fitsync.identity.domain.IdentityErrors;
 import com.fitsync.identity.domain.Password;
@@ -11,7 +9,8 @@ import com.fitsync.sharedkernel.CommandHandler;
 import com.fitsync.sharedkernel.Result;
 
 /**
- * Logs a user in (FR-01): checks the password against the stored hash and issues an access token.
+ * Logs a user in (FR-01): checks the password against the stored hash and starts a session: an access token
+ * and the first refresh token of a new family.
  * <p>
  * Every reason to refuse (malformed email, unknown email, wrong password) returns the same
  * {@link IdentityErrors#CREDENTIALS_INVALID}, so an attacker cannot use the login form to discover
@@ -21,12 +20,12 @@ public final class LogInHandler implements CommandHandler<LogInCommand, Result<L
 
     private final UserRepository users;
     private final PasswordHasher passwordHasher;
-    private final AccessTokenIssuer tokenIssuer;
+    private final SessionIssuer sessions;
 
-    public LogInHandler(UserRepository users, PasswordHasher passwordHasher, AccessTokenIssuer tokenIssuer) {
+    public LogInHandler(UserRepository users, PasswordHasher passwordHasher, SessionIssuer sessions) {
         this.users = users;
         this.passwordHasher = passwordHasher;
-        this.tokenIssuer = tokenIssuer;
+        this.sessions = sessions;
     }
 
     @Override
@@ -43,12 +42,7 @@ public final class LogInHandler implements CommandHandler<LogInCommand, Result<L
         var password = new Password(command.password());
         return users.findByEmail(email)
                 .filter(user -> passwordHasher.matches(password, user.passwordHash()))
-                .map(tokenIssuer::issue)
-                .map(LogInHandler::toLoggedIn)
+                .map(user -> Result.success(sessions.start(user)))
                 .orElseGet(() -> Result.failure(IdentityErrors.CREDENTIALS_INVALID));
-    }
-
-    private static Result<LoggedIn> toLoggedIn(AccessToken token) {
-        return Result.success(new LoggedIn(token.value(), token.expiresAt()));
     }
 }

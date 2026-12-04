@@ -14,12 +14,14 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param secret         the key that signs and checks tokens (HMAC-SHA256); whoever knows it can forge tokens
  * @param issuer         written into every token and checked when a token comes back
  * @param accessTokenTtl how long a token is valid (NFR-01: 15 minutes)
+ * @param refreshTokenTtl how long a refresh token can renew the session without the password (FR-01: 7 days)
  */
 @ConfigurationProperties("fitsync.security.jwt")
 record JwtProperties(
         String secret,
         @DefaultValue("fitsync") String issuer,
-        @DefaultValue("15m") Duration accessTokenTtl) {
+        @DefaultValue("15m") Duration accessTokenTtl,
+        @DefaultValue("7d") Duration refreshTokenTtl) {
 
     /** HS256 needs a key of at least 256 bits. */
     static final int MIN_SECRET_BYTES = 32;
@@ -43,6 +45,7 @@ record JwtProperties(
 
     @Override
     public String toString() {
-        return "JwtProperties[secret=******, issuer=" + issuer + ", accessTokenTtl=" + accessTokenTtl + "]";
+        return "JwtProperties[secret=******, issuer=" + issuer + ", accessTokenTtl=" + accessTokenTtl
+                + ", refreshTokenTtl=" + refreshTokenTtl + "]";
     }
 }

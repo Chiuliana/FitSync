@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiDownload, saveFile } from '../../shared/api/client'
+import { saveFile } from '../../shared/api/client'
 import { useAuth } from '../../shared/auth/AuthContext'
 import type { Report, ReportPeriod } from '../reports/types'
 import type { Draft } from './planDraft'
@@ -79,9 +79,9 @@ export function useClientWeeks(clientId: string | null, dates: string[]) {
 
 /** The client's report as CSV (FR-28); PDF is future work. */
 export function useExportClientCsv() {
-  const { session } = useAuth()
+  const { download } = useAuth()
   return useMutation({
     mutationFn: async ({ clientId, period, date }: { clientId: string; period: ReportPeriod; date: string }) =>
-      saveFile(await apiDownload(`/api/v1/reports/export?format=csv&period=${period}&clientId=${clientId}&date=${date}`, session?.token)),
+      saveFile(await download(`/api/v1/reports/export?format=csv&period=${period}&clientId=${clientId}&date=${date}`)),
   })
 }
