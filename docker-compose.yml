@@ -3,7 +3,7 @@
 #                                  web app: http://localhost:3000, API: http://localhost:8080, mail: http://localhost:8025
 #   docker compose up postgres     only the database, to run the backend from the IDE
 #   docker compose down            stop (data is kept in the postgres-data volume)
-#   docker compose down -v         stop and delete the data
+#   docker compose down -v         stop and delete the data (the next start loads fresh demo data, dated from today)
 # Settings come from .env (copy .env.example); the defaults below are for local development only.
 
 name: fitsync
@@ -44,7 +44,8 @@ services:
       mailpit:
         condition: service_started
     environment:
-      SPRING_PROFILES_ACTIVE: docker
+      # docker: the containers' addresses; demo: loads the demo accounts and data once (DemoDataSeeder)
+      SPRING_PROFILES_ACTIVE: docker,demo
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fitsync}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-fitsync}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-fitsync}
