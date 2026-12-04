@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { daysAgo } from '../../shared/dates'
 import { InviteClientForm } from './InviteClientForm'
 import type { ClientProgress, CoachLink } from './types'
@@ -48,7 +49,13 @@ export function ClientsCard({ links, progress, today }: ClientsCardProps) {
                 return (
                   <tr key={link.id} className="bg-[#1e1f23]">
                     <td className="rounded-l-[18px] p-3">
-                      <b className="block">{link.clientEmail.split('@')[0]}</b>
+                      {link.status === 'ACTIVE' ? (
+                        <Link to={`/coach/reports?clientId=${link.clientId}`} className="block font-bold text-chalk">
+                          {link.clientEmail.split('@')[0]} <span aria-hidden="true" className="text-muted">›</span>
+                        </Link>
+                      ) : (
+                        <b className="block">{link.clientEmail.split('@')[0]}</b>
+                      )}
                       <span className="text-xs text-muted">{link.clientEmail}</span>
                     </td>
                     {link.status === 'PENDING' ? (

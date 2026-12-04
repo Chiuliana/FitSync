@@ -1,15 +1,26 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../shared/auth/AuthContext'
-import { LogoMark, UsersIcon } from '../../shared/ui/icons'
+import { CalendarIcon, ChartIcon, LogoMark, UsersIcon } from '../../shared/ui/icons'
+import { useCoachLinks } from './api'
+
+const ITEMS = [
+  { to: '/', label: 'Clients', icon: <UsersIcon size={18} />, owns: (path: string) => path === '/' },
+  { to: '/coach/templates', label: 'Plan templates', icon: <CalendarIcon size={18} />,
+    owns: (path: string) => path.startsWith('/coach/templates') },
+  { to: '/coach/reports', label: 'Reports', icon: <ChartIcon size={18} />, owns: (path: string) => path.startsWith('/coach/reports') },
+]
 
 /**
  * The coach's frame (ui-design canvas: CoachClients), desktop-first: a sidebar with the logo, the navigation and the
- * coach's card, and the page beside it. On a narrow screen the sidebar wraps above the page. The navigation lists
- * only what Phase 1 has: Clients (plan templates, reports and notifications screens are not part of the demo).
+ * coach's card, and the page beside it. On a narrow screen the sidebar wraps above the page. The navigation is the
+ * design's: Clients, Plan templates and Reports; a page can add its own list below it (the templates).
  */
-export function CoachLayout({ activeClients, children }: { activeClients: number; children: ReactNode }) {
+export function CoachLayout({ sidebar, children }: { sidebar?: ReactNode; children: ReactNode }) {
   const { session, signOut } = useAuth()
+  const { pathname } = useLocation()
+  const links = useCoachLinks()
+  const activeClients = (links.data ?? []).filter((link) => link.status === 'ACTIVE').length
   const name = (session?.email ?? '').split('@')[0]
   return (
     <div className="flex min-h-dvh flex-wrap">
@@ -21,13 +32,20 @@ export function CoachLayout({ activeClients, children }: { activeClients: number
             Coach
           </span>
         </div>
-        <nav aria-label="Main">
-          <Link to="/" aria-current="page"
-            className="flex h-11 items-center gap-2.5 rounded-full bg-lime px-3.5 text-sm font-semibold text-ground">
-            <UsersIcon size={18} />
-            Clients
-          </Link>
+        <nav aria-label="Main" className="flex flex-col gap-1.5">
+          {ITEMS.map((item) => {
+            const active = item.owns(pathname)
+            return (
+              <Link key={item.to} to={item.to} aria-current={active ? 'page' : undefined}
+                className={`flex h-11 items-center gap-2.5 rounded-full px-3.5 text-sm ${
+                  active ? 'bg-lime font-semibold text-ground' : 'text-[#d4d4ce]'}`}>
+                {item.icon}
+                {item.label}
+              </Link>
+            )
+          })}
         </nav>
+        {sidebar}
         <div className="mt-auto flex items-center gap-2.5 rounded-[22px] bg-surface p-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-line text-[13px] font-semibold text-olive-text">
             {name.slice(0, 2).toUpperCase()}

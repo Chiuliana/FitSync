@@ -34,7 +34,7 @@ export function CoachHomePage() {
   const found = needle ? shown.filter((link) => link.clientEmail.toLowerCase().includes(needle)) : shown
 
   return (
-    <CoachLayout activeClients={active.length}>
+    <CoachLayout>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <span className="text-[13px] text-muted">{longDay(today)}</span>

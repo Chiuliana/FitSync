@@ -21,6 +21,9 @@ import { ExerciseDetailPage } from '../features/training/ExerciseDetailPage'
 import { ExerciseHistoryPage } from '../features/training/ExerciseHistoryPage'
 import { ExerciseLibraryPage } from '../features/training/ExerciseLibraryPage'
 import { WorkoutsPage } from '../features/training/WorkoutsPage'
+import { CoachReportPage } from '../features/coach/CoachReportPage'
+import { PlanBuilderPage } from '../features/coach/PlanBuilderPage'
+import { PlanTemplatesPage } from '../features/coach/PlanTemplatesPage'
 import { HomeRoute } from './HomeRoute'
 import { RequireAuth } from './RequireAuth'
 
@@ -36,6 +39,9 @@ export const routes: RouteObject[] = [
     { path: '/social/friends/:friendId', page: <FriendProfilePage /> },
     { path: '/notifications', page: <NotificationsPage /> },
     { path: '/train', page: <WorkoutsPage /> },
+    { path: '/coach/templates', page: <PlanTemplatesPage /> },
+    { path: '/coach/templates/new', page: <PlanBuilderPage /> },
+    { path: '/coach/reports', page: <CoachReportPage /> },
     { path: '/nutrition', page: <NutritionPage /> },
     { path: '/nutrition/add', page: <FoodSearchPage /> },
     { path: '/nutrition/item', page: <FoodDetailPage /> },
