@@ -1,9 +1,12 @@
 package com.fitsync.social.infrastructure;
 
 import com.fitsync.social.application.AnswerFriendRequestHandler;
+import com.fitsync.social.application.ChangePrivacyHandler;
 import com.fitsync.social.application.GetFriendsHandler;
+import com.fitsync.social.application.GetPrivacyHandler;
 import com.fitsync.social.application.SendFriendRequestHandler;
 import com.fitsync.social.domain.FriendshipRepository;
+import com.fitsync.social.domain.PrivacySettingsRepository;
 import com.fitsync.social.domain.UserDirectory;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -32,5 +35,16 @@ class SocialConfiguration {
     @Bean
     GetFriendsHandler getFriendsHandler(FriendshipRepository friendships, UserDirectory users) {
         return new GetFriendsHandler(friendships, users);
+    }
+
+    /** Privacy settings (FR-20). */
+    @Bean
+    ChangePrivacyHandler changePrivacyHandler(PrivacySettingsRepository settings) {
+        return new ChangePrivacyHandler(settings);
+    }
+
+    @Bean
+    GetPrivacyHandler getPrivacyHandler(PrivacySettingsRepository settings) {
+        return new GetPrivacyHandler(settings);
     }
 }
