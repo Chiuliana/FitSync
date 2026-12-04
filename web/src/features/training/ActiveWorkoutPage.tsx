@@ -48,7 +48,7 @@ export function ActiveWorkoutPage() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-6 pb-32">
       <header className="flex items-center justify-between px-1">
         <div>
-          <p className="text-xs font-semibold tracking-[0.08em] text-pulse uppercase">Active workout</p>
+          <p className="text-xs font-semibold tracking-[0.08em] text-lime uppercase">Active workout</p>
           <h1 className="font-display text-3xl font-bold tracking-tight">Today</h1>
         </div>
         <div className="flex gap-2">

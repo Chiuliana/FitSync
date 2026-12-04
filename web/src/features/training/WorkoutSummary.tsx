@@ -12,7 +12,7 @@ export function WorkoutSummary({ workout, catalogue }: { workout: Workout; catal
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 py-8">
       <header>
-        <p className="text-xs font-semibold tracking-[0.08em] text-pulse uppercase">Workout complete</p>
+        <p className="text-xs font-semibold tracking-[0.08em] text-lime uppercase">Workout complete</p>
         <h1 className="font-display mt-1 text-3xl font-bold tracking-tight">Well done!</h1>
         <p className="mt-2 text-muted">
           {workout.exercises.length} exercises · {workingSets.length} working sets

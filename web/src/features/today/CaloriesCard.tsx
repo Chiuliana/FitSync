@@ -19,8 +19,8 @@ export function CaloriesCard({ nutrition, target }: CaloriesCardProps) {
       </h2>
       <CalorieRing eaten={nutrition.kcal} target={nutrition.targetKcal} remaining={nutrition.remainingKcal} />
       <dl className="flex flex-col gap-1.5 text-[11px] text-muted">
-        <Macro label="Protein" grams={nutrition.proteinG} target={target?.proteinG ?? null} barClass="bg-pulse" />
-        <Macro label="Carbs" grams={nutrition.carbsG} target={target?.carbsG ?? null} barClass="bg-lime" />
+        <Macro label="Protein" grams={nutrition.proteinG} target={target?.proteinG ?? null} barClass="bg-lime" />
+        <Macro label="Carbs" grams={nutrition.carbsG} target={target?.carbsG ?? null} barClass="bg-chalk" />
       </dl>
     </section>
   )

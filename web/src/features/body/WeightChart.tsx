@@ -6,7 +6,7 @@ const BOX = { width: 330, height: 150, padding: 8, left: 34 }
 
 /**
  * The weight chart of Body metrics (ui-design canvas; FR-15): a grey dot for each weigh-in, the 7-day average as the
- * lime line (steadier than one weigh-in), and today's weigh-in as a bigger green dot. Three dashed lines carry the
+ * lime line (steadier than one weigh-in), and today's weigh-in as a bigger white dot. Three dashed lines carry the
  * weights. Drawn as plain SVG: one line and some dots do not need a chart library.
  */
 export function WeightChart({ days, today }: { days: WeightDay[]; today: string }) {
@@ -50,14 +50,14 @@ export function WeightChart({ days, today }: { days: WeightDay[]; today: string 
             className="stroke-lime" data-testid="average-line" />
         )}
         {todayDot && (
-          <circle cx={todayDot.x} cy={todayDot.y} r={6} strokeWidth={2} className="fill-pulse stroke-surface"
+          <circle cx={todayDot.x} cy={todayDot.y} r={6} strokeWidth={2} className="fill-chalk stroke-surface"
             data-testid="today-dot" />
         )}
       </svg>
       <figcaption className="flex gap-3.5 text-[11px] text-muted">
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-[#7c7c74]" />Daily</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-[3px] w-3.5 rounded-sm bg-lime" />7-day average</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-pulse" />Today</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-chalk" />Today</span>
       </figcaption>
     </figure>
   )

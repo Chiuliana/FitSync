@@ -37,7 +37,7 @@ export function PlanCard({ next, doneThisWeek, training }: PlanCardProps) {
         aria-describedby="plan-card-details"
         disabled={start.isPending}
         onClick={() => start.mutate(undefined, { onSuccess: (workout) => navigate(`/workouts/${workout.id}`) })}
-        className="flex flex-col gap-2.5 rounded-[28px] bg-pulse p-[18px] text-left text-ground disabled:opacity-70"
+        className="flex flex-col gap-2.5 rounded-[28px] bg-lime p-[18px] text-left text-ground disabled:opacity-70"
       >
         <span id="plan-card-details" className="flex flex-col gap-2.5">
           <span className="flex justify-between text-xs font-semibold">

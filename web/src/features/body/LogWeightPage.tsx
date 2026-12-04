@@ -83,9 +83,7 @@ function WeightForm({ today, startKg }: { today: string; startKg: number }) {
         </div>
         {previous && delta !== null && (
           <span
-            className={`inline-flex h-7 items-center rounded-full px-3 text-xs font-semibold ${
-              delta <= 0 ? 'bg-pulse/14 text-pulse' : 'bg-lime/12 text-lime'
-            }`}
+            className="inline-flex h-7 items-center rounded-full bg-lime/12 px-3 text-xs font-semibold text-lime"
           >
             {delta > 0 ? '+' : ''}
             {delta.toFixed(1)} kg vs {daysBetween(previous.date, today) === 1 ? 'yesterday' : shortDay(previous.date)}

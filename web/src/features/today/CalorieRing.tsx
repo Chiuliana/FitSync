@@ -13,7 +13,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 /**
  * Calories as a ring that fills up to the target, with what is left in the middle (ui-design canvas: Dashboard).
- * Over the target the ring is full and the middle says how much over; without a target it shows what was eaten.
+ * Over the target the ring is full and white, and the middle says how much over; without a target it shows what was eaten.
  */
 export function CalorieRing({ eaten, target, remaining }: CalorieRingProps) {
   const share = target ? Math.min(eaten / target, 1) : 0
@@ -39,7 +39,7 @@ export function CalorieRing({ eaten, target, remaining }: CalorieRingProps) {
           strokeLinecap="round"
           strokeDasharray={`${CIRCUMFERENCE * share} ${CIRCUMFERENCE}`}
           transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
-          className={remaining !== null && remaining < 0 ? 'stroke-pulse' : 'stroke-lime'}
+          className={remaining !== null && remaining < 0 ? 'stroke-chalk' : 'stroke-lime'}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
