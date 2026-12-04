@@ -71,7 +71,10 @@ Nutrition --> Metrics : contracts\n(the weight)
 Reporting --> Training : contracts
 Reporting --> Nutrition : contracts
 Reporting --> Metrics : contracts
-Social --> Metrics : contracts\n(through the Proxy)
+Social --> Metrics : contracts\n(the weight,\nthrough the Proxy)
+Social --> Training : contracts\n(workouts,\nthrough the Proxy)
+Social --> Coaching : contracts\n(who coaches whom)
+Social --> Identity : contracts\n(accounts)
 Coaching --> Training : contracts\n(exercises, suggestions,\nworkouts)
 Coaching --> Identity : contracts\n(accounts)
 Coaching --> Metrics : contracts\n(the weight)

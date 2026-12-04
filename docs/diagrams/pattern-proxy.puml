@@ -1,0 +1,96 @@
+@startuml pattern-proxy
+title Pattern 6 – Proxy, protection (social): a client's progress shown only as their privacy settings allow (FR-20, NFR-02)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "social.domain" {
+  interface ProgressReader <<Subject>> {
+    + latestWeight(owner : UserId) : ProgressPart<Optional<WeightProgress>>
+    + recentWorkouts(owner : UserId) : ProgressPart<List<WorkoutProgress>>
+  }
+
+  class PrivacyProgressProxy <<Proxy>> {
+    - real : ProgressReader
+    - viewer : UserId
+    + latestWeight(owner) : ProgressPart<...>
+    + recentWorkouts(owner) : ProgressPart<...>
+    - mayView(owner, type : DataType) : boolean
+  }
+
+  interface "ProgressPart<T>" as ProgressPart <<sealed>>
+  class "Visible<T>" as Visible {
+    value : T
+  }
+  class "Hidden<T>" as Hidden
+
+  class PrivacySettings <<AggregateRoot>> {
+    + visibilityOf(type : DataType) : Visibility
+  }
+  enum Visibility {
+    PRIVATE
+    COACH
+    FRIENDS
+    PUBLIC
+    + allows(viewer : Relationship) : boolean
+  }
+  enum Relationship {
+    SELF
+    COACH
+    FRIEND
+    STRANGER
+  }
+  class RelationshipResolver {
+    + between(viewer, owner) : Relationship
+  }
+  interface PrivacySettingsRepository <<port>>
+}
+
+package "social.infrastructure" {
+  class DefaultProgressReader <<RealSubject>> {
+    + latestWeight(owner) : ProgressPart<...>
+    + recentWorkouts(owner) : ProgressPart<...>
+  }
+}
+
+package "social.application" {
+  class GetUserProgressHandler <<Client>> {
+    + handle(viewerId, ownerId) : UserProgressView
+  }
+}
+
+package "contracts of other modules" {
+  interface "metrics.contracts.BodyWeights" as BodyWeights
+  interface "training.contracts.Workouts" as Workouts
+}
+
+ProgressReader <|.. PrivacyProgressProxy
+ProgressReader <|.. DefaultProgressReader
+PrivacyProgressProxy o--> ProgressReader : real (only when allowed)
+PrivacyProgressProxy ..> PrivacySettingsRepository : the owner's levels
+PrivacyProgressProxy ..> RelationshipResolver : who is the viewer?
+PrivacySettingsRepository ..> PrivacySettings
+PrivacySettings ..> Visibility
+Visibility ..> Relationship
+ProgressPart <|.. Visible
+ProgressPart <|.. Hidden
+DefaultProgressReader ..> BodyWeights
+DefaultProgressReader ..> Workouts
+GetUserProgressHandler ..> PrivacyProgressProxy : creates one per viewer,\nthen asks it as a ProgressReader
+
+note right of PrivacyProgressProxy
+  For each part: allowed if
+  visibilityOf(type).allows(between(viewer, owner)).
+  Allowed → the real reader's answer, unchanged.
+  Not allowed → Hidden, and the real reader is
+  NEVER called: the data is not even loaded.
+end note
+
+note bottom of Visibility
+  Each level keeps the audience of the one before:
+  PRIVATE = self · COACH = + coach
+  FRIENDS = + friends · PUBLIC = everyone
+end note
+
+@enduml

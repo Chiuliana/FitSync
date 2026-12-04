@@ -1,0 +1,35 @@
+@startuml state-challenge
+title Challenge life cycle (FR-22) – complements the State pattern class diagram
+
+hide empty description
+
+[*] --> Draft : create\n(start date not in the past;\nthe creator joins)
+
+Draft --> Inviting : invite(friend)\n[creator; an accepted friend]
+Draft --> Cancelled : cancel [creator]
+Draft --> Cancelled : start date reached\n(nobody invited)
+
+Inviting --> Inviting : invite(friend) [creator]\njoin [invited person]
+Inviting --> Active : start date reached\n[≥ 2 joined] / ChallengeStarted
+Inviting --> Cancelled : start date reached\n[fewer than 2 joined]
+Inviting --> Cancelled : cancel [creator]
+
+Active --> Active : workout completed\n[joined; between the dates] / +1
+Active --> Finished : end date passed\n/ ChallengeFinished
+
+Finished --> [*]
+Cancelled --> [*]
+
+state Draft : only the creator is in
+state Inviting : friends join; workouts do not count yet
+state Active : the only stage where workouts count;\nno invite, join or cancel
+state Finished : results final; every action refused
+state Cancelled : every action refused
+
+note bottom of Active
+  "start date reached" and "end date passed" are checked by the
+  scheduled job (ChallengeScheduler, every hour at minute 5),
+  with "today" from the Clock.
+end note
+
+@enduml

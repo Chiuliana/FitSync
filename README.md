@@ -9,7 +9,7 @@ the system suggests weight increases automatically when the user progresses.
 Master's project — modular monolith with hexagonal modules and 15 GoF design patterns.
 
 ## Status
-Phase 1, end of week 5 — the client's daily flow, coaching, and the first screen:
+Phase 1, end of week 6 — the client's daily flow, coaching, social, and the first screens:
 - **Identity:** registration, JWT login, roles (client, coach, admin), profile with the client's goal
 - **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
   and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
@@ -19,12 +19,17 @@ Phase 1, end of week 5 — the client's daily flow, coaching, and the first scre
 - **Coaching:** plan templates (weeks → days → exercises), a coach–client link by invitation, a personalised copy of
   a template assigned to each client, the coach's review of progression suggestions (approve, modify, block), and
   the client's progress (12 weeks of training volume, body weight, suggestions to review)
+- **Social:** friend requests by email (send, accept, reject); privacy settings for each kind of data (weight,
+  photos, workouts, nutrition: Private, Coach, Friends or Public, private by default), applied by a protection Proxy
+  when someone views a client's progress; challenges between friends ("N workouts in D days") with invitations,
+  workouts counted automatically from Training, and a scheduled job that starts and finishes them by date
 - **Web (React + TypeScript):** sign in, and the active workout screen: the next set prefilled from the suggestion,
   undo/redo, and the new suggestions when the workout is completed
-- **Patterns implemented (9 of 15):** Builder, Prototype, Abstract Factory, Composite, Adapter, Strategy, Observer,
-  Command, Chain of Responsibility (see [`docs/patterns.md`](docs/patterns.md))
+- **Patterns implemented (11 of 15):** Builder, Prototype, Abstract Factory, Composite, Proxy, Adapter, Strategy,
+  Observer, State, Command, Chain of Responsibility (see [`docs/patterns.md`](docs/patterns.md))
 
-Next: week 6, Social (friends, privacy through the Proxy, challenges with the State pattern).
+Next: week 7, Notification and Reporting (in-app and email notifications with the decorators; dashboard, reports
+and CSV export). Patterns: Factory Method, Decorator, Facade, Template Method.
 
 ## Run it
 ```bash
