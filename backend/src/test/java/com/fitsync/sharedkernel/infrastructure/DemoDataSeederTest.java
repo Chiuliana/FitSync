@@ -133,10 +133,33 @@ class DemoDataSeederTest {
     }
 
     @Test
+    void thePhaseTwoFeaturesHaveDemoData() throws Exception {
+        var ana = signIn("ana@fitsync.test");
+        var maria = signIn("maria@fitsync.test");
+        var admin = signIn("admin@fitsync.test");
+
+        read(ana, "/api/v1/exercises/" + BENCH + "/history")                           // FR-08: all three records
+                .andExpect(jsonPath("$.estimatedOneRepMax.weightKg").value(notNullValue()))
+                .andExpect(jsonPath("$.bestVolume.weightKg").value(notNullValue()));
+        read(ana, "/api/v1/body-measurements?days=60").andExpect(jsonPath("$.length()").value(4));     // FR-14
+        read(ana, "/api/v1/me/session-comments").andExpect(jsonPath("$.length()").value(2));            // FR-18
+        read(maria, "/api/v1/coach/clients/" + ANA + "/comments").andExpect(jsonPath("$.length()").value(2));
+        read(ana, "/api/v1/blocks").andExpect(jsonPath("$[0].email").value("lena@fitsync.test"));      // FR-19
+        read(ana, "/api/v1/me/notification-preferences")                                                 // FR-25
+                .andExpect(jsonPath("$.preferences.PROGRESSION_SUGGESTION.EMAIL").value(false))
+                .andExpect(jsonPath("$.preferences.PROGRESSION_SUGGESTION.IN_APP").value(true));
+        read(admin, "/api/v1/admin/users")                                                               // FR-29
+                .andExpect(jsonPath("$[?(@.email == 'lena@fitsync.test')].status", hasItem("SUSPENDED")));
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(
+                        "{\"email\": \"lena@fitsync.test\", \"password\": \"" + DemoDataSeeder.PASSWORD + "\"}"))
+                .andExpect(status().isForbidden());                                    // suspended
+    }
+
+    @Test
     void loadsOnlyOnce() {
         assertThat(seeder.seed()).isFalse();                                           // the app already loaded it
         assertThat(jdbc.queryForObject("SELECT count(*) FROM identity.user_account WHERE email LIKE '%@fitsync.test'",
-                Integer.class)).isEqualTo(5);
+                Integer.class)).isEqualTo(6);
     }
 
     private String signIn(String email) throws Exception {
