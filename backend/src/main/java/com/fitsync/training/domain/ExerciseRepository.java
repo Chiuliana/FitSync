@@ -10,4 +10,7 @@ public interface ExerciseRepository {
     List<Exercise> findAll();
 
     Optional<Exercise> findById(ExerciseId id);
+
+    /** Adds the exercise to the catalogue or replaces it (FR-29: the administrator's catalogue). */
+    void save(Exercise exercise);
 }

@@ -35,6 +35,13 @@ class JpaUserRepository implements UserRepository {
     }
 
     @Override
+    public List<User> findAll() {
+        return jpa.findAll(org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "registeredAt")).stream()
+                .map(UserMapper::toDomain).toList();
+    }
+
+    @Override
     public void save(User user) {
         jpa.save(UserMapper.toEntity(user));
     }

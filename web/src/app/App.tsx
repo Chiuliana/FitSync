@@ -20,11 +20,13 @@ import { ActiveWorkoutPage } from '../features/training/ActiveWorkoutPage'
 import { ExerciseDetailPage } from '../features/training/ExerciseDetailPage'
 import { ExerciseHistoryPage } from '../features/training/ExerciseHistoryPage'
 import { ExerciseLibraryPage } from '../features/training/ExerciseLibraryPage'
+import { WorkoutHistoryPage } from '../features/training/WorkoutHistoryPage'
 import { WorkoutsPage } from '../features/training/WorkoutsPage'
 import { CoachReportPage } from '../features/coach/CoachReportPage'
 import { PlanBuilderPage } from '../features/coach/PlanBuilderPage'
 import { PlanTemplatesPage } from '../features/coach/PlanTemplatesPage'
 import { HomeRoute } from './HomeRoute'
+import { AdminUsersPage } from '../features/admin/AdminUsersPage'
 import { RequireAuth } from './RequireAuth'
 
 /** The app's pages. Exported separately so tests can mount them in a memory router. */
@@ -39,6 +41,8 @@ export const routes: RouteObject[] = [
     { path: '/social/friends/:friendId', page: <FriendProfilePage /> },
     { path: '/notifications', page: <NotificationsPage /> },
     { path: '/train', page: <WorkoutsPage /> },
+    { path: '/train/history', page: <WorkoutHistoryPage /> },
+    { path: '/admin/users', page: <AdminUsersPage /> },
     { path: '/coach/templates', page: <PlanTemplatesPage /> },
     { path: '/coach/templates/new', page: <PlanBuilderPage /> },
     { path: '/coach/reports', page: <CoachReportPage /> },

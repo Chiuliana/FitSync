@@ -59,9 +59,20 @@ export interface SetDraft {
 }
 
 /** `GET /api/v1/exercises/{id}/history` (FR-08): the client's completed workouts with the exercise, newest first. */
+/** A personal record: its value in kg (for the volume, weight × reps added up) and the workout it was set in. */
+export interface RecordView {
+  weightKg: number
+  workoutId: string
+  achievedAt: string
+}
+
 export interface ExerciseHistory {
   exerciseId: string
   /** The heaviest working set ever, and the workout it was lifted in; `null` before the first one. */
-  maxWeight: { weightKg: number; workoutId: string; achievedAt: string } | null
+  maxWeight: RecordView | null
+  /** The best estimated one-rep max (Epley), from sets of at most 12 reps; `null` before the first one. */
+  estimatedOneRepMax?: RecordView | null
+  /** The most weight × reps in one workout; `null` before the first one. */
+  bestVolume?: RecordView | null
   workouts: { workoutId: string; completedAt: string; sets: WorkoutSet[] }[]
 }

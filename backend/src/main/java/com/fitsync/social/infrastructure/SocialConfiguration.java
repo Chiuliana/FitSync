@@ -22,6 +22,9 @@ import com.fitsync.social.domain.ProgressReader;
 import com.fitsync.social.domain.RelationshipResolver;
 import com.fitsync.social.domain.UserDirectory;
 import java.time.Clock;
+import com.fitsync.social.application.BlockUserHandler;
+import com.fitsync.social.application.GetBlocksHandler;
+import com.fitsync.social.domain.BlockRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -35,8 +38,8 @@ class SocialConfiguration {
     /** Friend requests (FR-19). */
     @Bean
     SendFriendRequestHandler sendFriendRequestHandler(FriendshipRepository friendships, UserDirectory users,
-                                                      Clock clock) {
-        return new SendFriendRequestHandler(friendships, users, clock);
+                                                      Clock clock, BlockRepository blocks) {
+        return new SendFriendRequestHandler(friendships, users, clock, blocks);
     }
 
     @Bean
@@ -63,8 +66,9 @@ class SocialConfiguration {
 
     /** A client's progress, seen through the privacy Proxy (FR-20). */
     @Bean
-    RelationshipResolver relationshipResolver(FriendshipRepository friendships, CoachDirectory coaches) {
-        return new RelationshipResolver(friendships, coaches);
+    RelationshipResolver relationshipResolver(FriendshipRepository friendships, CoachDirectory coaches,
+                                              BlockRepository blocks) {
+        return new RelationshipResolver(friendships, coaches, blocks);
     }
 
     /** {@code realReader} is the only {@link ProgressReader} bean: the {@code DefaultProgressReader}. */
@@ -114,5 +118,16 @@ class SocialConfiguration {
     AdvanceChallengesHandler advanceChallengesHandler(ChallengeRepository challenges, DomainEventDispatcher events,
                                                       Clock clock) {
         return new AdvanceChallengesHandler(challenges, events, clock);
+    }
+
+    @Bean
+    BlockUserHandler blockUserHandler(BlockRepository blocks, FriendshipRepository friendships, UserDirectory users,
+                                      Clock clock) {
+        return new BlockUserHandler(blocks, friendships, users, clock);
+    }
+
+    @Bean
+    GetBlocksHandler getBlocksHandler(BlockRepository blocks, UserDirectory users) {
+        return new GetBlocksHandler(blocks, users);
     }
 }

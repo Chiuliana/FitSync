@@ -6,6 +6,7 @@ import com.fitsync.social.domain.ProgressReader;
 import com.fitsync.social.domain.UserId;
 import com.fitsync.social.domain.WeightProgress;
 import com.fitsync.social.domain.WorkoutProgress;
+import com.fitsync.training.contracts.PersonalRecords;
 import com.fitsync.training.contracts.Workouts;
 import java.time.Clock;
 import java.time.Duration;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * <b>Proxy pattern – the Real Subject.</b> Fetches a client's progress through the public contracts of Body Metrics
- * ({@code BodyWeights}) and Training ({@code Workouts}). It knows nothing about privacy and always answers with the
+ * ({@code BodyWeights}) and Training ({@code Workouts}, {@code PersonalRecords}). It knows nothing about privacy and always answers with the
  * data: it is only ever reached through {@link com.fitsync.social.domain.PrivacyProgressProxy}.
  */
 @Component
@@ -26,11 +27,13 @@ class DefaultProgressReader implements ProgressReader {
 
     private final BodyWeights bodyWeights;
     private final Workouts workouts;
+    private final PersonalRecords records;
     private final Clock clock;
 
-    DefaultProgressReader(BodyWeights bodyWeights, Workouts workouts, Clock clock) {
+    DefaultProgressReader(BodyWeights bodyWeights, Workouts workouts, PersonalRecords records, Clock clock) {
         this.bodyWeights = bodyWeights;
         this.workouts = workouts;
+        this.records = records;
         this.clock = clock;
     }
 
@@ -42,8 +45,11 @@ class DefaultProgressReader implements ProgressReader {
 
     @Override
     public ProgressPart<List<WorkoutProgress>> recentWorkouts(UserId owner) {
-        return ProgressPart.visible(workouts.completedSince(owner.value(), clock.instant().minus(RECENT)).stream()
-                .map(w -> new WorkoutProgress(w.id(), w.completedAt(), w.exercises(), w.workingSets(), w.volumeKg()))
+        var since = clock.instant().minus(RECENT);
+        var recordsByWorkout = records.standingRecordsByWorkout(owner.value(), since);
+        return ProgressPart.visible(workouts.completedSince(owner.value(), since).stream()
+                .map(w -> new WorkoutProgress(w.id(), w.completedAt(), w.exercises(), w.workingSets(), w.volumeKg(),
+                        recordsByWorkout.getOrDefault(w.id(), 0)))
                 .toList());
     }
 }

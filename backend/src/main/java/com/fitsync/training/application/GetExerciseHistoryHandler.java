@@ -38,7 +38,9 @@ public final class GetExerciseHistoryHandler {
         var client = new ClientId(query.clientId());
         var exercise = new ExerciseId(query.exerciseId());
         var history = ExerciseHistory.of(exercise, sessions.findCompletedWithExercise(client, exercise, MAX_WORKOUTS));
-        var record = records.findById(new PersonalRecordId(client, exercise, RecordKind.MAX_WEIGHT));
-        return Result.success(ExerciseHistoryView.of(history, record));
+        return Result.success(ExerciseHistoryView.of(history,
+                records.findById(new PersonalRecordId(client, exercise, RecordKind.MAX_WEIGHT)),
+                records.findById(new PersonalRecordId(client, exercise, RecordKind.ESTIMATED_1RM)),
+                records.findById(new PersonalRecordId(client, exercise, RecordKind.VOLUME))));
     }
 }

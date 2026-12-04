@@ -11,6 +11,29 @@ import type { Exercise, ExerciseHistory, SetDraft, Suggestion, Workout } from '.
 export const workoutKey = (id: string) => ['workout', id] as const
 export const suggestionKey = (exerciseId: string) => ['suggestion', exerciseId] as const
 
+export const historyKey = (days: number) => ['workouts', days] as const
+
+/** The client's completed workouts of the last `days` days, newest first, with their exercises and sets (FR-08). */
+/** A coach's comment on one of the client's sessions (FR-18). */
+export interface CoachComment {
+  id: string
+  workoutId: string
+  text: string
+  createdAt: string
+  coachEmail: string | null
+}
+
+/** Every coach comment on the client's own sessions, the newest first (FR-18). */
+export function useMySessionComments() {
+  const { api } = useAuth()
+  return useQuery({ queryKey: ['my-session-comments'], queryFn: () => api<CoachComment[]>('/api/v1/me/session-comments') })
+}
+
+export function useWorkoutHistory(days = 90) {
+  const { api } = useAuth()
+  return useQuery({ queryKey: historyKey(days), queryFn: () => api<Workout[]>(`/api/v1/workouts?days=${days}`) })
+}
+
 export function useWorkout(id: string) {
   const { api } = useAuth()
   return useQuery({ queryKey: workoutKey(id), queryFn: () => api<Workout>(`/api/v1/workouts/${id}`) })
@@ -155,6 +178,7 @@ export function useChangeWorkout(workoutId: string) {
           queryClient.invalidateQueries({ queryKey: ['week'] }),
           queryClient.invalidateQueries({ queryKey: ['challenges'] }),
           queryClient.invalidateQueries({ queryKey: ['exercise-history'] }),
+          queryClient.invalidateQueries({ queryKey: ['workouts'] }),
         ])
       }
     },

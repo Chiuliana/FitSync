@@ -42,7 +42,9 @@ public final class LogInHandler implements CommandHandler<LogInCommand, Result<L
         var password = new Password(command.password());
         return users.findByEmail(email)
                 .filter(user -> passwordHasher.matches(password, user.passwordHash()))
-                .map(user -> Result.success(sessions.start(user)))
+                .map(user -> user.isActive()
+                        ? Result.success(sessions.start(user))
+                        : Result.<LoggedIn>failure(IdentityErrors.ACCOUNT_SUSPENDED))   // only with the right password
                 .orElseGet(() -> Result.failure(IdentityErrors.CREDENTIALS_INVALID));
     }
 }

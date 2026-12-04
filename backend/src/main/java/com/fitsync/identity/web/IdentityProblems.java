@@ -18,6 +18,9 @@ final class IdentityProblems {
             "identity.email.taken", HttpStatus.CONFLICT,
             "identity.credentials.invalid", HttpStatus.UNAUTHORIZED,
             "identity.refresh-token.invalid", HttpStatus.UNAUTHORIZED,
+            "identity.account.suspended", HttpStatus.FORBIDDEN,
+            "identity.user.not-found", HttpStatus.NOT_FOUND,
+            "identity.admin.self", HttpStatus.CONFLICT,
             "identity.profile.not-found", HttpStatus.NOT_FOUND);
 
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {

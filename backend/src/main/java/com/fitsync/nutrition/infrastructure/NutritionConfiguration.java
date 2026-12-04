@@ -21,6 +21,7 @@ import java.net.http.HttpClient;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import com.fitsync.nutrition.application.SaveFoodHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -99,5 +100,10 @@ class NutritionConfiguration {
                 .defaultHeader(HttpHeaders.USER_AGENT, properties.userAgent())
                 .requestFactory(requests)
                 .build());
+    }
+
+    @Bean
+    SaveFoodHandler saveFoodHandler(FoodRepository foods) {
+        return new SaveFoodHandler(foods);
     }
 }

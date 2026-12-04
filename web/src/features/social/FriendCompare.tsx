@@ -4,11 +4,12 @@ import { LockIcon } from '../../shared/ui/icons'
 import { useUserProgress } from './api'
 import { weeklyTotals, type WeekTotals } from './compareWeeks'
 
-type Metric = 'volume' | 'workouts'
+type Metric = 'volume' | 'records' | 'days'
 
 const METRICS: { id: Metric; label: string; unit: string }[] = [
   { id: 'volume', label: 'Volume', unit: 'tonnes / week' },
-  { id: 'workouts', label: 'Workouts', unit: 'workouts / week' },
+  { id: 'records', label: 'PRs', unit: 'records / week' },
+  { id: 'days', label: 'Consistency', unit: 'training days / week' },
 ]
 
 interface FriendCompareProps {
@@ -20,7 +21,8 @@ interface FriendCompareProps {
 /**
  * "You vs a friend" (ui-design canvas: Social; FR-20): four weeks of volume or workouts side by side. Both sides come
  * from the progress endpoint, where the backend's privacy Proxy decides what the viewer may see; when the friend
- * keeps workouts private, the card says so instead. The design's PRs and consistency are not in the API.
+ * keeps workouts private, the card says so instead. PRs are records set that week that still stand; consistency is
+ * the number of days with a workout (FR-21).
  */
 export function FriendCompare({ meId, friendId, friendName }: FriendCompareProps) {
   const [metric, setMetric] = useState<Metric>('volume')
@@ -48,7 +50,7 @@ export function FriendCompare({ meId, friendId, friendName }: FriendCompareProps
 
   const you = weeklyTotals(mine.data.workouts.recent, today)
   const friend = weeklyTotals(theirs.data.workouts.recent, today)
-  const value = (week: WeekTotals) => (metric === 'volume' ? week.volumeKg / 1000 : week.workouts)
+  const value = (week: WeekTotals) => (metric === 'volume' ? week.volumeKg / 1000 : metric === 'records' ? week.records : week.days)
   const total = (weeks: WeekTotals[]) => weeks.reduce((sum, week) => sum + value(week), 0)
   const format = (amount: number) => (metric === 'volume' ? `${amount.toFixed(1)} t` : String(amount))
   const youTotal = total(you)
@@ -83,7 +85,7 @@ export function FriendCompare({ meId, friendId, friendName }: FriendCompareProps
         ))}
       </div>
       <div className="flex h-[150px] items-end gap-2.5" role="img"
-        aria-label={`Last four weeks of ${metric}: you ${format(youTotal)}, ${friendName} ${format(friendTotal)}`}>
+        aria-label={`Last four weeks of ${METRICS.find((option) => option.id === metric)!.label.toLowerCase()}: you ${format(youTotal)}, ${friendName} ${format(friendTotal)}`}>
         {you.map((week, index) => (
           <div key={week.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
             <div className="flex h-[124px] w-full items-end gap-[3px]">

@@ -13,6 +13,33 @@ export function useFriends() {
   return useQuery({ queryKey: FRIENDS_KEY, queryFn: () => api<Friendship[]>('/api/v1/friends') })
 }
 
+/** Someone the client blocked (FR-19). */
+export interface BlockedUser {
+  userId: string
+  email: string | null
+  blockedAt: string
+}
+
+/** The people the client blocked, the latest first. */
+export function useBlocks() {
+  const { api } = useAuth()
+  return useQuery({ queryKey: ['blocks'], queryFn: () => api<BlockedUser[]>('/api/v1/blocks') })
+}
+
+/**
+ * Blocks someone (`block: true`) or lifts it. Blocking ends the friendship, so friends, progress and challenges are
+ * read again.
+ */
+export function useBlock() {
+  const { api } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, block }: { userId: string; block: boolean }) =>
+      api(`/api/v1/blocks/${userId}`, { method: block ? 'PUT' : 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
 /** Asks the client registered with this email to be friends. */
 export function useSendFriendRequest() {
   const { api } = useAuth()

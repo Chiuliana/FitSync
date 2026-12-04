@@ -12,22 +12,25 @@ Master's project — modular monolith with hexagonal modules and 15 GoF design p
 **Phase 1 is complete** (checkpoint met on 4 December 2026, see [`docs/checkpoint.md`](docs/checkpoint.md)), and every
 backend feature has its web screen. The backend:
 - **Identity:** registration, JWT login with a refresh token (Phase 2: the session renews itself for 7 days),
-  roles (client, coach, admin), profile with the client's goal
-- **Training:** exercise catalogue, workout logging with undo/redo, history and max-weight records,
+  roles (client, coach, admin), profile with the client's goal; the administrator manages accounts (change a role,
+  suspend) and the exercise and food catalogues; GDPR: every user downloads their data or deletes their account
+- **Training:** exercise catalogue, workout logging with undo/redo, history, workout history and records
+  (max weight, estimated 1RM, volume),
   and the progression engine that suggests the next weight and reps after each workout, chosen by the client's goal
 - **Nutrition:** food search (local catalogue + Open Food Facts), recipes made of foods and sub-recipes,
   meal and water logging, and daily calorie, macro and water targets from the chosen BMR formula and the goal
-- **Body Metrics:** body weight with a 7-day moving average
+- **Body Metrics:** body weight with a 7-day moving average, body measurements (waist, chest, arm, thigh)
 - **Coaching:** plan templates (weeks → days → exercises), a coach–client link by invitation, a personalised copy of
-  a template assigned to each client, the coach's review of progression suggestions (approve, modify, block), and
+  a template assigned to each client, the coach's review of progression suggestions (approve, modify, block), comments on a client's sessions, and
   the client's progress (12 weeks of training volume, body weight, suggestions to review)
-- **Social:** friend requests by email (send, accept, reject); privacy settings for each kind of data (weight,
+- **Social:** friend requests by email (send, accept, reject), blocking a user, comparison with friends (volume,
+  records, consistency); privacy settings for each kind of data (weight,
   photos, workouts, nutrition: Private, Coach, Friends or Public, private by default), applied by a protection Proxy
   when someone views a client's progress; challenges between friends ("N workouts in D days") with invitations,
   workouts counted automatically from Training, and a scheduled job that starts and finishes them by date
 - **Notification:** in-app and email notifications (Mailpit in development) for a new plan, a personal record, a
   progression suggestion, a challenge invitation and a finished challenge; emails are logged, retried, rate-limited
-  (10 per hour) and sent only after the transaction commits
+  (10 per hour) and sent only after the transaction commits; preferences per type and channel
 - **Reporting:** the client's daily dashboard (calories, macros, water, workouts, weight, goal) in one call; weekly
   and monthly reports for the client, a per-client report for the coach, and CSV export
 - **Patterns implemented (15 of 15):** Builder, Prototype, Factory Method, Abstract Factory, Composite, Proxy,
@@ -40,12 +43,14 @@ The web app (React + TypeScript, installable PWA, served by nginx in its own con
 | Who | Screens |
 |---|---|
 | Everyone | Sign in, Create account (client or coach) |
-| Client (mobile, bottom bar Today · Train · Eat · Social · Me) | **Today** (week strip, plan day, calories and macros, water, weight, a coach's invitation) · **Onboarding / profile setup** (body data, BMR formula with a preview, goal, activity) · **Body metrics** (30-day chart) and **Log weight** · **Workouts** (the assigned plan) · **Exercise library**, **Exercise detail**, **Exercise history** (records, chart, strategy) · **Active workout** (one exercise at a time, suggestion prefilled, undo/redo, edit a set, rest timer) · **Workout complete** · **Nutrition day** (target, macros, water, meals, earlier days) · **Add food** (catalogue, my recipes, manual entry), **Food detail**, **Recipe builder** (foods and sub-recipes) · **Social** (friends, requests, comparison) · **Friend profile** · **Create challenge**, **Challenge** (life-cycle stepper, leaderboard) · **Profile** (reports with CSV) · **Weekly / monthly report** · **Privacy** · **Notifications** |
-| Coach (desktop, sidebar Clients · Plan templates · Reports) | **Clients** (summary, invite a client, suggestion queue with Approve / Modify / Block, clients table) · **Plan templates** (week by week, Duplicate, Clone & assign with per-client sets and reps) · **Template builder** · **Client progress** (week or month, 8 weeks of volume, CSV) |
+| Client (mobile, bottom bar Today · Train · Eat · Social · Me) | **Today** (week strip with any day selectable, plan day, calories and macros, water with +250 ml, weight, a coach's invitation) · **Onboarding / profile setup** (body data, BMR formula with a preview, goal, activity) · **Body metrics** (30-day chart, measurements) and **Log weight & measurements** · **Workouts** (the assigned plan) · **Workout history** (every workout, its exercises and sets, the coach's comments) · **Exercise library**, **Exercise detail**, **Exercise history** (records, chart, strategy) · **Active workout** (one exercise at a time, suggestion prefilled, undo/redo, edit a set, rest timer) · **Workout complete** · **Nutrition day** (target, macros, water, meals, earlier days) · **Add food** (catalogue, my recipes, manual entry), **Food detail**, **Recipe builder** (foods and sub-recipes) · **Social** (friends, requests, comparison) · **Friend profile** · **Create challenge**, **Challenge** (life-cycle stepper, leaderboard) · **Profile** (reports with CSV, notification preferences, export my data, delete account) · **Weekly / monthly report** · **Privacy** (with blocked users) · **Notifications** |
+| Administrator (desktop) | **Users & roles** (totals, filters, change a role, suspend / reactivate) · **Catalog** (exercises and foods, add and edit) |
+| Coach (desktop, sidebar Clients · Plan templates · Reports) | **Clients** (summary, invite a client, suggestion queue with Approve / Modify / Block, clients table) · **Plan templates** (week by week, Duplicate, Clone & assign with per-client sets and reps) · **Template builder** · **Client progress** (week or month, 8 weeks of volume, CSV, comments on sessions) |
 
-Shown as placeholders, future work: photos (Media: a default illustration instead), PDF export, notification
-preferences, exporting and deleting personal data (GDPR), body measurements. Not built: the administrator screens
-(the admin role exists in security; its UI is Phase 2).
+**Phase 2, built before the freeze:** refresh token, notification preferences, friend comparison with records and
+consistency, body measurements, coach comments on sessions, blocking, estimated 1RM and volume records, the
+administration UI, GDPR export and deletion. **Future work** (shown as placeholders where the design has them):
+photos (Media: a default illustration instead), PDF export, moderation, offline logging.
 
 Next: the deliverables (week 10): the patterns and architecture reports, their presentations and the video.
 
@@ -113,7 +118,7 @@ Every account has the password `demo-2026`:
 | `maria@fitsync.test` | Coach | Clients Ana and Radu (and an invitation to Dan); suggestions waiting for review |
 | `dan@fitsync.test` | Client | Ana's friend; shares his workouts with friends; has a pending invitation from Maria |
 | `radu@fitsync.test` | Client | Maria's second client, on a machine plan |
-| `admin@fitsync.test` | Admin | The administrator: a read-only exercise catalogue; every client and coach screen refuses this role (the administration UI is Phase 2) |
+| `admin@fitsync.test` | Admin | The administrator: users & roles and the exercise and food catalogues; every client and coach screen refuses this role |
 
 **Client: Ana** (`ana@fitsync.test`, phone-sized window)
 1. **Today:** the week strip, Maria's plan day with its first suggestion, calories and macros against the target,

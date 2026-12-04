@@ -26,7 +26,7 @@ class PersonalRecordTest {
         var record = startAtHundred();
 
         assertThat(record.id()).isEqualTo(new PersonalRecordId(CLIENT, SQUAT, RecordKind.MAX_WEIGHT));
-        assertThat(record.value()).isEqualTo(Weight.of("100"));
+        assertThat(record.value()).isEqualTo(RecordValue.of("100"));
         assertThat(record.sessionId()).isEqualTo(firstWorkout);
         assertThat(record.pullDomainEvents()).isEmpty();
     }
@@ -37,11 +37,11 @@ class PersonalRecordTest {
 
         assertThat(record.tryToBeat(Weight.of("102.5"), laterWorkout, LATER)).isTrue();
 
-        assertThat(record.value()).isEqualTo(Weight.of("102.5"));
+        assertThat(record.value()).isEqualTo(RecordValue.of("102.5"));
         assertThat(record.sessionId()).isEqualTo(laterWorkout);
         assertThat(record.achievedAt()).isEqualTo(LATER);
         assertThat(record.pullDomainEvents()).containsExactly(new PersonalRecordAchieved(CLIENT, SQUAT,
-                RecordKind.MAX_WEIGHT, Weight.of("100"), Weight.of("102.5"), laterWorkout, LATER));
+                RecordKind.MAX_WEIGHT, RecordValue.of("100"), RecordValue.of("102.5"), laterWorkout, LATER));
     }
 
     @Test
@@ -51,7 +51,7 @@ class PersonalRecordTest {
         assertThat(record.tryToBeat(Weight.of("100"), laterWorkout, LATER)).isFalse();
         assertThat(record.tryToBeat(Weight.of("95"), laterWorkout, LATER)).isFalse();
 
-        assertThat(record.value()).isEqualTo(Weight.of("100"));
+        assertThat(record.value()).isEqualTo(RecordValue.of("100"));
         assertThat(record.sessionId()).isEqualTo(firstWorkout);
         assertThat(record.achievedAt()).isEqualTo(FIRST_DAY);
         assertThat(record.pullDomainEvents()).isEmpty();

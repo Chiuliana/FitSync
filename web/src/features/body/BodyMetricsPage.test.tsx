@@ -77,6 +77,30 @@ describe('Body metrics', () => {
       .toBeGreaterThanOrEqual(2)                                                             // read again
   })
 
+  it('saves measurements with the weight, and shows each part’s latest value and change (FR-14)', async () => {
+    let saved: unknown[] = [{ date: addDays(TODAY, -7), waistCm: 84, chestCm: 98, armCm: null, thighCm: null }]
+    const { requests } = renderAt('/body/log', clientDay({
+      'POST /api/v1/body-weight': () => ({ status: 200, body: {} }),
+      'POST /api/v1/body-measurements': (body) => {
+        saved = [{ waistCm: null, chestCm: null, armCm: null, thighCm: null, ...(body as object) }, ...saved]
+        return { status: 200, body: saved[0] }
+      },
+      'GET /api/v1/body-measurements': () => ({ status: 200, body: saved }),
+    }))
+
+    await userEvent.type(await screen.findByLabelText('Waist'), '82.5')
+    await userEvent.type(screen.getByLabelText('Arm'), '33')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const latest = await screen.findByRole('list', { name: 'Latest measurements' })
+    expect(requests.find((request) => request.url === '/api/v1/body-measurements' && request.method === 'POST')?.body)
+      .toEqual({ date: TODAY, waistCm: 82.5, armCm: 33 })
+    const items = within(latest).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Waist82.5 cm−1.5')
+    expect(items[1]).toHaveTextContent('Chest98 cm')
+    expect(items[2]).toHaveTextContent('Arm33 cm')
+  })
+
   it('stays on the screen with the reason when the weight is refused, and closes back to the chart', async () => {
     const { router } = renderAt('/body/log', clientDay({
       [URL.dashboard]: () => ({ status: 200, body: dashboard({ weight: null }) }),

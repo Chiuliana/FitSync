@@ -14,7 +14,7 @@ export interface UserProgress {
   userId: string
   weight: { visible: boolean; latest: { date: string; kg: number; average7dKg: number } | null }
   /** The workouts of the last 30 days, the newest first. */
-  workouts: { visible: boolean; recent: { id: string; completedAt: string; volumeKg: number }[] }
+  workouts: { visible: boolean; recent: { id: string; completedAt: string; volumeKg: number; personalRecords?: number }[] }
 }
 
 export type ChallengeStatus = 'DRAFT' | 'INVITING' | 'ACTIVE' | 'FINISHED' | 'CANCELLED'

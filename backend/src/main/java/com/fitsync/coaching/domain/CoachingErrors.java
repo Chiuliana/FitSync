@@ -70,6 +70,13 @@ public final class CoachingErrors {
     public static final DomainError PLAN_NOT_ASSIGNED =
             new DomainError("coaching.assignment.not-found", "No plan is assigned to you yet");
 
+    public static final DomainError COMMENT_INVALID =
+            new DomainError("coaching.comment.invalid",
+                    "A comment must have 1 to " + SessionComment.MAX_LENGTH + " characters");
+
+    public static final DomainError WORKOUT_NOT_FOUND =
+            new DomainError("coaching.workout.not-found", "This client has no such completed workout");
+
     private CoachingErrors() {
     }
 }

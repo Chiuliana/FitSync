@@ -51,6 +51,11 @@ final class IdentityFakes {
         public void save(User user) {
             users.put(user.email(), user);
         }
+
+        @Override
+        public List<User> findAll() {
+            return List.copyOf(users.values());
+        }
     }
 
     /** "Hashes" by adding a prefix, which makes assertions easy to read. */

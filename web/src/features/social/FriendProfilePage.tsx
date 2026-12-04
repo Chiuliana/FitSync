@@ -1,16 +1,17 @@
-import { Link, useParams } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ClientLayout } from '../../app/ClientLayout'
 import { daysAgo, localToday } from '../../shared/dates'
 import { BackIcon, DumbbellIcon, LockIcon } from '../../shared/ui/icons'
 import { volume } from '../reports/reportMaths'
-import { useFriends, useUserProgress } from './api'
+import { useBlock, useFriends, useUserProgress } from './api'
 import { friendStats } from './friendStats'
 
 /**
  * A friend's profile (ui-design canvas: FriendProfile; FR-19, FR-20): their last 30 days, what they share with friends
  * and what they keep private. Everything comes from the progress endpoint, where the backend's privacy Proxy leaves
- * out each part the owner does not share. Photos are future work (Media). The design's records, streak, plan name,
- * "friends since" and remove or block are not in the API; the number of active weeks takes the streak's place.
+ * out each part the owner does not share. Photos are future work (Media). The client may block the friend (FR-19):
+ * that ends the friendship, after a confirmation.
  */
 export function FriendProfilePage() {
   const { friendId = '' } = useParams()
@@ -49,9 +50,10 @@ export function FriendProfilePage() {
       {progress.isPending && <p className="relative text-muted">Loading…</p>}
 
       {stats && (
-        <section aria-label="Last 30 days" className="relative grid grid-cols-3 gap-2">
+        <section aria-label="Last 30 days" className="relative grid grid-cols-2 gap-2">
           <Stat value={String(stats.workouts)} label="workouts / 30 days" />
           <Stat value={volume(stats.volumeKg)} label="volume / 30 days" highlight />
+          <Stat value={String(stats.records)} label="PRs / 30 days" />
           <Stat value={`${stats.activeWeeks} / 4`} label="active weeks" />
         </section>
       )}
@@ -113,7 +115,32 @@ export function FriendProfilePage() {
           </Link>
         </div>
       )}
+      {friendship && <BlockButton userId={friendId} name={name} />}
     </ClientLayout>
+  )
+}
+
+/** Blocks the friend after a second tap (FR-19), then goes back to Social. */
+function BlockButton({ userId, name }: { userId: string; name: string }) {
+  const [asking, setAsking] = useState(false)
+  const block = useBlock()
+  const navigate = useNavigate()
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className="h-11 text-sm text-danger">Block {name}</button>
+    )
+  }
+  return (
+    <div role="alertdialog" aria-label={`Block ${name}?`} className="flex flex-col gap-2.5 rounded-3xl border border-danger/40 bg-surface p-3.5">
+      <p className="text-sm">Block {name}? You stop being friends, and neither of you can see the other’s progress or send a friend request.</p>
+      {block.error && <p role="alert" className="text-sm text-danger">{block.error.message}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setAsking(false)} className="h-11 flex-1 rounded-full bg-line text-sm">Cancel</button>
+        <button type="button" disabled={block.isPending}
+          onClick={() => block.mutate({ userId, block: true }, { onSuccess: () => navigate('/social') })}
+          className="h-11 flex-1 rounded-full bg-danger text-sm font-semibold text-ground disabled:opacity-60">Block</button>
+      </div>
+    </div>
   )
 }
 

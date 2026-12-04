@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitsync.TestcontainersConfiguration;
 import com.fitsync.training.domain.PersonalRecordAchieved;
+import com.fitsync.training.domain.RecordKind;
+import com.fitsync.training.domain.RecordValue;
 import com.fitsync.training.domain.Weight;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
@@ -63,10 +65,13 @@ class ExerciseHistoryApiTest {
                 .andExpect(jsonPath("$.workouts[0].sets[0].weightKg").value(82.5))
                 .andExpect(jsonPath("$.workouts[1].workoutId").value(first))
                 .andExpect(jsonPath("$.maxWeight.weightKg").value(82.5))
-                .andExpect(jsonPath("$.maxWeight.workoutId").value(second));
-        assertThat(applicationEvents.stream(PersonalRecordAchieved.class)).singleElement().satisfies(event -> {
-            assertThat(event.previous()).isEqualTo(Weight.of("80"));
-            assertThat(event.achieved()).isEqualTo(Weight.of("82.5"));
+                .andExpect(jsonPath("$.maxWeight.workoutId").value(second))
+                .andExpect(jsonPath("$.estimatedOneRepMax.weightKg").isNumber())
+                .andExpect(jsonPath("$.bestVolume.weightKg").isNumber());
+        assertThat(applicationEvents.stream(PersonalRecordAchieved.class)
+                .filter(event -> event.kind() == RecordKind.MAX_WEIGHT)).singleElement().satisfies(event -> {
+            assertThat(event.previous()).isEqualTo(RecordValue.of("80"));
+            assertThat(event.achieved()).isEqualTo(RecordValue.of("82.5"));
             assertThat(event.sessionId().value().toString()).isEqualTo(second);
         });
     }

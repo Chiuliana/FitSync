@@ -95,9 +95,42 @@ class NotificationApiTest {
     }
 
     @Test
+    void preferencesAreOwnAndAnInvitationWithEmailOffStaysInTheAppOnly() throws Exception {
+        var ana = register();
+        var dan = friendOf(ana);
+        mvc.perform(put("/api/v1/me/notification-preferences").header("Authorization", "Bearer " + dan.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"preferences": {"CHALLENGE_INVITATION": {"EMAIL": false}}}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.preferences.CHALLENGE_INVITATION.EMAIL").value(false))
+                .andExpect(jsonPath("$.preferences.CHALLENGE_INVITATION.IN_APP").value(true));
+        mvc.perform(get("/api/v1/me/notification-preferences").header("Authorization", "Bearer " + ana.token()))
+                .andExpect(jsonPath("$.preferences.CHALLENGE_INVITATION.EMAIL").value(true));   // Ana's are her own
+        mvc.perform(put("/api/v1/me/notification-preferences").header("Authorization", "Bearer " + dan.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"preferences": {"NEW_PLAN": {"SMS": false}}}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("notification.preference.unknown"));
+
+        String challenge = JsonPath.read(body(send(ana, "/api/v1/challenges", """
+                {"workouts": 5, "days": 10, "startDate": "%s"}""".formatted(LocalDate.now(ZoneOffset.UTC).plusDays(1)))),
+                "$.id");
+        send(ana, "/api/v1/challenges/" + challenge + "/invitations", """
+                {"friendId": "%s"}""".formatted(dan.id())).andExpect(status().isOk());
+
+        mvc.perform(get(NOTIFICATIONS).header("Authorization", "Bearer " + dan.token()))
+                .andExpect(jsonPath("$.length()").value(1));
+        Thread.sleep(500);                                                       // give Mailpit time, then check
+        assertThat(subjectsSentTo(dan.email())).isEmpty();
+    }
+
+    @Test
     void withoutATokenTheAnswerIs401() throws Exception {
         mvc.perform(get(NOTIFICATIONS)).andExpect(status().isUnauthorized());
         mvc.perform(put(NOTIFICATIONS + "/" + UUID.randomUUID() + "/read")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me/notification-preferences")).andExpect(status().isUnauthorized());
     }
 
     /** Asks Mailpit's API for the subjects of the emails sent to this address (waits a little for it to index). */

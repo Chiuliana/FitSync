@@ -32,16 +32,24 @@ class UserJpaEntity {
     @Column(name = "registered_at", nullable = false)
     private Instant registeredAt;
 
+    @Column(nullable = false, length = 10)
+    private String status;
+
     /** Required by JPA. */
     protected UserJpaEntity() {
     }
 
-    UserJpaEntity(UUID id, String email, String passwordHash, String role, Instant registeredAt) {
+    UserJpaEntity(UUID id, String email, String passwordHash, String role, Instant registeredAt, String status) {
         this.id = id;
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
         this.registeredAt = registeredAt;
+        this.status = status;
+    }
+
+    String getStatus() {
+        return status;
     }
 
     UUID getId() {

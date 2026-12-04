@@ -8,6 +8,7 @@ import com.fitsync.training.domain.ExerciseId;
 import com.fitsync.training.domain.PersonalRecord;
 import com.fitsync.training.domain.PersonalRecordId;
 import com.fitsync.training.domain.RecordKind;
+import com.fitsync.training.domain.RecordValue;
 import com.fitsync.training.domain.Weight;
 import com.fitsync.training.domain.WorkoutSession;
 import com.fitsync.training.domain.WorkoutSessionId;
@@ -49,7 +50,7 @@ class JpaPersonalRecordRepositoryTest {
 
         var loaded = records.findById(new PersonalRecordId(client, SQUAT, RecordKind.MAX_WEIGHT)).orElseThrow();
 
-        assertThat(loaded.value()).isEqualTo(Weight.of("102.5"));
+        assertThat(loaded.value()).isEqualTo(RecordValue.of("102.5"));
         assertThat(loaded.sessionId()).isEqualTo(workout);
         assertThat(loaded.achievedAt()).isEqualTo(AT);
     }
@@ -65,7 +66,7 @@ class JpaPersonalRecordRepositoryTest {
         records.save(record);
 
         assertThat(records.findByClient(client)).singleElement().satisfies(saved -> {
-            assertThat(saved.value()).isEqualTo(Weight.of("105"));
+            assertThat(saved.value()).isEqualTo(RecordValue.of("105"));
             assertThat(saved.sessionId()).isEqualTo(second);
         });
     }

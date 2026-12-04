@@ -7,6 +7,10 @@ public final class NotificationErrors {
 
     public static final DomainError NOTIFICATION_NOT_FOUND =
             new DomainError("notification.not-found", "There is no such notification for you");
+    public static final DomainError PREFERENCE_UNKNOWN =
+            new DomainError("notification.preference.unknown",
+                    "The type must be NEW_PLAN, PERSONAL_RECORD, PROGRESSION_SUGGESTION, CHALLENGE_INVITATION or "
+                            + "CHALLENGE_FINISHED, and the channel IN_APP or EMAIL");
 
     private NotificationErrors() {
     }

@@ -52,6 +52,10 @@ class GetUserProgressHandlerTest {
         }
 
         @Override
+        public void delete(FriendshipId id) {
+        }
+
+        @Override
         public Optional<Friendship> findById(FriendshipId id) {
             return Optional.empty();
         }

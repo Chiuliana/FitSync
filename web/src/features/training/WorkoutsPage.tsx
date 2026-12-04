@@ -2,19 +2,20 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ClientLayout } from '../../app/ClientLayout'
 import { daysBetween, localToday } from '../../shared/dates'
-import { ArrowRightIcon, DumbbellIcon } from '../../shared/ui/icons'
+import { ArrowRightIcon, DumbbellIcon, HistoryIcon } from '../../shared/ui/icons'
 import { useMyCoaches, useMyPlan, useWeek } from '../today/api'
 import { nextPlanDay } from '../today/planDay'
 import type { PlanAssignment, PlanDay } from '../today/types'
-import { useExercises, useStartWorkout, type WorkoutStart } from './api'
+import { useExercises, useStartWorkout, useWorkoutHistory, type WorkoutStart } from './api'
+import { WorkoutRow } from './WorkoutRow'
 import { muscle } from './labels'
 import type { Exercise } from './types'
 
 /**
  * Workouts (ui-design canvas: Workouts; FR-05, FR-17): the coach's plan, its weeks, the next day as the big card and
  * the week's other days; each day starts a workout with its exercises. Without a plan the client trains freely. The
- * backend keeps no list of past workouts, so a done day shows as done without opening it; an exercise's history is
- * in the library. The design's custom routines have no backend: a free workout stands in for them.
+ * last three completed workouts open with their sets; all of them are in History (FR-08), an exercise's own history in
+ * the library. The design's custom routines have no backend: a free workout stands in for them.
  */
 export function WorkoutsPage() {
   const today = localToday()
@@ -25,6 +26,8 @@ export function WorkoutsPage() {
   const navigate = useNavigate()
   const catalogue = new Map((exercises.data ?? []).map((exercise) => [exercise.id, exercise]))
   const doneThisWeek = week.data?.summary.workouts ?? 0
+  const history = useWorkoutHistory()
+  const recent = (history.data ?? []).slice(0, 3)
 
   const begin = (what: WorkoutStart) =>
     start.mutate(what, { onSuccess: (workout) => navigate(`/workouts/${workout.id}`) })
@@ -34,10 +37,16 @@ export function WorkoutsPage() {
     <ClientLayout>
       <header className="flex items-center justify-between">
         <h1 className="font-display text-[30px] font-bold tracking-[-0.02em]">Workouts</h1>
-        <Link to="/exercises" aria-label="Exercise library"
-          className="flex size-11 items-center justify-center rounded-full bg-surface text-chalk">
-          <DumbbellIcon size={18} />
-        </Link>
+        <span className="flex gap-2">
+          <Link to="/train/history" aria-label="Workout history"
+            className="flex size-11 items-center justify-center rounded-full bg-surface text-chalk">
+            <HistoryIcon size={18} />
+          </Link>
+          <Link to="/exercises" aria-label="Exercise library"
+            className="flex size-11 items-center justify-center rounded-full bg-surface text-chalk">
+            <DumbbellIcon size={18} />
+          </Link>
+        </span>
       </header>
 
       {start.error && <p role="alert" className="text-sm text-danger">{start.error.message}</p>}
@@ -59,6 +68,16 @@ export function WorkoutsPage() {
           <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-surface text-xl text-chalk">+</span>
           Free workout
         </button>
+      )}
+
+      {recent.length > 0 && (
+        <section aria-labelledby="recent-title" className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between">
+            <h2 id="recent-title" className="text-base font-semibold">Recent workouts</h2>
+            <Link to="/train/history" className="text-[13px] text-lime">See all</Link>
+          </div>
+          {recent.map((workout) => <WorkoutRow key={workout.id} workout={workout} catalogue={catalogue} />)}
+        </section>
       )}
     </ClientLayout>
   )

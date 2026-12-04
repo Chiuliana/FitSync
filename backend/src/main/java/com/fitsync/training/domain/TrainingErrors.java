@@ -85,6 +85,15 @@ public final class TrainingErrors {
                 "The weight must be a multiple of this exercise's step (" + step + ")");
     }
 
+    public static final DomainError EXERCISE_INVALID =
+            new DomainError("training.exercise.invalid",
+                    "An exercise needs a name of 1 to " + Exercise.MAX_NAME_LENGTH + " characters, a known muscle group, "
+                            + "equipment (BARBELL, DUMBBELL, MACHINE, CABLE, BODYWEIGHT), a type (COMPOUND, ISOLATION) "
+                            + "and a weight step of 0.25 to 50 kg");
+
+    public static final DomainError EXERCISE_NAME_TAKEN =
+            new DomainError("training.exercise.name-taken", "The catalogue already has an exercise with this name");
+
     private TrainingErrors() {
     }
 }

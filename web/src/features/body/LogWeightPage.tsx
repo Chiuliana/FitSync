@@ -5,6 +5,7 @@ import { daysBetween, localToday, shortDay } from '../../shared/dates'
 import { CloseIcon, LockIcon } from '../../shared/ui/icons'
 import { useDashboard, useLogWeight, usePrivacy, useWeightHistory } from '../today/api'
 import type { WeightDay } from '../today/types'
+import { PARTS, useLogMeasurement, type Part } from './measurements'
 import { VISIBILITY_LABELS } from './privacyLabel'
 
 /** Where the stepper starts when the client never weighed in. */
@@ -13,7 +14,7 @@ const FIRST_WEIGHT_KG = 70
 /**
  * Log weight (ui-design canvas: LogBodyMetrics; FR-14): a full screen with big − and + buttons in 0.1 kg steps, the
  * change since the previous weigh-in, and who may see the weight (FR-20). Logging again the same day corrects it.
- * Measurements and the progress photo are Phase 2, so their parts of the design are left out.
+ * Optional measurements (waist, chest, arm, thigh) are saved with it. The progress photo is Media, future work.
  */
 export function LogWeightPage() {
   const today = localToday()
@@ -41,6 +42,8 @@ function WeightForm({ today, startKg }: { today: string; startKg: number }) {
   // Tenths of a kilogram, so 0.1 steps add up exactly (0.1 + 0.2 is not 0.3 in floating point).
   const [tenths, setTenths] = useState(Math.round(startKg * 10))
   const log = useLogWeight()
+  const logMeasurement = useLogMeasurement()
+  const [parts, setParts] = useState<Partial<Record<Part, string>>>({})
   const history = useWeightHistory(today, 30)
   const privacy = usePrivacy()
   const navigate = useNavigate()
@@ -91,6 +94,23 @@ function WeightForm({ today, startKg }: { today: string; startKg: number }) {
         )}
       </section>
 
+      <section aria-labelledby="measurements-title" className="flex flex-col gap-2.5 rounded-[28px] bg-surface p-3.5">
+        <div className="flex items-baseline justify-between">
+          <h2 id="measurements-title" className="text-[15px] font-semibold">Measurements</h2>
+          <span className="text-xs text-muted">optional · cm</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {PARTS.map((part) => (
+            <label key={part.key} className="flex flex-col gap-1 rounded-[18px] bg-surface-2 px-3 py-2 text-xs text-muted">
+              {part.label}
+              <input type="number" inputMode="decimal" step="0.1" min="10" max="300" value={parts[part.key] ?? ''}
+                onChange={(event) => setParts({ ...parts, [part.key]: event.target.value })}
+                className="bg-transparent text-lg font-semibold text-chalk outline-none" placeholder="—" />
+            </label>
+          ))}
+        </div>
+      </section>
+
       {privacy.data && (
         <p className="flex items-center gap-2 rounded-[22px] bg-surface p-3.5 text-[13px]">
           <span className="text-lime">
@@ -100,15 +120,26 @@ function WeightForm({ today, startKg }: { today: string; startKg: number }) {
         </p>
       )}
 
-      {log.error && (
+      {(log.error ?? logMeasurement.error) && (
         <p role="alert" className="text-sm text-danger">
-          {log.error.message}
+          {(log.error ?? logMeasurement.error)!.message}
         </p>
       )}
       <button
         type="button"
-        disabled={log.isPending}
-        onClick={() => log.mutate({ date: today, kg }, { onSuccess: () => navigate('/body') })}
+        disabled={log.isPending || logMeasurement.isPending}
+        onClick={() => log.mutate({ date: today, kg }, {
+          onSuccess: () => {
+            const given = Object.fromEntries(Object.entries(parts)
+              .filter(([, value]) => value !== undefined && value.trim() !== '')
+              .map(([key, value]) => [key, Number(value)]))
+            if (Object.keys(given).length === 0) {
+              navigate('/body')
+            } else {
+              logMeasurement.mutate({ date: today, ...given }, { onSuccess: () => navigate('/body') })
+            }
+          },
+        })}
         className="mt-auto h-[58px] rounded-full bg-lime text-base font-bold text-ground disabled:opacity-60"
       >
         Save

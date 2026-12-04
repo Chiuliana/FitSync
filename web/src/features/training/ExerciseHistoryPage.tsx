@@ -6,7 +6,7 @@ import { BackIcon } from '../../shared/ui/icons'
 import { useProfile } from '../account/api'
 import { useExerciseHistory, useExercises } from './api'
 import { chartPoints } from './historyChart'
-import { describeSets, exerciseMeta, formatNumber, rpeRange, STRATEGY_LABELS, strategyFor, topSet, volumeKg,
+import { describeSets, estimatedOneRepMax, exerciseMeta, formatNumber, rpeRange, STRATEGY_LABELS, strategyFor, topSet, volumeKg,
   type Strategy } from './labels'
 import { formatKg } from './prefill'
 
@@ -15,13 +15,13 @@ const CHART_HEIGHT = 140
 /** The last twelve sessions fit the chart's width on a phone. */
 const SESSIONS_SHOWN = 12
 
-type Measure = 'top' | 'volume'
+type Measure = 'e1rm' | 'top' | 'volume'
+const LABELS: Record<Measure, string> = { e1rm: 'Est. 1RM', top: 'Top set', volume: 'Volume' }
 
 /**
- * Exercise history and records (ui-design canvas: ExerciseHistory; FR-08, FR-09): the maximum-weight record, the
- * sessions so far, a chart of the top set or the volume of each session with the record marked, the progression
- * strategy the engine uses for this exercise, and every session. The design's estimated 1RM and best volume are
- * extended records, Phase 2 (FR-08), so they are not shown.
+ * Exercise history and records (ui-design canvas: ExerciseHistory; FR-08, FR-09): the three records (maximum weight,
+ * estimated 1RM, best volume), a chart of the estimated 1RM, the top set or the volume of each session with the
+ * record marked, the progression strategy the engine uses for this exercise, and every session.
  */
 export function ExerciseHistoryPage() {
   const { exerciseId = '' } = useParams()
@@ -29,9 +29,12 @@ export function ExerciseHistoryPage() {
   const exercise = exercises.data?.find((item) => item.id === exerciseId)
   const history = useExerciseHistory(exerciseId)
   const profile = useProfile()
-  const [measure, setMeasure] = useState<Measure>('top')
+  const [measure, setMeasure] = useState<Measure>('e1rm')
   const sessions = history.data?.workouts ?? []
   const record = history.data?.maxWeight ?? null
+  const oneRepMax = history.data?.estimatedOneRepMax ?? null
+  const bestVolume = history.data?.bestVolume ?? null
+  const recordFor = { e1rm: oneRepMax, top: record, volume: bestVolume }
   const strategy = exercise ? strategyFor(exercise, profile.data?.goal) : null
 
   return (
@@ -58,12 +61,14 @@ export function ExerciseHistoryPage() {
           <section aria-label="Records" className="grid grid-cols-3 gap-2">
             <Stat label="Max weight" value={record ? formatKg(record.weightKg) : '—'}
               note={record ? shortDay(localToday(new Date(record.achievedAt))) : ''} highlight />
-            <Stat label="Sessions" value={String(sessions.length)} note="completed" />
-            <Stat label="Last top set" value={topSet(sessions[0].sets) ? formatKg(topSet(sessions[0].sets)!.weightKg) : '—'}
-              note={topSet(sessions[0].sets) ? `× ${topSet(sessions[0].sets)!.reps}` : ''} />
+            <Stat label="Est. 1RM" value={oneRepMax ? formatKg(oneRepMax.weightKg) : '—'}
+              note={oneRepMax ? shortDay(localToday(new Date(oneRepMax.achievedAt))) : 'sets of up to 12 reps'} />
+            <Stat label="Best volume" value={bestVolume ? `${formatNumber(Math.round(bestVolume.weightKg))} kg` : '—'}
+              note={bestVolume ? shortDay(localToday(new Date(bestVolume.achievedAt))) : ''} />
           </section>
 
-          <HistoryChart measure={measure} onMeasure={setMeasure} sessions={sessions} recordWorkoutId={record?.workoutId} />
+          <HistoryChart measure={measure} onMeasure={setMeasure} sessions={sessions}
+            recordWorkoutId={recordFor[measure]?.workoutId} />
         </>
       )}
 
@@ -104,37 +109,38 @@ interface ChartProps {
 function HistoryChart({ measure, onMeasure, sessions, recordWorkoutId }: ChartProps) {
   const oldestFirst = sessions.slice(0, SESSIONS_SHOWN).reverse()
   const values = oldestFirst.map((session) =>
-    measure === 'top' ? topSet(session.sets)?.weightKg ?? 0 : volumeKg(session.sets))
+    measure === 'e1rm' ? estimatedOneRepMax(session.sets) ?? 0
+      : measure === 'top' ? topSet(session.sets)?.weightKg ?? 0 : volumeKg(session.sets))
   const points = chartPoints(values, CHART_WIDTH, CHART_HEIGHT)
-  const unit = measure === 'top' ? 'kg top set' : 'kg volume'
+  const unit = measure === 'e1rm' ? 'kg estimated 1RM' : measure === 'top' ? 'kg top set' : 'kg volume'
   const first = values[0]
   const last = values.at(-1)!
   return (
     <section aria-label="Progress" className="flex flex-col gap-3 rounded-[28px] bg-surface p-4">
       <div role="group" aria-label="Measure" className="flex items-center gap-1.5">
-        {(['top', 'volume'] as Measure[]).map((option) => (
+        {(['e1rm', 'top', 'volume'] as Measure[]).map((option) => (
           <button key={option} type="button" aria-pressed={measure === option} onClick={() => onMeasure(option)}
             className={`h-8 rounded-full px-3 text-xs ${measure === option ? 'bg-chalk font-semibold text-ground' : 'bg-line'}`}>
-            {option === 'top' ? 'Top set' : 'Volume'}
+            {LABELS[option]}
           </button>
         ))}
         <span className="ml-auto text-xs text-muted">{oldestFirst.length} sessions</span>
       </div>
       <svg width="100%" height={CHART_HEIGHT} viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} role="img"
-        aria-label={`${measure === 'top' ? 'Top set' : 'Volume'} from ${formatNumber(first)} to ${formatNumber(last)} ${unit} over ${oldestFirst.length} sessions`}>
+        aria-label={`${LABELS[measure]} from ${formatNumber(first)} to ${formatNumber(last)} ${unit} over ${oldestFirst.length} sessions`}>
         {[14, 70, 126].map((y) => <line key={y} x1="0" y1={y} x2={CHART_WIDTH} y2={y} stroke="#2a2b30" strokeDasharray="3 4" />)}
         {points.length > 1 && (
           <polyline points={points.map((point) => `${point.x},${point.y}`).join(' ')} fill="none" stroke="#b2ee37"
             strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         )}
         {points.map((point, index) => {
-          const isRecord = measure === 'top' && oldestFirst[index].workoutId === recordWorkoutId
+          const isRecord = oldestFirst[index].workoutId === recordWorkoutId
           return isRecord
             ? <circle key={index} cx={point.x} cy={point.y} r="6" fill="#fcfcfc" stroke="#0f1012" strokeWidth="2" />
             : <circle key={index} cx={point.x} cy={point.y} r="3.5" fill="#b2ee37" />
         })}
       </svg>
-      {measure === 'top' && (
+      {recordWorkoutId && (
         <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
           <span className="size-2 rounded-full bg-chalk" />Personal record
         </span>

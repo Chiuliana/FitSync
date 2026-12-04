@@ -171,4 +171,26 @@ class WorkoutApiTest {
         mvc.perform(post(WORKOUTS)).andExpect(status().isUnauthorized());
         mvc.perform(get(WORKOUTS + "/" + UUID.randomUUID())).andExpect(status().isUnauthorized());
     }
+    @Test
+    void theHistoryListsOnlyTheClientsOwnCompletedWorkoutsNewestFirstWithTheirSets() throws Exception {
+        String ana = logIn("CLIENT");
+        String bob = logIn("CLIENT");
+        String first = startWorkout(ana);
+        addSet(ana, first, addBench(ana, first), "\"reps\": 8, \"weightKg\": 60, \"rpe\": 8");
+        postJson(ana, WORKOUTS + "/" + first + "/complete", "{}").andExpect(status().isOk());
+        String second = startWorkout(ana);
+        addSet(ana, second, addBench(ana, second), "\"reps\": 8, \"weightKg\": 62.5, \"rpe\": 8");
+        postJson(ana, WORKOUTS + "/" + second + "/complete", "{}").andExpect(status().isOk());
+        startWorkout(ana);                                                         // still in progress: not listed
+
+        mvc.perform(get(WORKOUTS).header("Authorization", "Bearer " + ana))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(second))
+                .andExpect(jsonPath("$[0].exercises[0].sets[0].weightKg").value(62.5))
+                .andExpect(jsonPath("$[1].id").value(first));
+        mvc.perform(get(WORKOUTS).header("Authorization", "Bearer " + bob))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }

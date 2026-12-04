@@ -4,6 +4,7 @@ import { BackIcon } from '../../shared/ui/icons'
 import { changePercent, signedKg, volume } from '../reports/reportMaths'
 import type { Report, ReportPeriod } from '../reports/types'
 import { useClientProgress, useCoachLinks } from './api'
+import { SessionComments } from './SessionComments'
 import { CoachLayout } from './CoachLayout'
 import { useClientReport, useClientWeeks, useExportClientCsv } from './plansApi'
 
@@ -111,9 +112,9 @@ export function CoachReportPage() {
                   {report.data.notes.map((note) => (
                     <p key={note} className="rounded-2xl bg-ground px-3.5 py-2.5 text-[13px] leading-snug">{note}</p>
                   ))}
-                  <span className="text-xs text-muted">Comments on sessions come in a later version.</span>
                 </section>
               </div>
+              <SessionComments clientId={client.clientId} name={name} sessions={progress?.data?.recentWorkouts ?? []} />
             </>
           )}
         </>

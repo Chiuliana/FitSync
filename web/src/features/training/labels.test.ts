@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeSets, rpeRange, strategyFor, topSet, volumeKg } from './labels'
+import { describeSets, estimatedOneRepMax, rpeRange, strategyFor, topSet, volumeKg } from './labels'
 import type { Exercise, WorkoutSet } from './types'
 
 const set = (weightKg: number, reps: number, rpe: number | null = 8, warmup = false): WorkoutSet =>
@@ -25,5 +25,15 @@ describe('the exercise labels', () => {
     expect(rpeRange(sets)).toBe('RPE 7–9')
     expect(rpeRange([set(80, 8, 8)])).toBe('RPE 8')
     expect(topSet([set(40, 10, null, true)])).toBeNull()
+  })
+})
+
+describe('estimatedOneRepMax (FR-08)', () => {
+  const set = (weightKg: number, reps: number, warmup = false) => ({ id: 'x', weightKg, reps, rpe: warmup ? null : 8, warmup })
+
+  it('takes the best Epley estimate of the working sets of up to 12 reps', () => {
+    expect(estimatedOneRepMax([set(100, 5), set(90, 8), set(60, 15), set(200, 1, true)])).toBe(116.7)
+    expect(estimatedOneRepMax([set(140, 1)])).toBe(140)
+    expect(estimatedOneRepMax([set(50, 20)])).toBeNull()
   })
 })

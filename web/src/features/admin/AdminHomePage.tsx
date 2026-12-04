@@ -1,120 +1,231 @@
-import { useState, type ReactNode } from 'react'
-import { useAuth } from '../../shared/auth/AuthContext'
-import { DownloadIcon, ListIcon, LogoMark, ShieldIcon, UsersIcon } from '../../shared/ui/icons'
+import { useState } from 'react'
+import { useFoodSearch } from '../nutrition/api'
+import type { Food } from '../nutrition/types'
 import { useExercises } from '../training/api'
 import { BODY_PARTS, exerciseMeta } from '../training/labels'
+import type { Exercise } from '../training/types'
+import { AdminLayout } from './AdminLayout'
+import { useSaveExercise, useSaveFood, type ExerciseDraft, type FoodDraft } from './api'
+
+const MUSCLES = ['CHEST', 'BACK', 'SHOULDERS', 'BICEPS', 'TRICEPS', 'QUADRICEPS', 'HAMSTRINGS', 'GLUTES', 'CALVES', 'CORE']
+const EQUIPMENT = ['BARBELL', 'DUMBBELL', 'MACHINE', 'CABLE', 'BODYWEIGHT']
+const words = (constant: string) => constant[0] + constant.slice(1).toLowerCase()
 
 /**
- * The administrator's first screen (ui-design canvas: AdminUsers, AdminCatalog; FR-02, FR-29). In Phase 1 the Admin
- * role exists in security only: an administrator signs in, is kept out of every client and coach endpoint, and can
- * read the exercise catalogue, which comes from a Flyway seed. Managing users and roles, editing the catalogue,
- * moderation and GDPR requests are the administration UI of Phase 2, shown in the sidebar as "later".
+ * The administrator's catalogue (ui-design canvas: AdminCatalog; FR-02, FR-29): exercises and foods, each added or
+ * corrected in an edit panel. The administrator never sees a client's data: every client and coach endpoint refuses
+ * the role. Exercise photos are Media, future work.
  */
 export function AdminHomePage() {
-  const { session, signOut } = useAuth()
+  const [tab, setTab] = useState<'exercises' | 'foods'>('exercises')
   const exercises = useExercises()
-  const [part, setPart] = useState(BODY_PARTS[0].label)
-  const [words, setWords] = useState('')
-  const groups = BODY_PARTS.find((option) => option.label === part)?.groups ?? null
-  const shown = (exercises.data ?? []).filter((exercise) => (groups === null || groups.includes(exercise.muscleGroup))
-    && exercise.name.toLowerCase().includes(words.trim().toLowerCase()))
-  const name = (session?.email ?? '').split('@')[0]
-
   return (
-    <div className="flex min-h-dvh flex-wrap">
-      <aside className="flex max-w-full flex-[1_1_220px] flex-col gap-1.5 border-r border-[#222327] bg-[#141517] px-5 py-7">
-        <div className="flex items-center gap-2.5 px-2 pb-6">
-          <span className="text-lime"><LogoMark /></span>
-          <b className="font-display text-xl tracking-[-0.02em]">FitSync</b>
-          <span className="ml-auto inline-flex h-[22px] items-center rounded-full bg-chalk px-2 text-[11px] font-semibold text-ground">Admin</span>
+    <AdminLayout>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <span className="text-[13px] text-muted">Administration</span>
+          <h1 className="font-display text-4xl font-bold tracking-[-0.02em]">Catalog</h1>
         </div>
-        <nav aria-label="Main" className="flex flex-col gap-1.5">
-          <span aria-current="page" className="flex h-11 items-center gap-2.5 rounded-full bg-lime px-3.5 text-sm font-semibold text-ground">
-            <ListIcon size={18} />Catalog
-          </span>
-          <Later icon={<UsersIcon size={18} />}>Users &amp; roles</Later>
-          <Later icon={<ShieldIcon size={18} />}>Moderation</Later>
-          <Later icon={<DownloadIcon size={18} />}>GDPR requests</Later>
-        </nav>
-        <div className="mt-auto flex flex-wrap items-center gap-2.5 rounded-[22px] bg-surface p-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-line text-[13px] font-semibold">
-            {name.slice(0, 2).toUpperCase()}
-          </span>
-          <span className="flex min-w-[96px] flex-1 flex-col">
-            <b className="truncate text-[13px]">{name}</b>
-            <span className="text-xs whitespace-nowrap text-muted">Administrator</span>
-          </span>
-          <button type="button" onClick={signOut} className="ml-auto h-9 shrink-0 rounded-full border border-line px-3 text-xs">Sign out</button>
-        </div>
-      </aside>
-
-      <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 px-[clamp(16px,3vw,40px)] py-8">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-[13px] text-muted">Administration</span>
-            <h1 className="font-display text-4xl font-bold tracking-[-0.02em]">Catalog</h1>
-          </div>
-          <span className="inline-flex h-10 items-center rounded-full bg-surface px-4 text-[13px]">
+        <div role="group" aria-label="Catalogue" className="flex gap-1 rounded-full bg-surface p-1">
+          <button type="button" aria-pressed={tab === 'exercises'} onClick={() => setTab('exercises')}
+            className={`h-9 rounded-full px-4 text-[13px] ${tab === 'exercises' ? 'bg-chalk font-semibold text-ground' : 'text-muted'}`}>
             Exercises · {exercises.data?.length ?? '…'}
-          </span>
-        </header>
+          </button>
+          <button type="button" aria-pressed={tab === 'foods'} onClick={() => setTab('foods')}
+            className={`h-9 rounded-full px-4 text-[13px] ${tab === 'foods' ? 'bg-chalk font-semibold text-ground' : 'text-muted'}`}>
+            Foods
+          </button>
+        </div>
+      </header>
 
-        <section aria-label="About this role" className="flex flex-col gap-2 rounded-[28px] border border-lime/35 bg-surface p-5">
-          <h2 className="text-lg font-semibold">What the administrator can do</h2>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-[#d4d4ce]">
-            <li>Sign in with the Admin role. Administrators are created by the system: nobody can register as one.</li>
-            <li>Read the exercise catalogue, which is loaded from the database seed.</li>
-            <li>Nothing else: every client and coach screen refuses this role, so an administrator never sees a client’s data.</li>
-          </ul>
-          <p className="text-[13px] text-muted">
-            Managing users and roles, editing the catalogues, moderation and GDPR requests come in a later version.
-          </p>
-        </section>
+      <section aria-label="About this role" className="flex flex-col gap-1 rounded-[28px] border border-lime/35 bg-surface p-5 text-sm text-[#d4d4ce]">
+        <p>Administrators are created by the system: nobody can register as one. They manage accounts and the catalogues,
+          and every client and coach screen refuses this role, so an administrator never sees a client’s data.</p>
+      </section>
 
-        <section aria-label="Exercises" className="flex flex-col gap-3 rounded-[28px] bg-[#17181b] p-5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {BODY_PARTS.map((option) => (
-              <button key={option.label} type="button" aria-pressed={part === option.label} onClick={() => setPart(option.label)}
-                className={`h-[34px] rounded-full px-3.5 text-[13px] ${part === option.label ? 'bg-chalk font-semibold text-ground' : 'bg-[#1e1f23]'}`}>
-                {option.label}
-              </button>
-            ))}
-            <input type="search" value={words} onChange={(event) => setWords(event.target.value)} placeholder="Search exercises"
-              aria-label="Search exercises"
-              className="ml-auto h-[34px] w-56 max-w-full rounded-full border border-line bg-ground px-4 text-sm text-chalk outline-none focus:border-lime" />
-          </div>
-          {exercises.isError && <p role="alert" className="text-danger">{exercises.error.message}</p>}
+      {tab === 'exercises' ? <Exercises exercises={exercises.data ?? []} error={exercises.error?.message} /> : <Foods />}
+    </AdminLayout>
+  )
+}
+
+function Exercises({ exercises, error }: { exercises: Exercise[]; error?: string }) {
+  const [part, setPart] = useState(BODY_PARTS[0].label)
+  const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState<ExerciseDraft | null>(null)
+  const groups = BODY_PARTS.find((option) => option.label === part)?.groups ?? null
+  const shown = exercises.filter((exercise) => (groups === null || groups.includes(exercise.muscleGroup))
+    && exercise.name.toLowerCase().includes(query.trim().toLowerCase()))
+  return (
+    <div className="flex flex-wrap items-start gap-5">
+      <section aria-label="Exercises" className="flex min-w-0 flex-[3_1_480px] flex-col gap-3 rounded-[28px] bg-[#17181b] p-5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {BODY_PARTS.map((option) => (
+            <button key={option.label} type="button" aria-pressed={part === option.label} onClick={() => setPart(option.label)}
+              className={`h-[34px] rounded-full px-3.5 text-[13px] ${part === option.label ? 'bg-chalk font-semibold text-ground' : 'bg-[#1e1f23]'}`}>
+              {option.label}
+            </button>
+          ))}
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search exercises"
+            aria-label="Search exercises"
+            className="ml-auto h-[34px] w-48 max-w-full rounded-full border border-line bg-ground px-4 text-sm text-chalk outline-none focus:border-lime" />
+          <button type="button" onClick={() => setEditing({ name: '', muscleGroup: 'CHEST', equipment: 'BARBELL', type: 'COMPOUND', weightStepKg: 2.5 })}
+            className="h-[34px] rounded-full bg-lime px-3.5 text-[13px] font-semibold text-ground">+ Exercise</button>
+        </div>
+        {error && <p role="alert" className="text-danger">{error}</p>}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[460px] border-separate border-spacing-y-1.5 text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="px-3 font-medium">Exercise</th>
+                <th className="font-medium">Muscle · equipment · type</th>
+                <th className="font-medium">Weight step</th>
+                <th className="pr-3 text-right font-medium"><span className="sr-only">Edit</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((exercise) => (
+                <tr key={exercise.id} className="bg-[#1e1f23]">
+                  <td className="rounded-l-[18px] p-3 font-semibold">{exercise.name}</td>
+                  <td className="text-muted">{exerciseMeta(exercise)}</td>
+                  <td>{exercise.weightStepKg} kg</td>
+                  <td className="rounded-r-[18px] pr-3 text-right">
+                    <button type="button" aria-label={`Edit ${exercise.name}`} onClick={() => setEditing(exercise)}
+                      className="h-8 rounded-full bg-line px-3 text-xs">Edit</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {shown.length === 0 && <p className="text-sm text-muted">No exercise matches.</p>}
+      </section>
+      {editing && <ExerciseForm key={editing.id ?? 'new'} draft={editing} onDone={() => setEditing(null)} />}
+    </div>
+  )
+}
+
+function ExerciseForm({ draft, onDone }: { draft: ExerciseDraft; onDone: () => void }) {
+  const [value, setValue] = useState(draft)
+  const save = useSaveExercise()
+  const field = 'h-10 rounded-xl bg-ground px-3 text-sm text-chalk outline-none'
+  return (
+    <form aria-label={draft.id ? 'Edit exercise' : 'New exercise'}
+      onSubmit={(event) => { event.preventDefault(); save.mutate(value, { onSuccess: onDone }) }}
+      className="flex flex-[1_1_280px] flex-col gap-3 rounded-[28px] bg-surface p-5">
+      <h2 className="text-lg font-semibold">{draft.id ? 'Edit exercise' : 'New exercise'}</h2>
+      <label className="flex flex-col gap-1 text-xs text-muted">Name
+        <input value={value.name} onChange={(event) => setValue({ ...value, name: event.target.value })} className={field} />
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted">Muscle group
+        <select value={value.muscleGroup} onChange={(event) => setValue({ ...value, muscleGroup: event.target.value })} className={field}>
+          {MUSCLES.map((muscle) => <option key={muscle} value={muscle}>{words(muscle)}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted">Equipment
+        <select value={value.equipment} onChange={(event) => setValue({ ...value, equipment: event.target.value })} className={field}>
+          {EQUIPMENT.map((item) => <option key={item} value={item}>{words(item)}</option>)}
+        </select>
+      </label>
+      <div role="group" aria-label="Type" className="flex gap-1.5">
+        {['COMPOUND', 'ISOLATION'].map((type) => (
+          <button key={type} type="button" aria-pressed={value.type === type} onClick={() => setValue({ ...value, type })}
+            className={`h-9 flex-1 rounded-full text-[13px] ${value.type === type ? 'bg-chalk font-semibold text-ground' : 'bg-line'}`}>
+            {words(type)}
+          </button>
+        ))}
+      </div>
+      <label className="flex flex-col gap-1 text-xs text-muted">Minimum weight step (kg)
+        <input type="number" step="0.25" min="0.25" max="50" value={value.weightStepKg}
+          onChange={(event) => setValue({ ...value, weightStepKg: Number(event.target.value) })} className={field} />
+      </label>
+      <p className="text-xs text-muted">Photos of the exercise come with media uploads, in a later version.</p>
+      {save.error && <p role="alert" className="text-sm text-danger">{save.error.message}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={onDone} className="h-10 flex-1 rounded-full bg-line text-sm">Cancel</button>
+        <button type="submit" disabled={save.isPending} className="h-10 flex-1 rounded-full bg-lime text-sm font-semibold text-ground disabled:opacity-60">Save</button>
+      </div>
+    </form>
+  )
+}
+
+function Foods() {
+  const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState<FoodDraft | null>(null)
+  const foods = useFoodSearch(query)
+  const shown: Food[] = query.trim().length >= 2 ? foods.data ?? [] : []
+  return (
+    <div className="flex flex-wrap items-start gap-5">
+      <section aria-label="Foods" className="flex min-w-0 flex-[3_1_480px] flex-col gap-3 rounded-[28px] bg-[#17181b] p-5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search foods (2 letters or more)"
+            aria-label="Search foods"
+            className="h-[34px] w-72 max-w-full rounded-full border border-line bg-ground px-4 text-sm text-chalk outline-none focus:border-lime" />
+          <button type="button" onClick={() => setEditing({ name: '', kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 })}
+            className="ml-auto h-[34px] rounded-full bg-lime px-3.5 text-[13px] font-semibold text-ground">+ Food</button>
+        </div>
+        {foods.isError && <p role="alert" className="text-danger">{foods.error.message}</p>}
+        {query.trim().length < 2 && <p className="text-sm text-muted">Type at least two letters to find a food.</p>}
+        {shown.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[460px] border-separate border-spacing-y-1.5 text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted">
-                  <th className="px-3 font-medium">Exercise</th>
-                  <th className="font-medium">Muscle · equipment · type</th>
-                  <th className="pr-3 text-right font-medium">Weight step</th>
+                  <th className="px-3 font-medium">Food</th>
+                  <th className="font-medium">kcal / 100 g</th>
+                  <th className="font-medium">P · C · F</th>
+                  <th className="pr-3 text-right font-medium"><span className="sr-only">Edit</span></th>
                 </tr>
               </thead>
               <tbody>
-                {shown.map((exercise) => (
-                  <tr key={exercise.id} className="bg-[#1e1f23]">
-                    <td className="rounded-l-[18px] p-3 font-semibold">{exercise.name}</td>
-                    <td className="text-muted">{exerciseMeta(exercise)}</td>
-                    <td className="rounded-r-[18px] pr-3 text-right">{exercise.weightStepKg} kg</td>
+                {shown.map((food) => (
+                  <tr key={food.id} className="bg-[#1e1f23]">
+                    <td className="rounded-l-[18px] p-3 font-semibold">{food.name}</td>
+                    <td>{food.kcal}</td>
+                    <td className="text-muted">{food.proteinG} · {food.carbsG} · {food.fatG}</td>
+                    <td className="rounded-r-[18px] pr-3 text-right">
+                      <button type="button" aria-label={`Edit ${food.name}`} onClick={() => setEditing(food)}
+                        className="h-8 rounded-full bg-line px-3 text-xs">Edit</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {exercises.data && shown.length === 0 && <p className="text-sm text-muted">No exercise matches.</p>}
-        </section>
-      </main>
+        )}
+      </section>
+      {editing && <FoodForm key={editing.id ?? 'new'} draft={editing} onDone={() => setEditing(null)} />}
     </div>
   )
 }
 
-function Later({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function FoodForm({ draft, onDone }: { draft: FoodDraft; onDone: () => void }) {
+  const [value, setValue] = useState(draft)
+  const save = useSaveFood()
+  const field = 'h-10 rounded-xl bg-ground px-3 text-sm text-chalk outline-none'
+  const number = (key: 'kcal' | 'proteinG' | 'carbsG' | 'fatG', label: string) => (
+    <label className="flex flex-col gap-1 text-xs text-muted">{label}
+      <input type="number" step="0.1" min="0" value={value[key]} onChange={(event) => setValue({ ...value, [key]: Number(event.target.value) })} className={field} />
+    </label>
+  )
   return (
-    <span aria-disabled="true" className="flex h-11 items-center gap-2.5 rounded-full px-3.5 text-sm text-muted">
-      {icon}{children}<span className="ml-auto text-[11px]">later</span>
-    </span>
+    <form aria-label={draft.id ? 'Edit food' : 'New food'}
+      onSubmit={(event) => { event.preventDefault(); save.mutate(value, { onSuccess: onDone }) }}
+      className="flex flex-[1_1_280px] flex-col gap-3 rounded-[28px] bg-surface p-5">
+      <h2 className="text-lg font-semibold">{draft.id ? 'Edit food' : 'New food'}</h2>
+      <label className="flex flex-col gap-1 text-xs text-muted">Name
+        <input value={value.name} onChange={(event) => setValue({ ...value, name: event.target.value })} className={field} />
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        {number('kcal', 'kcal per 100 g')}
+        {number('proteinG', 'Protein (g)')}
+        {number('carbsG', 'Carbs (g)')}
+        {number('fatG', 'Fat (g)')}
+      </div>
+      {save.error && <p role="alert" className="text-sm text-danger">{save.error.message}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={onDone} className="h-10 flex-1 rounded-full bg-line text-sm">Cancel</button>
+        <button type="submit" disabled={save.isPending} className="h-10 flex-1 rounded-full bg-lime text-sm font-semibold text-ground disabled:opacity-60">Save</button>
+      </div>
+    </form>
   )
 }

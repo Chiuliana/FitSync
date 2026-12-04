@@ -15,4 +15,7 @@ public interface UserRepository {
     boolean existsByEmail(Email email);
 
     void save(User user);
+
+    /** Every account, the newest first (FR-29: the administrator's list). */
+    List<User> findAll();
 }

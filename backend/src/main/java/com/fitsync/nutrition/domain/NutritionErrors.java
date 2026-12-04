@@ -86,6 +86,11 @@ public final class NutritionErrors {
     public static final DomainError TARGET_NOT_SET =
             new DomainError("nutrition.target.not-set", "You have not set a daily target yet");
 
+    public static final DomainError FOOD_INVALID =
+            new DomainError("nutrition.food.invalid",
+                    "A food needs a name of 1 to " + Food.MAX_NAME_LENGTH + " characters and per 100 g at most "
+                            + "900 kcal and at most 100 g of protein, carbs and fat together");
+
     private NutritionErrors() {
     }
 }

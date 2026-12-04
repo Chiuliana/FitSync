@@ -2,6 +2,7 @@ package com.fitsync.notification.application;
 
 import com.fitsync.notification.domain.Message;
 import com.fitsync.notification.domain.NotificationId;
+import com.fitsync.notification.domain.NotificationPreferenceRepository;
 import com.fitsync.notification.domain.NotificationSenderCreator;
 import com.fitsync.notification.domain.Recipients;
 import com.fitsync.notification.domain.UserId;
@@ -12,17 +13,19 @@ import java.util.UUID;
 /**
  * FR-24: delivers one notification on every channel. <b>Factory Method – the client:</b> it holds a list of
  * {@link NotificationSenderCreator}s and calls {@code deliver} on each, never knowing which sender a channel uses, so
- * adding a channel does not change this class. Every type goes to every channel in Phase 1 (preferences per type and
- * channel are FR-25, Phase 2).
+ * adding a channel does not change this class. Only the channels the user left on for this type are used (FR-25).
  */
 public final class NotifyHandler implements CommandHandler<NotifyCommand, UUID> {
 
     private final List<NotificationSenderCreator> channels;
     private final Recipients recipients;
+    private final NotificationPreferenceRepository preferences;
 
-    public NotifyHandler(List<NotificationSenderCreator> channels, Recipients recipients) {
+    public NotifyHandler(List<NotificationSenderCreator> channels, Recipients recipients,
+                         NotificationPreferenceRepository preferences) {
         this.channels = List.copyOf(channels);
         this.recipients = recipients;
+        this.preferences = preferences;
     }
 
     @Override
@@ -35,8 +38,11 @@ public final class NotifyHandler implements CommandHandler<NotifyCommand, UUID> 
         var recipient = new UserId(command.userId());
         var message = new Message(NotificationId.newId(), recipient, recipients.emailOf(recipient).orElse(null),
                 command.type(), command.title(), command.body());
+        var wanted = preferences.findFor(recipient).channelsFor(command.type());
         for (NotificationSenderCreator channel : channels) {
-            channel.deliver(message);
+            if (wanted.contains(channel.channel())) {
+                channel.deliver(message);
+            }
         }
         return message.id().value();
     }

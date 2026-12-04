@@ -20,6 +20,10 @@ import com.fitsync.coaching.domain.TrainingLog;
 import com.fitsync.coaching.domain.UserDirectory;
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import java.time.Clock;
+import com.fitsync.coaching.application.CommentOnSessionHandler;
+import com.fitsync.coaching.application.GetSessionCommentsHandler;
+import com.fitsync.coaching.domain.SessionCommentRepository;
+import com.fitsync.coaching.domain.WorkoutOwnership;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -87,5 +91,18 @@ class CoachingConfiguration {
                                                       BodyWeightLog bodyWeights, SuggestionReviews suggestions,
                                                       UserDirectory users, Clock clock) {
         return new GetClientProgressHandler(links, training, bodyWeights, suggestions, users, clock);
+    }
+
+    @Bean
+    CommentOnSessionHandler commentOnSessionHandler(CoachClientRepository links, WorkoutOwnership workouts,
+                                                    SessionCommentRepository comments, UserDirectory users,
+                                                    Clock clock) {
+        return new CommentOnSessionHandler(links, workouts, comments, users, clock);
+    }
+
+    @Bean
+    GetSessionCommentsHandler getSessionCommentsHandler(CoachClientRepository links, SessionCommentRepository comments,
+                                                        UserDirectory users) {
+        return new GetSessionCommentsHandler(links, comments, users);
     }
 }

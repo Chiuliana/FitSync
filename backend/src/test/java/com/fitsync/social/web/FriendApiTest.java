@@ -1,5 +1,6 @@
 package com.fitsync.social.web;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -86,6 +87,44 @@ class FriendApiTest {
         friends(coach).andExpect(status().isForbidden());
         sendRequest(coach, "someone@example.com").andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/friends")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void blockingEndsTheFriendshipStopsRequestsBothWaysAndHidesTheProgress() throws Exception {
+        var ana = register("CLIENT");
+        var dan = register("CLIENT");
+        String id = JsonPath.read(body(sendRequest(ana, dan.email())), "$.id");
+        answer(dan, id, "ACCEPT").andExpect(status().isOk());
+        mvc.perform(put("/api/v1/me/privacy").header("Authorization", "Bearer " + ana.token())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"visibility": {"WORKOUTS": "FRIENDS"}}""")).andExpect(status().isOk());
+        progressOf(ana, dan).andExpect(jsonPath("$.workouts.visible").value(true));
+
+        mvc.perform(put("/api/v1/blocks/" + dan.id()).header("Authorization", "Bearer " + ana.token()))
+                .andExpect(status().isNoContent());
+
+        friends(ana).andExpect(jsonPath("$.length()").value(0));
+        friends(dan).andExpect(jsonPath("$.length()").value(0));
+        progressOf(ana, dan).andExpect(jsonPath("$.workouts.visible").value(false));   // a stranger again
+        sendRequest(dan, ana.email()).andExpect(status().isBadRequest())       // as for an unknown email
+                .andExpect(jsonPath("$.code").value("social.user.not-found"));
+        sendRequest(ana, dan.email()).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/blocks").header("Authorization", "Bearer " + ana.token()))
+                .andExpect(jsonPath("$[0].userId").value(dan.id()))
+                .andExpect(jsonPath("$[0].email").value(dan.email()));
+
+        mvc.perform(delete("/api/v1/blocks/" + dan.id()).header("Authorization", "Bearer " + ana.token()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/blocks/" + dan.id()).header("Authorization", "Bearer " + ana.token()))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("social.block.not-found"));
+        sendRequest(dan, ana.email()).andExpect(status().isCreated());                   // free to ask again
+        mvc.perform(put("/api/v1/blocks/" + ana.id()).header("Authorization", "Bearer " + ana.token()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("social.block.self"));
+    }
+
+    private ResultActions progressOf(Account owner, Account viewer) throws Exception {
+        return mvc.perform(get("/api/v1/users/" + owner.id() + "/progress")
+                .header("Authorization", "Bearer " + viewer.token()));
     }
 
     private ResultActions sendRequest(Account from, String email) throws Exception {

@@ -24,6 +24,12 @@ class JpaFriendshipRepository implements FriendshipRepository {
 
     @Override
     @Transactional
+    public void delete(FriendshipId id) {
+        jpa.deleteById(id.value());
+    }
+
+    @Override
+    @Transactional
     public void save(Friendship friendship) {
         jpa.save(new FriendshipJpaEntity(friendship.id().value(), friendship.requesterId().value(),
                 friendship.addresseeId().value(), friendship.status().name(), friendship.requestedAt(),

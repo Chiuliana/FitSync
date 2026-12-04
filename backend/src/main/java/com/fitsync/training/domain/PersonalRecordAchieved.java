@@ -13,8 +13,8 @@ import java.util.Objects;
  * @param achieved the new record
  * @param sessionId the completed workout in which it was achieved
  */
-public record PersonalRecordAchieved(ClientId clientId, ExerciseId exerciseId, RecordKind kind, Weight previous,
-                                     Weight achieved, WorkoutSessionId sessionId, Instant occurredOn)
+public record PersonalRecordAchieved(ClientId clientId, ExerciseId exerciseId, RecordKind kind, RecordValue previous,
+                                     RecordValue achieved, WorkoutSessionId sessionId, Instant occurredOn)
         implements DomainEvent {
 
     public PersonalRecordAchieved {

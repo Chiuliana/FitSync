@@ -16,9 +16,11 @@ describe('Social', () => {
     expect(within(compare).getByText('7.0 t')).toBeInTheDocument()                        // Dan: 3 t + 4 t
     expect(within(compare).getByText('dan leads')).toBeInTheDocument()
 
-    await userEvent.click(within(compare).getByRole('button', { name: 'Workouts' }))
-    expect(within(compare).getByText('You lead')).toBeInTheDocument()                     // 2 each: a tie
-    expect(within(compare).getByRole('img')).toHaveAccessibleName('Last four weeks of workouts: you 2, dan 2')
+    await userEvent.click(within(compare).getByRole('button', { name: 'Consistency' }))
+    expect(within(compare).getByText('You lead')).toBeInTheDocument()                     // 2 days each: a tie
+    expect(within(compare).getByRole('img')).toHaveAccessibleName('Last four weeks of consistency: you 2, dan 2')
+    await userEvent.click(within(compare).getByRole('button', { name: 'PRs' }))           // FR-21
+    expect(within(compare).getByRole('img')).toHaveAccessibleName('Last four weeks of prs: you 0, dan 3')
 
     expect(screen.getByRole('link', { name: 'Challenge dan' })).toHaveAttribute('href', `/challenges/new?friend=${DAN}`)
     expect(screen.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page')

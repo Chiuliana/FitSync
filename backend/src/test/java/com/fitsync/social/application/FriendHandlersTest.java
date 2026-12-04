@@ -132,6 +132,11 @@ class FriendHandlersTest {
         final Map<FriendshipId, Friendship> saved = new LinkedHashMap<>();
 
         @Override
+        public void delete(FriendshipId id) {
+            saved.remove(id);
+        }
+
+        @Override
         public void save(Friendship friendship) {
             saved.put(friendship.id(), friendship);
         }

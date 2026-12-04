@@ -25,7 +25,8 @@ final class TrainingProblems {
             "training.workout.no-working-set", HttpStatus.CONFLICT,
             "training.workout.nothing-to-undo", HttpStatus.CONFLICT,
             "training.workout.nothing-to-redo", HttpStatus.CONFLICT,
-            "training.suggestion.not-found", HttpStatus.NOT_FOUND);
+            "training.suggestion.not-found", HttpStatus.NOT_FOUND,
+            "training.exercise.name-taken", HttpStatus.CONFLICT);
 
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {
         return toResponse(error, STATUS_BY_CODE.getOrDefault(error.code(), HttpStatus.BAD_REQUEST));

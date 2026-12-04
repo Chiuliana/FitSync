@@ -133,9 +133,55 @@ describe('the profile', () => {
     expect(await screen.findByText('4 workouts · 1,650 kcal avg · −0.4 kg')).toBeInTheDocument()
     expect(screen.getByText('Monthly · December')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /as PDF, coming later/ })[0]).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Delete account' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Delete account' })).toBeEnabled()
     expect(screen.getByRole('link', { name: /Privacy/ })).toHaveAttribute('href', '/me/privacy')
     expect(screen.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('deletes the account only with the right password, then signs out (FR-30)', async () => {
+    const { requests, router } = renderApp('/me', clientDay({
+      ...reports,
+      'POST /api/v1/me/delete': (body) => ((body as { password: string }).password === 'demo-2026'
+        ? { status: 204 }
+        : { status: 400, body: { code: 'identity.password.wrong', detail: 'The password is wrong; the account was not deleted' } }),
+    }))
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete your account?' })
+    expect(within(dialog).getByRole('button', { name: 'Delete for good' })).toBeDisabled()
+    await user.type(within(dialog).getByLabelText('Password'), 'wrong-one')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete for good' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('The password is wrong')
+    expect(router.state.location.pathname).toBe('/me')
+
+    await user.clear(within(dialog).getByLabelText('Password'))
+    await user.type(within(dialog).getByLabelText('Password'), 'demo-2026')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete for good' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(requests.filter((request) => request.url === '/api/v1/me/delete')).toHaveLength(2)
+  })
+
+  it('turns a notification off by email and saves it at once (FR-25)', async () => {
+    const on = { IN_APP: true, EMAIL: true }
+    const all = { NEW_PLAN: on, PERSONAL_RECORD: on, PROGRESSION_SUGGESTION: on, CHALLENGE_INVITATION: on,
+      CHALLENGE_FINISHED: on }
+    const { requests } = renderApp('/me', clientDay({
+      ...reports,
+      'GET /api/v1/me/notification-preferences': () => ({ status: 200, body: { preferences: all } }),
+      'PUT /api/v1/me/notification-preferences': () => ({ status: 200, body: { preferences: { ...all,
+        CHALLENGE_INVITATION: { IN_APP: true, EMAIL: false }, CHALLENGE_FINISHED: { IN_APP: true, EMAIL: false } } } }),
+    }))
+
+    const email = await screen.findByRole('switch', { name: 'Challenges by email' })
+    await waitFor(() => expect(email).toBeEnabled())
+    expect(email).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(email)
+
+    await waitFor(() => expect(email).toHaveAttribute('aria-checked', 'false'))
+    expect(screen.getByRole('switch', { name: 'Challenges in the app' })).toHaveAttribute('aria-checked', 'true')
+    expect(requests.find((request) => request.method === 'PUT')?.body).toEqual({ preferences: {
+      CHALLENGE_INVITATION: { EMAIL: false }, CHALLENGE_FINISHED: { EMAIL: false } } })
   })
 
   it('downloads a report as CSV', async () => {
@@ -182,6 +228,20 @@ describe('privacy', () => {
     expect(await within(weight).findByText('Visible to: Friends')).toBeInTheDocument()
     expect(preview).toHaveTextContent('✓ Body weight visible')
     expect(requests.find((request) => request.method === 'PUT')?.body).toEqual({ visibility: { WEIGHT: 'FRIENDS' } })
+  })
+  it('lists the people blocked, and unblocks one (FR-19)', async () => {
+    let blocked = [{ userId: 'u9', email: 'radu@example.com', blockedAt: '2026-12-01T10:00:00Z' }]
+    const { requests } = renderApp('/me/privacy', clientDay({
+      'GET /api/v1/blocks': () => ({ status: 200, body: blocked }),
+      'DELETE /api/v1/blocks/u9': () => { blocked = []; return { status: 204 } },
+    }))
+
+    const list = await screen.findByRole('region', { name: 'Blocked' })
+    expect(await within(list).findByText('radu@example.com')).toBeInTheDocument()
+    await userEvent.click(within(list).getByRole('button', { name: 'Unblock' }))
+
+    expect(await within(list).findByText('You have not blocked anyone.')).toBeInTheDocument()
+    expect(requests.some((request) => request.method === 'DELETE')).toBe(true)
   })
 })
 

@@ -3,6 +3,7 @@ package com.fitsync.identity.application;
 import com.fitsync.identity.domain.IdentityErrors;
 import com.fitsync.identity.domain.RefreshTokenRepository;
 import com.fitsync.identity.domain.RefreshTokenSecret;
+import com.fitsync.identity.domain.User;
 import com.fitsync.identity.domain.UserRepository;
 import com.fitsync.sharedkernel.CommandHandler;
 import com.fitsync.sharedkernel.Result;
@@ -44,7 +45,7 @@ public final class RefreshSessionHandler implements CommandHandler<RefreshSessio
             sessions.revokeFamilyOf(token);
             return Result.success(new RefreshOutcome.ReuseDetected(IdentityErrors.REFRESH_TOKEN_INVALID));
         }
-        var user = users.findAllById(List.of(token.userId())).stream().findFirst();
+        var user = users.findAllById(List.of(token.userId())).stream().filter(User::isActive).findFirst();
         var next = user.flatMap(account -> sessions.rotate(token));
         if (user.isEmpty() || next.isEmpty()) {
             return Result.failure(IdentityErrors.REFRESH_TOKEN_INVALID);
