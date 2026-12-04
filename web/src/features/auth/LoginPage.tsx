@@ -58,7 +58,7 @@ export function LoginPage() {
             ↑ +2.5 kg suggested
           </span>
         </div>
-        <div className="absolute top-[150px] right-[22px] flex w-[150px] rotate-[5deg] flex-col gap-1 rounded-[22px] bg-chalk px-3.5 py-3 text-ground">
+        <div className="absolute top-[150px] right-[22px] flex w-[150px] rotate-[5deg] flex-col gap-1 rounded-[22px] bg-lime px-3.5 py-3 text-ground">
           <span className="text-[11px] font-semibold">This week</span>
           <b className="font-display text-2xl leading-none">3 / 4</b>
           <span className="flex h-4 gap-[3px]">
