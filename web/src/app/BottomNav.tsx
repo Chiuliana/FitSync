@@ -1,29 +1,51 @@
+import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { HomeIcon } from '../shared/ui/icons'
+import { HomeIcon, UsersIcon } from '../shared/ui/icons'
+
+interface NavItem {
+  to: string
+  label: string
+  icon: ReactNode
+  /** The paths that belong to this item, e.g. Body metrics belongs to Today. */
+  owns: (pathname: string) => boolean
+}
 
 /**
- * The floating pill navigation of the design (ui-design canvas: Dashboard). It lists only the destinations the
- * Phase 1 app has: Today (with Body metrics under it) now, Social with the challenges branch. The active one is a
- * lime pill with its name; the others are icons.
+ * The destinations the Phase 1 app has. The design also shows Train, Nutrition and Profile; their screens are not
+ * part of the demo, so they are left out rather than leading nowhere.
+ */
+const ITEMS: NavItem[] = [
+  { to: '/', label: 'Today', icon: <HomeIcon />, owns: (path) => path === '/' || path.startsWith('/body') },
+  { to: '/social', label: 'Social', icon: <UsersIcon size={22} />,
+    owns: (path) => path.startsWith('/social') || path.startsWith('/challenges') },
+]
+
+/**
+ * The floating pill navigation of the design (ui-design canvas: Dashboard, Social): the active destination is a lime
+ * pill with its name, the others are icons with an accessible name.
  */
 export function BottomNav() {
   const { pathname } = useLocation()
-  const todayActive = pathname === '/' || pathname.startsWith('/body')
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-4 bottom-4 mx-auto flex h-[68px] max-w-[358px] items-center justify-between rounded-full border border-line bg-[#1e1f23] px-2.5"
     >
-      <Link
-        to="/"
-        aria-current={todayActive ? 'page' : undefined}
-        className={`flex h-12 items-center gap-2 rounded-full px-4 text-[13px] font-semibold ${
-          todayActive ? 'bg-lime text-ground' : 'text-muted'
-        }`}
-      >
-        <HomeIcon />
-        Today
-      </Link>
+      {ITEMS.map((item) => {
+        const active = item.owns(pathname)
+        return active ? (
+          <Link key={item.to} to={item.to} aria-current="page"
+            className="flex h-12 items-center gap-2 rounded-full bg-lime px-4 text-[13px] font-semibold text-ground">
+            {item.icon}
+            {item.label}
+          </Link>
+        ) : (
+          <Link key={item.to} to={item.to} aria-label={item.label}
+            className="flex size-12 items-center justify-center rounded-full text-muted">
+            {item.icon}
+          </Link>
+        )
+      })}
     </nav>
   )
 }

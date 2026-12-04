@@ -104,12 +104,13 @@ export function useChangeWorkout(workoutId: string) {
     onSuccess: async (workout, change) => {
       queryClient.setQueryData(workoutKey(workoutId), workout)
       if (change.kind === 'complete') {
-        // Completing runs the progression engine (FR-09): the suggestions are new, and today's and this week's
-        // training changed.
+        // Completing runs the progression engine (FR-09): the suggestions are new, today's and this week's training
+        // changed, and the workout counts in the client's active challenges (FR-22).
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['suggestion'] }),
           queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
           queryClient.invalidateQueries({ queryKey: ['week'] }),
+          queryClient.invalidateQueries({ queryKey: ['challenges'] }),
         ])
       }
     },

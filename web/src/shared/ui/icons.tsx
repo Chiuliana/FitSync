@@ -65,3 +65,7 @@ export function LogoMark() {
     </svg>
   )
 }
+
+export function UserPlusIcon(props: IconProps) {
+  return <Stroke {...props}><circle cx="10" cy="8" r="4" /><path d="M3 21c1-4 4-6 7-6M19 14v6M16 17h6" /></Stroke>
+}
