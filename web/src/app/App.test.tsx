@@ -28,7 +28,7 @@ describe('signing in', () => {
     const requests = login(200, { accessToken: token })
     const router = renderAt('/')
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Email'), 'ana@example.com')
     await userEvent.type(screen.getByLabelText('Password'), 'gym-2026')
@@ -75,10 +75,10 @@ describe('a signed-in user', () => {
     renderAt('/login')                                           // already signed in: no sign-in form
 
     expect(await screen.findByRole('button', { name: 'Start workout' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Account' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Profile' }))         // signing out is on the profile
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
     expect(localStorage.getItem('fitsync.accessToken')).toBeNull()
   })
 

@@ -5,6 +5,7 @@ import { CaloriesCard } from './CaloriesCard'
 import { CoachInvitationCard } from './CoachInvitationCard'
 import { nextPlanDay } from './planDay'
 import { PlanCard } from './PlanCard'
+import { SetupCard } from './SetupCard'
 import { TodayHeader } from './TodayHeader'
 import { WaterCard } from './WaterCard'
 import { WeekStrip } from './WeekStrip'
@@ -27,6 +28,7 @@ export function TodayPage() {
   return (
     <ClientLayout>
       <TodayHeader />
+      <SetupCard />
       <CoachInvitationCard />
       {week.data && <WeekStrip week={week.data} today={today} goal={next?.daysPerWeek ?? null} />}
       <PlanCard next={next} doneThisWeek={doneThisWeek} training={dashboard.data?.training} />

@@ -5,7 +5,7 @@ Master's project: FitSync – a workout and nutrition tracking system (roles: cl
 ## Source of truth
 - The full specification is in `docs/specification.md` (exported from the claude.ai project "FitSync – Final Specification").
 - Requirements (FR/NFR), their phase, the patterns they host and the traceability matrix are in `docs/requirements.md`. Keep it consistent with the specification and fill in the traceability table as requirements are implemented.
-- UI design notes are in `docs/ui-design.md`. It predates the scope reduction: build only the screens of the Phase 1 demo flow (specification, section 12, week 8).
+- UI design notes are in `docs/ui-design.md`. It predates the scope reduction. Decision of 4 Dec 2026: every backend feature gets its screen, following the design canvas, before the reports and video; Media (photos) and PDF export stay future work, shown as a placeholder.
 - Use the requirement IDs (FR-xx, NFR-xx) in commit messages, e.g. `feat(training): FR-09 progression engine`.
 - Follow the specification. Flag any request that contradicts it before acting.
 ## Stack

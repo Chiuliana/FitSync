@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError } from '../../shared/api/client'
+import { orNone } from '../../shared/api/client'
 import { useAuth } from '../../shared/auth/AuthContext'
 import { addDays } from '../../shared/dates'
 import type { CoachLink } from '../coach/types'
@@ -38,21 +38,6 @@ export function useWeek(date: string) {
     queryKey: weekKey(date),
     queryFn: () => api<WeekReport>(`/api/v1/reports/weekly?date=${date}`),
   })
-}
-
-/**
- * Asks for something the client may not have yet; the backend's "not found" (404) then means "none", not an error.
- * Used for the plan (none until a coach assigns one) and the nutrition target (none until the client sets it).
- */
-async function orNone<T>(request: Promise<T>): Promise<T | null> {
-  try {
-    return await request
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      return null
-    }
-    throw error
-  }
 }
 
 /** The plan the client's coach assigned (FR-17), or `null` before there is one. */
