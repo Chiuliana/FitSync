@@ -102,6 +102,10 @@ export function CalendarIcon(props: IconProps) {
   return <Stroke {...props}><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></Stroke>
 }
 
+export function ChartIcon(props: IconProps) {
+  return <Stroke {...props}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></Stroke>
+}
+
 export function DropIcon(props: IconProps) {
   return <Stroke {...props}><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z" /></Stroke>
 }
