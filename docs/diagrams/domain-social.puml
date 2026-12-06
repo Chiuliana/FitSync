@@ -20,6 +20,14 @@ package "Friends (FR-19)" {
     ACCEPTED
     REJECTED
   }
+  class Block <<ValueObject>> {
+    blocker : UserId
+    blocked : UserId
+    blockedAt : Instant
+  }
+  interface BlockRepository <<port>> {
+    + eitherWay(a, b) : boolean
+  }
 }
 
 package "Privacy (FR-20, NFR-02) – Proxy" {
@@ -98,6 +106,8 @@ ProgressReader <|.. PrivacyProgressProxy
 PrivacyProgressProxy ..> PrivacySettings
 PrivacyProgressProxy ..> RelationshipResolver
 RelationshipResolver ..> Friendship : accepted friends
+RelationshipResolver ..> BlockRepository : a block → STRANGER
+BlockRepository ..> Block
 
 Challenge *-- "1" ChallengeGoal
 Challenge "1" *-- "1..*" ChallengeParticipant : the creator first

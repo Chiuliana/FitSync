@@ -4,11 +4,6 @@ title FitSync – Use cases: Reporting and Notification (FR-24 – FR-28)
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
-skinparam usecase {
-  BackgroundColor<<Phase 2>> #EEEEEE
-  BorderColor<<Phase 2>> #999999
-  FontColor<<Phase 2>> #777777
-}
 
 actor Client
 actor Coach
@@ -18,23 +13,22 @@ rectangle Reporting {
   usecase "View weekly / monthly report\nFR-27" as Report
   usecase "View per-client report\nFR-27" as ClientReport
   usecase "Export CSV\nFR-28" as Csv
-  usecase "Export PDF\nFR-28" as Pdf <<Phase 2>>
 }
 
 rectangle Notification {
   usecase "Receive in-app and\nemail notifications\nFR-24" as Notify
-  usecase "Set notification preferences\nFR-25" as Preferences <<Phase 2>>
+  usecase "Set notification preferences\n(per type and channel)\nFR-25" as Preferences
 }
 
 Client --> Dashboard
 Client --> Report
 Client --> Csv
-Client --> Pdf
 Client --> Notify
 Client --> Preferences
 Coach --> ClientReport
 Coach --> Csv
 Coach --> Notify
+Coach --> Preferences
 
 legend bottom left
   Notifications: new plan, personal record, progression

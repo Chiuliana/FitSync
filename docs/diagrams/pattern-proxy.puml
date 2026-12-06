@@ -44,6 +44,9 @@ package "social.domain" {
   class RelationshipResolver {
     + between(viewer, owner) : Relationship
   }
+  interface BlockRepository <<port>> {
+    + eitherWay(a, b) : boolean
+  }
   interface PrivacySettingsRepository <<port>>
 }
 
@@ -63,6 +66,7 @@ package "social.application" {
 package "contracts of other modules" {
   interface "metrics.contracts.BodyWeights" as BodyWeights
   interface "training.contracts.Workouts" as Workouts
+  interface "training.contracts.PersonalRecords" as PersonalRecords
 }
 
 ProgressReader <|.. PrivacyProgressProxy
@@ -77,6 +81,8 @@ ProgressPart <|.. Visible
 ProgressPart <|.. Hidden
 DefaultProgressReader ..> BodyWeights
 DefaultProgressReader ..> Workouts
+DefaultProgressReader ..> PersonalRecords : standing records\nper workout (FR-21)
+RelationshipResolver ..> BlockRepository : a block in either\ndirection → STRANGER
 GetUserProgressHandler ..> PrivacyProgressProxy : creates one per viewer,\nthen asks it as a ProgressReader
 
 note right of PrivacyProgressProxy

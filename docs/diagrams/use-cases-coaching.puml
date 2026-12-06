@@ -4,30 +4,31 @@ title FitSync – Use cases: Coaching (FR-16 – FR-18)
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
-skinparam usecase {
-  BackgroundColor<<Phase 2>> #EEEEEE
-  BorderColor<<Phase 2>> #999999
-  FontColor<<Phase 2>> #777777
-}
 
 actor Coach
 actor Client
 
 rectangle Coaching {
+  usecase "Invite a client by email\n(coach link)" as Invite
+  usecase "Accept / decline\na coach" as Accept
   usecase "Create a plan template\n(weeks → days → exercises)\nFR-16" as Template
   usecase "Assign a cloned,\npersonalised plan\nFR-17" as Assign
   usecase "View client progress\nFR-18" as Progress
   usecase "Approve / modify / block\na progression suggestion\nFR-18" as Approve
-  usecase "Comment on a session\nFR-18" as Comment <<Phase 2>>
+  usecase "Comment on a session\nFR-18" as Comment
   usecase "Follow the assigned plan" as Follow
+  usecase "Read the coach's\ncomments\nFR-18" as ReadComments
 }
 
+Coach --> Invite
 Coach --> Template
 Coach --> Assign
 Coach --> Progress
 Coach --> Approve
 Coach --> Comment
+Client --> Accept
 Client --> Follow
+Client --> ReadComments
 
 Approve .> Progress : <<extend>>
 

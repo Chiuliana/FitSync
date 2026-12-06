@@ -49,10 +49,20 @@ package "Workout logging (FR-05, FR-07)" {
 package "Records (FR-08)" {
   class PersonalRecord <<AggregateRoot>> {
     id : PersonalRecordId
-    value : Weight
+    value : RecordValue
     sessionId : WorkoutSessionId
     achievedAt : Instant
-    + tryToBeat(weight, session, at) : boolean
+    + {static} first(id, value, session, at)
+    + tryToBeat(candidate, session, at) : boolean
+  }
+  enum RecordKind {
+    MAX_WEIGHT
+    ESTIMATED_1RM
+    VOLUME
+    + measure(workingSets) : Optional<RecordValue>
+  }
+  class RecordValue <<ValueObject>> {
+    kg : BigDecimal (0 – 1 000 000)
   }
   class PersonalRecordId <<ValueObject>> {
     clientId : ClientId
@@ -122,6 +132,9 @@ SessionExercise ..> Exercise : exerciseId
 WorkoutSession ..> WorkoutCompleted : records
 
 PersonalRecord *-- PersonalRecordId
+PersonalRecord *-- RecordValue
+PersonalRecordId --> RecordKind
+RecordKind ..> SetEntry : measures the\nworking sets
 PersonalRecord ..> PersonalRecordAchieved : records
 ExerciseHistory *-- "0..*" ExercisePerformance : newest first
 ExercisePerformance o-- "1..*" SetEntry

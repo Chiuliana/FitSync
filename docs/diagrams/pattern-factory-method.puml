@@ -1,5 +1,5 @@
 @startuml pattern-factory-method
-title Pattern 3 – Factory Method (notification): each channel makes its own sender (FR-24)
+title Pattern 3 – Factory Method (notification): each channel makes its own sender (FR-24, FR-25)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -23,6 +23,10 @@ package "notification.domain" {
     title : String
     body : String
   }
+  class NotificationPreferences {
+    + channelsFor(type) : Set<Channel>
+  }
+  interface NotificationPreferenceRepository <<port>>
   enum Delivery {
     SENT
     RATE_LIMITED
@@ -40,6 +44,7 @@ package "notification.application" {
   }
   class NotifyHandler <<Client>> {
     - channels : List<NotificationSenderCreator>
+    - preferences : NotificationPreferenceRepository
     + handle(NotifyCommand) : UUID
   }
   interface NotificationRepository <<port>>
@@ -65,7 +70,9 @@ InAppSenderCreator ..> InAppSender : creates\n(+ logging)
 EmailSenderCreator ..> SmtpEmailSender : creates\n(+ decorators, pattern 9)
 InAppSender ..> NotificationRepository : saves the Notification
 SmtpEmailSender ..> MailSender : SMTP → Mailpit
-NotifyHandler o--> "2" NotificationSenderCreator : deliver() on every channel
+NotifyHandler o--> "2" NotificationSenderCreator : deliver() on every\nchannel the user left on
+NotifyHandler ..> NotificationPreferenceRepository : the user's switches
+NotificationPreferenceRepository ..> NotificationPreferences
 NotificationSender ..> Message
 NotificationSender ..> Delivery
 

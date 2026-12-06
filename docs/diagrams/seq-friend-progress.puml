@@ -11,6 +11,7 @@ participant "RelationshipResolver" as Rel
 participant "DefaultProgressReader\n(RealSubject)" as Real
 participant "metrics.contracts\nBodyWeights" as Metrics
 participant "training.contracts\nWorkouts" as Training
+participant "training.contracts\nPersonalRecords" as Records
 
 Dan -> Ctrl : GET /api/v1/users/{ana}/progress (JWT)
 Ctrl -> Handler : handle(viewer = Dan, owner = Ana)
@@ -23,6 +24,7 @@ Proxy -> Settings : findByUser(Ana)
 Settings --> Proxy : WEIGHT = PRIVATE
 Proxy -> Rel : between(Dan, Ana)
 Rel --> Proxy : FRIEND
+note right of Rel : no block either way,\nnot her coach,\nan accepted friendship
 Proxy -> Proxy : PRIVATE.allows(FRIEND) = false
 Proxy --> Handler : Hidden
 note right of Real : not called:\nAna's weight is never loaded
@@ -35,8 +37,11 @@ Proxy -> Rel : between(Dan, Ana)
 Rel --> Proxy : FRIEND
 Proxy -> Proxy : FRIENDS.allows(FRIEND) = true
 Proxy -> Real : recentWorkouts(Ana)
+Real -> Records : standingRecordsByWorkout(Ana, now − 30 days)
+Records --> Real : PRs per workout
 Real -> Training : completedSince(Ana, now − 30 days)
 Training --> Real : workouts
+Real -> Real : add the PR count to each workout
 Real --> Proxy : Visible(workouts)
 Proxy --> Handler : Visible(workouts)
 

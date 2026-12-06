@@ -1,5 +1,5 @@
 @startuml seq-workout-notification
-title Workout completion → progression → notification (FR-07, FR-09, FR-24)\nAna completes a workout; the engine suggests her next target; she is told in the app and by email
+title Workout completion → progression → notification (FR-07, FR-09, FR-24, FR-25)\nAna completes a workout; the engine suggests her next target; she is told in the app and by email
 
 autonumber
 actor "Ana (client)" as Ana
@@ -31,6 +31,8 @@ Publisher -> Events : training.contracts.ProgressionSuggested (public copy, ADR 
 Events -> Listener : handle
 Listener -> Cmd : dispatch(NotifyCommand(Ana, PROGRESSION_SUGGESTION, text))
 Cmd -> Notify : handle
+Notify -> DB : NotificationPreferences of Ana
+note right of Notify : only the channels Ana left on\nfor PROGRESSION_SUGGESTION\n(both, by default)
 Notify -> InApp : deliver(message)
 InApp -> DB : save Notification (same transaction)
 Notify -> Email : deliver(message)

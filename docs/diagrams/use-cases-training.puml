@@ -1,14 +1,9 @@
 @startuml use-cases-training
-title FitSync – Use cases: Training (FR-04 – FR-09)
+title FitSync – Use cases: Training (FR-04, FR-05, FR-07 – FR-09)
 
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
-skinparam usecase {
-  BackgroundColor<<Phase 2>> #EEEEEE
-  BorderColor<<Phase 2>> #999999
-  FontColor<<Phase 2>> #777777
-}
 
 actor Client
 actor Coach
@@ -19,19 +14,19 @@ rectangle Training {
   usecase "Edit / delete a set\nFR-07" as Edit
   usecase "Undo / redo\nFR-07" as Undo
   usecase "Complete the workout\nFR-05" as Complete
-  usecase "Detect personal records\nFR-08" as Records
+  usecase "Detect personal records\n(max weight, estimated 1RM,\nvolume)\nFR-08" as Records
   usecase "Compute next-workout\nsuggestion\nFR-09" as Suggest
   usecase "View exercise history\nand records\nFR-08" as History
+  usecase "View workout history\nFR-05" as WorkoutHistory
   usecase "See the suggestion\nprefilled\nFR-09" as SeeSuggestion
-  usecase "Attach machine photos\nFR-06" as Photos <<Phase 2>>
 }
 
 Client --> Log
 Client --> Catalogue
 Client --> Complete
 Client --> History
+Client --> WorkoutHistory
 Client --> SeeSuggestion
-Client --> Photos
 Coach --> Catalogue
 
 Log <.. Edit : <<extend>>

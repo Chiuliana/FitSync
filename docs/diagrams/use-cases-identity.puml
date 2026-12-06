@@ -1,14 +1,9 @@
 @startuml use-cases-identity
-title FitSync – Use cases: Identity & Access (FR-01 – FR-03, FR-29)
+title FitSync – Use cases: Identity & Access (FR-01 – FR-03, FR-29, FR-30)
 
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
-skinparam usecase {
-  BackgroundColor<<Phase 2>> #EEEEEE
-  BorderColor<<Phase 2>> #999999
-  FontColor<<Phase 2>> #777777
-}
 
 actor Client
 actor Coach
@@ -21,21 +16,31 @@ User <|-- Admin
 rectangle "Identity & Access" {
   usecase "Register\nFR-01" as Register
   usecase "Log in (JWT)\nFR-01" as Login
-  usecase "Refresh the session\nFR-01" as Refresh <<Phase 2>>
+  usecase "Refresh the session\n(rotating refresh token)\nFR-01" as Refresh
+  usecase "Log out\nFR-01" as Logout
   usecase "Edit profile and goal\nFR-03" as Profile
-  usecase "Manage users and roles\nFR-29" as Manage <<Phase 2>>
+  usecase "Export my data\nFR-30" as Export
+  usecase "Delete my account\n(password confirmed)\nFR-30" as Delete
+  usecase "Manage users:\nchange role, suspend\nFR-29" as Manage
+  usecase "Manage exercise and\nfood catalogues\nFR-29" as Catalogues
 }
 
 User --> Register
 User --> Login
 User --> Refresh
+User --> Logout
 User --> Profile
+User --> Export
+User --> Delete
 Admin --> Manage
+Admin --> Catalogues
 
 note right of Register
   Only Client and Coach can register
   themselves; the role decides what
   each user may do (FR-02).
+  A suspended account cannot log in
+  or refresh its session.
 end note
 
 @enduml

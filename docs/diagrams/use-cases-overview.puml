@@ -4,26 +4,21 @@ title FitSync – Use cases: overview (who uses which module)
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
-skinparam usecase {
-  BackgroundColor<<Phase 2>> #EEEEEE
-  BorderColor<<Phase 2>> #999999
-  FontColor<<Phase 2>> #777777
-}
 
 actor Client
 actor Coach
 actor Administrator as Admin
 
 rectangle FitSync {
-  usecase "Identity & Access\n(account, login, profile)" as Identity
-  usecase "Training\n(workouts, records, progression)" as Training
+  usecase "Identity & Access\n(account, login, profile,\nexport / delete my data)" as Identity
+  usecase "Training\n(workouts, history,\nrecords, progression)" as Training
   usecase "Nutrition\n(meals, recipes, water, targets)" as Nutrition
-  usecase "Body Metrics\n(body weight, progress chart)" as Metrics
-  usecase "Coaching\n(plans, client progress)" as Coaching
-  usecase "Social\n(friends, privacy, challenges)" as Social
-  usecase "Notification\n(in-app, email)" as Notification
+  usecase "Body Metrics\n(body weight, measurements,\nprogress chart)" as Metrics
+  usecase "Coaching\n(clients, plans, progress,\nsession comments)" as Coaching
+  usecase "Social\n(friends, blocking, privacy,\ncomparison, challenges)" as Social
+  usecase "Notification\n(in-app, email, preferences)" as Notification
   usecase "Reporting\n(dashboard, reports, CSV)" as Reporting
-  usecase "Administration\n(users, catalogues)" as Administration <<Phase 2>>
+  usecase "Administration\n(users and roles,\nexercise and food catalogues)" as Administration
 }
 
 Client --> Identity
@@ -36,6 +31,7 @@ Client --> Reporting
 
 Coach --> Identity
 Coach --> Coaching
+Client --> Coaching
 Coach --> Notification
 Coach --> Reporting
 
@@ -48,9 +44,5 @@ note right of FitSync
   use-cases-nutrition-metrics, use-cases-coaching,
   use-cases-social, use-cases-reporting-notification
 end note
-
-legend right
-  Grey: Phase 2 (after the checkpoint)
-endlegend
 
 @enduml

@@ -4,11 +4,6 @@ title FitSync – Use cases: Nutrition and Body Metrics (FR-10 – FR-15)
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
-skinparam usecase {
-  BackgroundColor<<Phase 2>> #EEEEEE
-  BorderColor<<Phase 2>> #999999
-  FontColor<<Phase 2>> #777777
-}
 
 actor Client
 actor "Open Food Facts API" as Off <<external system>>
@@ -24,7 +19,7 @@ rectangle Nutrition {
 rectangle "Body Metrics" {
   usecase "Log body weight\nFR-14" as Weight
   usecase "View progress chart\n(7-day average)\nFR-15" as Chart
-  usecase "Log measurements\nFR-14" as Measurements <<Phase 2>>
+  usecase "Log body measurements\n(waist, chest, arm, thigh)\nFR-14" as Measurements
 }
 
 Client --> Meal
