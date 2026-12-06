@@ -1,103 +1,96 @@
 @startuml components
-title FitSync – Components: modules, ports, adapters and external dependencies
+!pragma layout smetana
+title FitSync – Components: system overview
 
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #444444
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
-skinparam component {
-  BackgroundColor<<highlight>> #DDEEFF
+skinparam rectangle {
+  BorderColor #8A8A8A
+  BackgroundColor #FFFFFF
 }
+skinparam component {
+  BorderColor #5A6B7B
+  BackgroundColor #F5F7FA
+  BackgroundColor<<core>> #DDEEFF
+  BorderColor<<core>> #3B6EA5
+  BackgroundColor<<kernel>> #F4F9EC
+  BorderColor<<kernel>> #6B8E23
+}
+skinparam database {
+  BorderColor #5A6B7B
+  BackgroundColor #F5F7FA
+}
+skinparam cloud {
+  BorderColor #5A6B7B
+  BackgroundColor #FFFFFF
+}
+skinparam note {
+  BorderColor #B8B8B8
+  BackgroundColor #FFFDF0
+}
+hide stereotype
 
 actor "Client / Coach / Admin" as Users
-node "Web PWA\n(React + TypeScript)" as Pwa
+component "Web PWA\nReact + TypeScript" as Pwa
 
-node "FitSync backend (Spring Boot, one deployable)" as Backend {
-  package "Each module (hexagonal)" as Hex {
-    [web\n(REST controllers)] as HWeb
-    [application\n(use cases)] as HApp
-    [domain\n(model, rules, ports)] as HDomain
-    [infrastructure\n(adapters)] as HInfra
-    [contracts\n(public API)] as HContracts
-    HWeb --> HApp
-    HApp --> HDomain
-    HInfra ..|> HDomain : implements ports
+rectangle "FitSync backend · Spring Boot modular monolith (one deployable)" as Backend {
+  rectangle "Business modules" as Modules {
+    component "Identity & Access" as Identity
+    component "Training\n(progression engine)" as Training <<core>>
+    component "Nutrition" as Nutrition
+    component "Body Metrics" as Metrics
+    component "Coaching" as Coaching <<core>>
+    component "Social" as Social
+    component "Notification" as Notification
+    component "Reporting" as Reporting
   }
 
-  [Identity & Access] as Identity
-  [Training\n(progression engine)] as Training <<highlight>>
-  [Nutrition] as Nutrition
-  [Body Metrics] as Metrics
-  [Coaching] as Coaching <<highlight>>
-  [Social] as Social
-  [Notification] as Notification
-  [Reporting] as Reporting
-
-  [SharedKernel\nCommandDispatcher · DomainEventDispatcher\nEntity · AggregateRoot · Result\nPersonalData (GDPR port)] as Kernel
+  component "SharedKernel\nCommandDispatcher · DomainEventDispatcher\nEntity · AggregateRoot · Result · PersonalData" as Kernel <<kernel>>
 }
 
 database "PostgreSQL 17\none schema per module" as Db
 cloud "Open Food Facts API" as Off
 cloud "SMTP\n(Mailpit locally)" as Smtp
 
-Users --> Pwa
-Pwa --> Backend : HTTPS · REST /api/v1 · JWT
+' grid: four modules per row
+Identity -[hidden]right- Training
+Training -[hidden]right- Nutrition
+Nutrition -[hidden]right- Metrics
+Coaching -[hidden]right- Social
+Social -[hidden]right- Notification
+Notification -[hidden]right- Reporting
+Identity -[hidden]down- Coaching
+Training -[hidden]down- Social
+Nutrition -[hidden]down- Notification
+Metrics -[hidden]down- Reporting
 
-Identity ..> Kernel
-Training ..> Kernel
-Nutrition ..> Kernel
-Metrics ..> Kernel
-Coaching ..> Kernel
-Social ..> Kernel
-Notification ..> Kernel
-Reporting ..> Kernel
+Users -down-> Pwa
+Pwa -down-> Backend : HTTPS · REST /api/v1 · JWT
+Modules -down-> Kernel : base types, commands,\ndomain events
+Backend -down-> Db : JPA + Flyway
+Backend -down-> Off : adapter (Nutrition)
+Backend -down-> Smtp : adapter (Notification)
 
-Training --> Kernel : WorkoutCompleted\nPersonalRecordAchieved\nProgressionSuggested
-Nutrition --> Kernel : DailyTargetReached
-Metrics --> Kernel : BodyWeightLogged
-Coaching --> Kernel : PlanAssigned
-Social --> Kernel : ChallengeInvited\nChallengeStarted\nChallengeFinished
-Identity --> Kernel : UserRegistered
-Kernel --> Notification : PlanAssigned, PersonalRecordAchieved,\nProgressionSuggested, ChallengeInvited,\nChallengeFinished (public copies)
-Kernel --> Social : WorkoutCompleted\n(challenge progress)
-
-Training --> Identity : contracts\n(the goal)
-Nutrition --> Identity : contracts\n(the profile)
-Nutrition --> Metrics : contracts\n(the weight)
-Reporting --> Training : contracts
-Reporting --> Nutrition : contracts
-Reporting --> Metrics : contracts\n(weight history)
-Reporting --> Identity : contracts\n(the goal)
-Reporting --> Coaching : contracts\n(who coaches whom)
-Notification --> Identity : contracts\n(emails)
-Notification --> Training : contracts\n(exercise names)
-Social --> Metrics : contracts\n(the weight,\nthrough the Proxy)
-Social --> Training : contracts\n(workouts, records,\nthrough the Proxy)
-Social --> Coaching : contracts\n(who coaches whom)
-Social --> Identity : contracts\n(accounts)
-Coaching --> Training : contracts\n(exercises, suggestions,\nworkouts, workout owners)
-Coaching --> Identity : contracts\n(accounts)
-Coaching --> Metrics : contracts\n(the weight)
-
-Identity --> Db
-Training --> Db
-Nutrition --> Db
-Metrics --> Db
-Coaching --> Db
-Social --> Db
-Notification --> Db
-Nutrition --> Off : adapter
-Notification --> Smtp : adapter
-
-note right of Hex
-  Every module has these five packages.
-  domain imports only the JDK and SharedKernel.
-  Other modules may use only contracts and events.
+note right of Backend
+  Each module is hexagonal:
+  **web** → **application** → **domain** ← **infrastructure**
+  plus **contracts**, its only public API.
+  Modules talk through contracts and events only
+  (see the module-dependency diagram).
   Verified in CI: Spring Modulith verify() + ArchUnit.
 end note
 
 note bottom of Kernel
   GDPR (FR-30): every module except Reporting
-  implements PersonalData; Identity collects them
-  all to export or erase one account.
+  implements PersonalData; Identity collects
+  them all to export or erase one account.
 end note
 
 @enduml
