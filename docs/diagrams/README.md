@@ -12,11 +12,17 @@ Every FitSync diagram, rendered. Each image links to its PlantUML source.
 
 ## Architecture
 
-### Components: modules, ports, adapters and external dependencies
+### Components: system overview
 
 ![components](png/components.png)
 
 <sub>Source: [`components.puml`](components.puml)</sub>
+
+### Components: module dependencies (contracts and events)
+
+![components-dependencies](png/components-dependencies.png)
+
+<sub>Source: [`components-dependencies.puml`](components-dependencies.puml)</sub>
 
 ### Deployment: the Docker containers started by `docker compose up` (NFR-09)
 
