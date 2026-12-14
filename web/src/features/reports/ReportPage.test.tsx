@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { addDays } from '../../shared/dates'
 import { clientDay, MONDAY, URL } from '../../test/clientDay'
 import { renderApp } from '../../test/renderApp'
@@ -32,6 +32,11 @@ const backend = (overrides = {}) => clientDay({
   [`GET /api/v1/reports/weekly?date=${addDays(MONDAY, -1)}`]: () => ({ status: 200, body: LAST_WEEK }),
   ...overrides,
 })
+
+// The page never opens a day in the future, so "today" is always this week's Thursday, whatever day the tests run.
+// Only the date is set; timers stay real, as user-event and waitFor need them.
+beforeEach(() => { vi.setSystemTime(new Date(`${addDays(MONDAY, 3)}T12:00:00`)) })
+afterEach(() => { vi.useRealTimers() })
 
 describe('the report', () => {
   it('shows the week’s training against the week before, nutrition, weight, water, the days and the notes', async () => {
