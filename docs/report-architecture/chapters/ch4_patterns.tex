@@ -1,0 +1,199 @@
+\chapter{ȘABLOANE DE PROIECTARE ÎN ARHITECTURĂ}
+\label{ch:patterns}
+
+Arhitectura stabilește granițele, iar șabloanele de proiectare \cite{gof1994} arată cum sunt ele respectate în
+cod. FitSync implementează cincisprezece șabloane; capitolul prezintă nouă dintre ele, câte trei din fiecare categorie,
+alese pentru rolul lor arhitectural. Tabelul~\ref{tbl:role} rezumă acest rol.
+
+\begin{table}[H]
+\caption{Rolul arhitectural al celor nouă șabloane}\label{tbl:role}
+\begin{tabularx}{\textwidth}{|p{3.2cm}|p{2.7cm}|Y|p{3.5cm}|}
+\hline
+\textbf{Șablon} & \textbf{Categorie} & \textbf{Rol în arhitectură} & \textbf{Modul} \\ \hline
+Builder & Creațional & Reconstruirea agregatelor fără JPA în domeniu & Training, Coaching \\ \hline
+Factory Method & Creațional & Canale de notificare extensibile & Notification \\ \hline
+Abstract Factory & Creațional & Reguli coerente fără dependențe între module & Training, Nutrition \\ \hline
+Adapter & Structural & Izolarea unui serviciu extern & Nutrition \\ \hline
+Facade & Structural & Un singur punct de citire peste patru module & Reporting \\ \hline
+Proxy & Structural & Controlul accesului la datele partajate & Social \\ \hline
+Observer & Comportamental & Reacții între module fără dependențe inverse & \cod{sharedkernel} \\ \hline
+Strategy & Comportamental & Algoritmi interschimbabili în domeniu & Training, Nutrition \\ \hline
+Chain of Resp. & Comportamental & Reguli de business ordonate explicit & Training \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Șabloane creaționale}
+
+Cele trei șabloane creaționale răspund unei probleme comune: domeniul trebuie să primească obiecte valide și potrivite
+situației, fără să știe cum sunt ele create.
+
+\pct{Builder -- problema și alegerea} Agregatul \cod{WorkoutSession} are câteva date obligatorii și multe opționale, iar
+domeniul nu poate conține adnotări JPA sau metode \cod{set}. Obiectul trebuie totuși refăcut din baza de date, cu
+exerciții, serii și istoric de undo. Un constructor cu opt parametri ar fi greu de citit, iar metodele \cod{set} ar
+permite modificarea unei ședințe finalizate. Builder construiește obiectul pas cu pas și îl predă o singură dată, când
+este complet.
+
+\pct{Builder -- implementare} \cod{WorkoutSessionBuilder} se află în \cod{training.domain}. Mapperul din
+infrastructură îl folosește la citire, iar testele îl folosesc pentru a construi situații lizibile
+(figura~\ref{fig:builder}). Arhitectural, builderul este punctul prin care infrastructura poate reface un agregat
+fără să îi cunoască starea internă.
+
+\figura{width=0.66\linewidth}{diagrams/png/builder.png}{fig:builder}{Diagrama de clase a șablonului Builder}
+
+\pct{Factory Method -- problema și alegerea} O notificare trebuie livrată în aplicație și prin e-mail, două canale cu
+mecanisme complet diferite. Un \cod{if} pe tipul canalului, aflat în cazul de utilizare, ar fi adus acolo detalii
+despre SMTP și ar fi cerut modificări la fiecare canal nou. Factory Method lasă fiecare subclasă să își creeze propriul
+expeditor.
+
+\pct{Factory Method -- implementare} \cod{NotificationSenderCreator} conține operația comună \cod{deliver}, declarată
+\cod{final}, și metoda abstractă \cod{createSender()}. Creatorul pentru e-mail se află în infrastructură, deoarece
+depinde de Spring Mail, iar \cod{NotifyHandler} primește lista creatorilor fără să le cunoască tipul
+(figura~\ref{fig:factorymethod}). Un canal push ar însemna clase noi, nu modificări în cele existente.
+
+\figura{width=0.6\linewidth}{diagrams/png/factory-method.png}{fig:factorymethod}{Diagrama de clase a șablonului Factory Method}
+
+\pct{Abstract Factory -- problema și alegerea} Obiectivul clientului schimbă simultan caloriile, macronutrienții și
+strategia de progresie, iar aceste reguli trebuie să rămână compatibile. Instrucțiunile \cod{switch} răspândite în cod ar
+permite combinații greșite. Abstract Factory oferă întreaga familie de reguli dintr-un singur loc.
+
+\pct{Abstract Factory -- implementare} Regulile aparțin însă la două module care nu pot împărți clase. O fabrică unică în
+\cod{sharedkernel} ar fi adus acolo reguli de business. Soluția are două jumătăți: câte o interfață
+\cod{GoalProfileFactory} în Training și în Nutrition, alese de același obiectiv, citit din \cod{identity.contracts}
+(figura~\ref{fig:abstractfactory}). Este exemplul cel mai clar în care arhitectura a modificat forma clasică a unui șablon.
+
+\figura{width=0.8\linewidth}{diagrams/png/abstract-factory.png}{fig:abstractfactory}{Diagrama de clase a șablonului Abstract Factory}
+
+Listingul~\ref{lst:goal} arată că obiectivul își cunoaște fabrica, deci codul client nu conține nicio decizie după tip.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public enum Goal {
+    CUT(CutProfileFactory::new),
+    BULK(BulkProfileFactory::new),
+    MAINTAIN(MaintainProfileFactory::new);
+    ...
+    public GoalProfileFactory factory() { return factory.get(); }
+}
+
+// ProgressionSuggestionHandler
+var factory = goals.goalOf(event.clientId()).factory();
+\end{minted}
+\caption{Alegerea fabricii după obiectiv în modulul Training}
+\label{lst:goal}
+\end{listing}
+
+\section{Șabloane structurale}
+
+Șabloanele structurale apar la marginile modulelor. Fiecare dintre ele stabilește ce vede o parte a sistemului despre
+alta.
+
+\pct{Adapter -- problema și alegerea} Open Food Facts răspunde cu un format propriu, cu valori lipsă sau imposibile și cu
+energia exprimată uneori numai în kilojouli \cite{off}. Dacă formatul ar pătrunde în cazul de utilizare, orice
+schimbare a serviciului ar afecta logica aplicației. Adapter traduce interfața străină în cea așteptată de domeniu.
+
+\pct{Adapter -- implementare} Domeniul definește portul \cod{FoodCatalog}, iar \cod{OpenFoodFactsAdapter} din
+infrastructură îl implementează (figura~\ref{fig:adapter}). Produsele cu date nesigure sunt eliminate, iar o eroare de
+rețea devine o listă goală, astfel încât rezultatele locale rămân disponibile. Șablonul coincide cu noțiunea de
+adaptor din arhitectura hexagonală.
+
+\figura{width=0.84\linewidth}{diagrams/png/adapter.png}{fig:adapter}{Diagrama de clase a șablonului Adapter}
+
+\pct{Facade -- problema și alegerea} Rezumatul zilei combină date din Nutrition, Training, Body Metrics și Identity.
+Patru apeluri HTTP de pe telefon ar fi lente și ar repeta regulile în interfață, iar o interogare SQL comună este
+interzisă de separarea schemelor. Facade oferă o singură operație peste cele patru subsisteme.
+
+\pct{Facade -- implementare} \cod{DashboardFacade} declară patru porturi proprii, implementate de adaptoare peste
+contractele modulelor (figura~\ref{fig:facade}). Ea calculează valorile derivate, precum caloriile rămase, și
+înregistrează durata fiecărei cereri. Reporting este astfel singurul modul care știe cum se combină datele zilei.
+
+\figura{width=0.82\linewidth}{diagrams/png/facade.png}{fig:facade}{Diagrama de clase a șablonului Facade}
+
+\pct{Proxy -- problema și alegerea} Progresul unui client este citit din mai multe ecrane, de persoane cu drepturi
+diferite. Verificarea repetată în fiecare ecran ar lăsa loc unei omisiuni, iar filtrarea după citire ar încărca date
+private în memorie. Proxy așază verificarea în fața obiectului real, sub aceeași interfață.
+
+\pct{Proxy -- implementare} \cod{PrivacyProgressProxy} și cititorul real implementează \cod{ProgressReader}
+(figura~\ref{fig:proxy}). Proxy-ul se află în domeniu, deoarece confidențialitatea este o regulă de business, iar
+cititorul real se află în infrastructură, deoarece apelează contractele altor module. Cazul de utilizare primește
+întotdeauna proxy-ul.
+
+\figura{width=0.74\linewidth}{diagrams/png/proxy.png}{fig:proxy}{Diagrama de clase a șablonului Proxy}
+
+Listingul~\ref{lst:proxy} arată că decizia precede citirea.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public ProgressPart<Optional<WeightProgress>> latestWeight(UserId owner) {
+    return mayView(owner, DataType.WEIGHT)
+            ? real.latestWeight(owner) : ProgressPart.hidden();
+}
+
+private boolean mayView(UserId owner, DataType type) {
+    var level = settings.findByUser(owner).visibilityOf(type);
+    return level.allows(relationships.between(viewer, owner));
+}
+\end{minted}
+\caption{Verificarea accesului înaintea citirii}
+\label{lst:proxy}
+\end{listing}
+
+\section{Șabloane comportamentale}
+
+Șabloanele comportamentale susțin cele două părți dinamice ale arhitecturii: comunicarea dintre module și motorul de
+progresie.
+
+\pct{Observer -- problema și alegerea} Finalizarea unui antrenament interesează Social și Notification, dar Training nu
+trebuie să depindă de ele. Apelurile directe ar fi creat cicluri între module. Observer inversează dependența:
+emițătorul publică, iar cei interesați se înregistrează.
+
+\pct{Observer -- implementare} Interfețele \cod{DomainEventDispatcher} și \cod{DomainEventHandler} se află în
+\cod{sharedkernel}, fără Spring. Rutarea pe tipuri este realizată în infrastructura nucleului comun
+(figura~\ref{fig:observer}). Motorul de recorduri și cel de sugestii au fost adăugate fără modificarea emițătorului.
+
+\figura{width=0.93\linewidth}{diagrams/png/observer.png}{fig:observer}{Diagrama de clase a șablonului Observer}
+
+Listingul~\ref{lst:listener} arată un observator dintr-un alt modul, care traduce evenimentul într-o comandă proprie.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+@Component
+class ChallengeWorkoutListener implements DomainEventHandler<WorkoutCompleted> {
+
+    public Class<WorkoutCompleted> eventType() {
+        return WorkoutCompleted.class;
+    }
+
+    public void handle(WorkoutCompleted event) {
+        commands.dispatch(new RecordChallengeWorkoutCommand(
+                event.clientId(), event.occurredOn()));
+    }
+}
+\end{minted}
+\caption{Observatorul modulului Social}
+\label{lst:listener}
+\end{listing}
+
+\pct{Strategy -- problema și alegerea} Creșterea greutății se calculează diferit în funcție de exercițiu și de obiectiv,
+iar metabolismul bazal poate fi estimat cu mai multe formule. Un \cod{switch} în interiorul motorului ar fi cerut
+modificarea lui la fiecare metodă nouă. Strategy face din fiecare metodă un obiect interschimbabil.
+
+\pct{Strategy -- implementare} \cod{ProgressionStrategy} are trei implementări: liniară, dublă și bazată pe efortul
+perceput. \cod{BmrFormula} are tot trei (figura~\ref{fig:strategy}). Toate sunt clase de domeniu fără dependențe, deci pot
+fi verificate cu valori calculate manual.
+
+\figura{width=0.76\linewidth}{diagrams/png/strategy.png}{fig:strategy}{Diagrama de clase a șablonului Strategy}
+
+\pct{Chain of Responsibility -- problema și alegerea} Înaintea calculului, sistemul trebuie să decidă dacă greutatea
+scade, rămâne sau crește, iar ordinea verificărilor este ea însăși o regulă. O metodă lungă cu ramuri \cod{if/else} ar
+ascunde această ordine. În lanț, fiecare regulă este o clasă care răspunde sau transmite mai departe.
+
+\pct{Chain of Responsibility -- implementare} Lanțul este format din \cod{DeloadRule}, \cod{TooHardRule},
+\cod{IncreaseRule} și \cod{HoldRule}, asamblate într-un singur loc, \cod{ProgressionChain}. Un al doilea lanț validează
+seriile introduse (figura~\ref{fig:chain}). Numai \cod{IncreaseRule} apelează strategia: lanțul decide \textit{dacă},
+iar strategia decide \textit{cu cât}.
+
+\figura{width=0.7\linewidth}{diagrams/png/chain.png}{fig:chain}{Diagrama de clase a șablonului Chain of Responsibility}
+
+Împreună, cele nouă șabloane arată o regularitate. Cele structurale se află la granițe, Observer le traversează, iar
+Strategy și Chain of Responsibility rămân în interiorul domeniului. Șabloanele creaționale leagă cele două lumi.
+Testele care demonstrează fiecare șablon sunt indicate în secțiunea~\ref{sec:results}.

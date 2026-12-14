@@ -1,0 +1,33 @@
+@startuml seq-events
+!include style-behaviour.iuml
+skinparam sequenceMessageAlign center
+hide footbox
+actor Client
+box "Training"
+participant "Workout\nController" as W
+participant "Complete\nWorkout\nHandler" as C
+participant "PublicWorkout\nCompleted\nPublisher" as P
+end box
+box "sharedkernel"
+participant "Command\nDispatcher" as CD
+participant "DomainEvent\nDispatcher" as ED
+end box
+box "Social"
+participant "Challenge\nWorkout\nListener" as L
+participant "RecordChallenge\nWorkoutHandler" as R
+end box
+Client -> W : POST /complete
+W -> CD : CompleteWorkoutCommand
+activate CD
+CD -> C : handle
+C -> ED : WorkoutCompleted\n(intern)
+ED -> P : handle
+P -> ED : contracts.\nWorkoutCompleted
+ED -> L : handle
+L -> CD : RecordChallenge\nWorkoutCommand
+CD -> R : handle
+CD -> CD : COMMIT
+deactivate CD
+CD --> W : Result<WorkoutView>
+W --> Client : 200
+@enduml

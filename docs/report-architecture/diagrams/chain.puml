@@ -1,0 +1,35 @@
+@startuml chain
+!include style.iuml
+class ProgressionEngine <<Client>>
+abstract class ProgressionRule <<Handler>> {
+  - next : ProgressionRule
+  + setNext(next) : ProgressionRule
+  + evaluate(context) : NextTarget {final}
+  # {abstract} tryApply(context)
+}
+class DeloadRule <<ConcreteHandler>>
+class TooHardRule <<ConcreteHandler>>
+class IncreaseRule <<ConcreteHandler>>
+class HoldRule <<ConcreteHandler>>
+class "AddSetHandler,\nEditSetHandler" as C2 <<Client>>
+abstract class SetValidationHandler <<Handler>> {
+  - next : SetValidationHandler
+  + validate(set, context) : Result<SetEntry>
+  # {abstract} check(set, context)
+}
+class WeightRequiredRule <<ConcreteHandler>>
+class WeightStepRule <<ConcreteHandler>>
+class WarmupLighterRule <<ConcreteHandler>>
+ProgressionEngine -right-> ProgressionRule
+ProgressionRule --> ProgressionRule : next
+ProgressionRule <|-- DeloadRule
+ProgressionRule <|-- TooHardRule
+ProgressionRule <|-- IncreaseRule
+ProgressionRule <|-- HoldRule
+TooHardRule -[hidden]down- SetValidationHandler
+C2 -right-> SetValidationHandler
+SetValidationHandler --> SetValidationHandler : next
+SetValidationHandler <|-- WeightRequiredRule
+SetValidationHandler <|-- WeightStepRule
+SetValidationHandler <|-- WarmupLighterRule
+@enduml

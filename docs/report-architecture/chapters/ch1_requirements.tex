@@ -1,0 +1,78 @@
+\chapter{DESCRIEREA SISTEMULUI ȘI CERINȚELE}
+\label{ch:req}
+
+Capitolul prezintă problema rezolvată de FitSync, utilizatorii și funcționalitățile principale, apoi cerințele de
+calitate care au determinat arhitectura. Prezentarea funcțională este intenționat scurtă: accentul cade pe
+elementele care influențează structura sistemului.
+
+\section{Scopul sistemului și funcționalitățile principale}
+
+O persoană care se antrenează regulat vrea să știe ce a făcut data trecută, ce trebuie să facă astăzi și dacă
+progresează. Răspunsurile se află de obicei într-un caiet, în altă aplicație pentru alimentație și în mesajele schimbate
+cu antrenorul. \textbf{Problema rezolvată} este lipsa unui instrument unic în care aceste date să fie înregistrate
+rapid, transformate automat în recomandări și partajate controlat.
+
+Sistemul are trei tipuri de utilizatori. \textbf{Clientul} înregistrează antrenamente, mese, apă și greutate, primește
+sugestii și participă la provocări cu prietenii. \textbf{Antrenorul} creează planuri, le atribuie clienților și aprobă,
+modifică sau blochează sugestiile. \textbf{Administratorul} gestionează conturile și cataloagele. Cazurile de utilizare
+sunt prezentate în figura~\ref{fig:usecases}.
+
+\figura{height=0.5\textheight}{diagrams/png/use-cases.png}{fig:usecases}{Cazurile de utilizare ale sistemului FitSync}
+
+Funcționalitățile se grupează natural în opt domenii:
+\begin{itemize}
+\item Identity: conturi, roluri, profil, exportul și ștergerea datelor;
+\item Training: antrenamente, undo/redo, recorduri, motorul de progresie;
+\item Nutrition: alimente, rețete, mese, apă, ținte zilnice;
+\item Body Metrics: greutate și măsurători;
+\item Coaching: planuri, relația antrenor--client, revizuirea sugestiilor;
+\item Social: prieteni, confidențialitate, provocări;
+\item Notification: notificări în aplicație și prin e-mail;
+\item Reporting: tablou de bord, rapoarte, export CSV.
+\end{itemize}
+
+Aceste domenii au devenit modulele sistemului. Fiecare are un vocabular propriu: cuvântul „țintă”, de exemplu,
+înseamnă calorii în Nutrition și greutate cu repetări în Training. Un al nouălea domeniu, Media, pentru fotografii, a
+fost prevăzut, dar a rămas o direcție de dezvoltare. Din cele 30 de cerințe funcționale, trei nu sunt acoperite integral:
+fotografiile aparatelor, încărcarea fotografiilor și exportul PDF.
+
+\section{Cerințele nefuncționale ca factori arhitecturali}
+
+Funcționalitățile descrise anterior ar putea fi realizate cu aproape orice structură. Arhitectura este determinată de
+cerințele nefuncționale și de constrângerile proiectului \cite{bass2021}. Tabelul~\ref{tbl:nfr} prezintă cerințele cu
+efect asupra structurii și răspunsul arhitectural ales pentru fiecare.
+
+\begin{longtable}{|L{1.6cm}|L{6.2cm}|L{\LTrest{3}{1.6cm+6.2cm}}|}
+  \longtablecaption{Cerințele nefuncționale și răspunsul arhitectural}\label{tbl:nfr}\\
+  \hline
+  \textbf{Cod} & \textbf{Cerință} & \textbf{Răspuns arhitectural} \\ \hline
+\endfirsthead
+  \tablecontinuation{3}
+  \hline
+  \textbf{Cod} & \textbf{Cerință} & \textbf{Răspuns arhitectural} \\ \hline
+\endhead
+  NFR-01 & Parole cu BCrypt, JWT de 15 minute, reînnoirea sesiunii & Server fără sesiuni, token de reînnoire de unică folosință \\ \hline
+  NFR-02 & Nimeni nu vede datele altcuiva fără permisiune & Utilizatorul se ia din token; proxy de confidențialitate \\ \hline
+  NFR-03 & Exportul și ștergerea datelor personale & Un port implementat de fiecare modul \\ \hline
+  NFR-04 & Înregistrarea unei serii sub 300 ms, tabloul de bord sub 500 ms & Apeluri în același proces, fațadă cu un singur apel HTTP \\ \hline
+  NFR-05 & Mobile-first, o serie în cel mult trei atingeri & Aplicație web progresivă, serie precompletată \\ \hline
+  NFR-07 & Module decuplate, domeniu fără framework & Monolit modular, structură hexagonală, teste de arhitectură \\ \hline
+  NFR-08 & Acoperire de cel puțin 70\% în domeniu și aplicație & Domeniu testabil fără bază de date \\ \hline
+  NFR-09 & Pornire cu o singură comandă & O singură aplicație, Docker Compose \\ \hline
+  NFR-10 & Jurnale structurate și verificarea stării & Jurnale JSON, Spring Boot Actuator \\ \hline
+  NFR-11 & API documentat automat & Descriere OpenAPI generată din cod \\ \hline
+\end{longtable}
+
+NFR-06, înregistrarea fără conexiune, nu este implementată. Ea a fost planificată pentru o etapă ulterioară și este
+discutată la limitări. Pe lângă cerințe, trei constrângeri au avut o influență decisivă:
+\begin{itemize}
+\item proiectul este realizat de un singur dezvoltator, în zece săptămâni;
+\item sistemul trebuie să ruleze pe un laptop și să fie demonstrat complet;
+\item regulile de business și șabloanele trebuie să fie vizibile în cod propriu, nu ascunse într-un framework.
+\end{itemize}
+
+Între cerințe există tensiuni. Decuplarea cere granițe, iar granițele înseamnă cod suplimentar; timpul scurt cere
+simplitate. Performanța favorizează citirile directe din toate tabelele, iar independența modulelor le interzice.
+Deciziile din capitolul următor sunt compromisuri explicite între aceste forțe. Fiecare a fost consemnată într-un
+document scurt, de tip ADR (\textit{Architecture Decision Record}), care păstrează contextul, alternativele și
+consecințele \cite{nygard2011}. Lista lor se află în anexa~\ref{appendix:adr}.

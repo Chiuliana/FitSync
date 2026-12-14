@@ -1,0 +1,27 @@
+@startuml seq-friend
+!include style-behaviour.iuml
+skinparam sequenceMessageAlign center
+hide footbox
+actor "Dan (prieten)" as Dan
+participant "GetUserProgress\nHandler" as H
+participant "PrivacyProgress\nProxy" as P
+participant "PrivacySettings\nRepository" as S
+participant "Relationship\nResolver" as R
+participant "DefaultProgress\nReader" as D
+Dan -> H : progresul Anei
+H -> P : latestWeight(Ana)
+P -> S : nivelul pentru WEIGHT
+S --> P : PRIVATE
+P -> R : between(Dan, Ana)
+R --> P : FRIEND
+P --> H : Hidden (nu se citește nimic)
+H -> P : recentWorkouts(Ana)
+P -> S : nivelul pentru WORKOUTS
+S --> P : FRIENDS
+P -> R : between(Dan, Ana)
+R --> P : FRIEND
+P -> D : recentWorkouts(Ana)
+D --> P : antrenamente
+P --> H : Visible
+H --> Dan : greutate ascunsă,\nantrenamente vizibile
+@enduml

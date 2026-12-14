@@ -1,0 +1,33 @@
+@startuml state
+!include style.iuml
+class Challenge <<Context>> {
+  - state : ChallengeState
+  + invite(by, friend, now)
+  + join(user)
+  + cancel(by)
+  + start(today, now)
+  + finish(today, now)
+  + recordWorkout(user, day)
+  ~ moveTo(next : ChallengeState)
+}
+interface ChallengeState <<State, sealed>> {
+  implicit, orice acțiune este refuzată
+  + invite(challenge, by, friend, now)
+  + join(challenge, user)
+  + cancel(challenge, by)
+  + start(challenge, today, now)
+  + finish(challenge, today, now)
+  + recordWorkout(challenge, user, day)
+}
+class Draft <<ConcreteState>>
+class Inviting <<ConcreteState>>
+class Active <<ConcreteState>>
+class Finished <<ConcreteState>>
+class Cancelled <<ConcreteState>>
+Challenge o-right-> ChallengeState : starea curentă
+ChallengeState <|.. Draft
+ChallengeState <|.. Inviting
+ChallengeState <|.. Active
+ChallengeState <|.. Finished
+ChallengeState <|.. Cancelled
+@enduml

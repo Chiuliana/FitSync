@@ -1,0 +1,163 @@
+% !TEX program = xelatex
+% Compilare: latexmk presentation.tex
+\documentclass[aspectratio=169,11pt,xcolor=table]{beamer}
+\usepackage{fitsync_beamer}
+\title[FitSync: șabloane de proiectare]{FitSync}
+
+\begin{document}
+
+\deschidere{Sistem informatic de monitorizare și coordonare a antrenamentelor și alimentației}{FitSync: 15 șabloane de proiectare GoF}
+
+\begin{frame}{Datele există, dar nu spun cât se ridică astăzi}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.54\textwidth}
+\small\et{Problema}Antrenamentele stau într-un caiet, mesele în altă aplicație, iar antrenorul primește mesaje.\par\vspace{4mm}
+\et{Soluția}FitSync le adună și propune greutatea și repetările următoare după fiecare antrenament.\par\vspace{4mm}
+\et{Utilizatorii}
+\begin{itemize}
+\item \textbf{Clientul} înregistrează și primește sugestii
+\item \textbf{Antrenorul} creează planuri
+\item \textbf{Administratorul} gestionează conturi
+\end{itemize}
+\end{column}
+\begin{column}{0.42\textwidth}\centering
+\includegraphics[height=58mm]{img/client-today.png}\hspace{3mm}\includegraphics[height=58mm]{img/client-nutrition.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Opt module într-o singură aplicație}
+\centering\includegraphics[width=0.84\linewidth,height=52mm,keepaspectratio]{diagrams/png/components.png}
+\par\vspace{3mm}\small
+Java 25, Spring Boot 4.1, PostgreSQL 17, React 19. Șabloanele sunt scrise în Java simplu, în pachetele \cod{domain}.
+\end{frame}
+
+\begin{frame}{Cincisprezece șabloane, fiecare pentru o problemă reală}
+\small\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{37mm}Y@{}}
+\toprule
+Creaționale (4) & \textbf{Builder}, \textbf{Prototype}, Factory Method, \textbf{Abstract Factory} \\
+Structurale (5) & \textbf{Composite}, \textbf{Proxy}, \textbf{Decorator}, Adapter, Facade \\
+Comportamentale (6) & \textbf{Strategy}, \textbf{State}, \textbf{Command}, Observer, Chain of Responsibility, Template Method \\
+\bottomrule
+\end{tabularx}
+\par\vspace{5mm}
+\et{Criteriile de alegere}
+\begin{itemize}
+\item există o variație reală în cerințe
+\item soluția simplă are un dezavantaj concret
+\item proprietatea șablonului poate fi demonstrată printr-un test
+\end{itemize}
+\vspace{2mm}Cele nouă șabloane scrise îngroșat sunt prezentate în continuare; toate 15 se află în raport.
+\end{frame}
+
+\sablon{Builder: ședința este predată numai completă}{builder.png}%
+{O ședință are două date obligatorii și multe opționale.}%
+{Un constructor cu 8 parametri este greu de citit, iar metodele \cod{set} permit obiecte incomplete.}%
+{\cod{training.domain}, \cod{WorkoutSessionBuilder}}%
+{\cod{WorkoutSessionBuilderTest}, 7 teste}
+
+\sablon{Prototype: planul clientului este o copie proprie}{prototype.png}%
+{Același plan se atribuie mai multor clienți, cu mici ajustări.}%
+{O referință comună sau o copie superficială ar schimba planul tuturor.}%
+{\cod{coaching.domain}, \cod{PlanTemplate.deepCopy()}}%
+{\cod{PlanTemplatePrototypeTest}: copia nu schimbă originalul}
+
+\sablon{Abstract Factory: obiectivul alege o familie de reguli}{abstract-factory.png}%
+{Slăbirea sau creșterea în masă schimbă și caloriile, și progresia.}%
+{Un \cod{switch} în fiecare loc ar permite combinații greșite.}%
+{\cod{GoalProfileFactory}, în Training și în Nutrition}%
+{\cod{GoalProfileFactoryTest}, 14 teste în două module}
+
+\sablon{Composite: o rețetă poate conține alte rețete}{composite.png}%
+{Macronutrienții se însumează la orice adâncime.}%
+{Două liste separate ar cere câte o buclă pentru fiecare nivel.}%
+{\cod{nutrition.domain}, \cod{NutritionItem} și \cod{Recipe}}%
+{\cod{RecipeTest}: adâncime și cicluri, 12 teste}
+
+\sablon{Proxy: datele ascunse nu sunt citite}{proxy.png}%
+{Clientul decide separat cine îi vede greutatea și antrenamentele.}%
+{Verificarea repetată în fiecare ecran poate fi uitată.}%
+{\cod{social.domain}, \cod{PrivacyProgressProxy}}%
+{\cod{PrivacyProgressProxyTest}: zero citiri pentru datele ascunse}
+
+\sablon{Decorator: e-mailul primește comportamente în straturi}{decorator.png}%
+{E-mailul trebuie jurnalizat, limitat, reîncercat și amânat până la confirmare.}%
+{Câte o subclasă pentru fiecare combinație s-ar înmulți rapid.}%
+{\cod{notification.domain}, \cod{SenderDecorator}}%
+{\cod{SenderDecoratorsTest}, 5 teste}
+
+\sablon{Strategy: același istoric, ținte diferite}{strategy.png}%
+{Creșterea depinde de exercițiu și de obiectiv.}%
+{Un \cod{switch} ar cere modificarea motorului la fiecare metodă nouă.}%
+{\cod{training.domain}, \cod{ProgressionStrategy}}%
+{\cod{ProgressionStrategiesTest}, 9 teste}
+
+\sablon{State: fiecare etapă permite doar acțiunile ei}{state-challenge.png}%
+{O provocare trece prin cinci etape, cu reguli diferite.}%
+{Un câmp de stare ar cere câte un \cod{switch} în fiecare metodă.}%
+{\cod{social.domain}, \cod{ChallengeState}}%
+{\cod{ChallengeStateTest}: fiecare acțiune în fiecare stare}
+
+\sablon{Command: fiecare serie poate fi anulată și refăcută}{command.png}%
+{Greșelile sunt frecvente când seriile se notează între exerciții.}%
+{Memento ar copia toată ședința la fiecare atingere.}%
+{\cod{training.domain}, \cod{LogCommand} și \cod{CommandHistory}}%
+{\cod{CommandHistoryTest}, 6 teste}
+
+\begin{frame}{Un singur buton pune în mișcare opt șabloane}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.59\textwidth}\centering
+\includegraphics[width=\linewidth,height=64mm,keepaspectratio]{diagrams/png/seq-workout.png}
+\end{column}\hfill
+\begin{column}{0.38\textwidth}\footnotesize\raggedright
+\et{La „Complete workout”}
+\begin{itemize}
+\item \textbf{Builder} reface ședința
+\item \textbf{Observer} anunță finalizarea
+\item \textbf{Abstract Factory} dă regulile
+\item \textbf{Chain} decide dacă crește
+\item \textbf{Strategy} decide cu cât
+\item \textbf{State} numără în provocare
+\item \textbf{Factory Method} alege canalul
+\item \textbf{Decorator} protejează e-mailul
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\demo
+
+\begin{frame}{Rezultatele și rularea}
+\begin{columns}[t,onlytextwidth]
+\begin{column}{0.46\textwidth}
+{\Huge\bfseries 848}\\ teste ale serverului, toate trecute\par\vspace{3mm}
+{\Huge\bfseries 98,3\%}\\ acoperirea liniilor în domeniu\par\vspace{3mm}
+{\Huge\bfseries 9,2 ms}\\ mediana tabloului de bord, față de limita de 500 ms, măsurată local
+\end{column}\hfill
+\begin{column}{0.5\textwidth}\small
+\et{Instalare: Git și Docker}
+\cod{git clone https://github.com/\\Chiuliana/FitSync.git}\\
+\cod{cd FitSync}\\
+\cod{docker compose up --build}\par\vspace{3mm}
+Aplicația: \cod{localhost:3000}\\
+Documentația API: \cod{localhost:8080/swagger-ui.html}\par\vspace{4mm}
+\et{Limitări cunoscute}
+Fotografiile, exportul PDF și lucrul fără conexiune nu sunt implementate.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Concluzii}
+\large
+\begin{itemize}\setlength{\itemsep}{5mm}
+\item Un șablon este util când problema există deja.
+\item Șabloanele se completează: lanțul decide \emph{dacă}, strategia decide \emph{cu cât}.
+\item Un domeniu fără framework face șabloanele vizibile și testele rapide.
+\item Prețul este un număr mai mare de clase mici.
+\end{itemize}
+\end{frame}
+
+\incheiere{Întrebări?}
+
+\end{document}

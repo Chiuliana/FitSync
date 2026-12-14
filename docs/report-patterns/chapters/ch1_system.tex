@@ -1,0 +1,150 @@
+\chapter{DESCRIEREA SISTEMULUI}
+\label{ch:system}
+
+Capitolul prezintă scopul sistemului FitSync și problema pe care o rezolvă, actorii și funcționalitățile
+principale, structura tehnică în care sunt plasate șabloanele și criteriile după care acestea au fost alese.
+
+\section{Scopul sistemului și problema rezolvată}
+
+O persoană care se antrenează regulat are nevoie de trei răspunsuri: ce a făcut data trecută, ce trebuie să facă
+astăzi și dacă progresează. Cu un caiet sau cu o foaie de calcul, primul răspuns cere căutare, al doilea depinde de
+memorie, iar al treilea cere calcule manuale. Cu aplicații separate pentru antrenament, alimentație și greutate,
+informația există, dar este împrăștiată, astfel încât obiectivul clientului (slăbire, creștere în masă, menținere) nu
+influențează coerent și caloriile, și modul de progresie.
+
+Antrenorul are o problemă diferită. El scrie un plan bun și îl dă mai multor clienți, cu mici ajustări pentru fiecare.
+Dacă planul circulă ca document copiat, modificările se pierd, iar progresul clientului se află doar din conversații.
+În plus, datele despre corp și antrenamente sunt personale: clientul trebuie să poată decide separat cine îi vede
+greutatea și cine îi vede antrenamentele.
+
+Problema rezolvată de FitSync poate fi formulată astfel: lipsa unui instrument unic în care datele de antrenament și
+nutriție ale clientului să fie înregistrate rapid, transformate automat în recomandări și partajate controlat cu
+antrenorul și cu prietenii. Scopul sistemului rezultă direct din ea: monitorizarea și coordonarea antrenamentelor și
+a nutriției, cu partajare socială controlată.
+
+Soluția propusă are trei idei centrale. Prima este \textbf{motorul de progresie}: după fiecare antrenament finalizat,
+sistemul analizează ultimele ședințe ale fiecărui exercițiu și propune greutatea și repetările următoare. Regulile se
+bazează pe efortul perceput (RPE, engl. \textit{Rate of Perceived Exertion}), o scală folosită în antrenamentul de
+forță pentru a estima câte repetări au mai rămas în rezervă \cite{helms2016}. A doua idee este \textbf{controlul
+uman}: antrenorul aprobă, modifică sau blochează sugestia înainte ca ea să devină țintă. A treia este
+\textbf{confidențialitatea pe tip de date}: fiecare categorie are propriul nivel de vizibilitate, iar valoarea
+implicită este „privat”.
+
+Beneficiarii direcți sunt clienții sălilor de sport, care primesc o țintă clară la fiecare ședință, și antrenorii,
+care gestionează mai mulți clienți dintr-un singur ecran. Proiectul are și o motivație practică: aplicația este
+destinată folosirii reale la sală, de aceea înregistrarea unei serii trebuie să ceară cât mai puține atingeri ale
+ecranului.
+
+\section{Actorii și funcționalitățile principale}
+
+Sistemul are trei actori. \textbf{Clientul} înregistrează antrenamente, mese, apă și greutate, primește sugestii și
+participă la provocări. \textbf{Antrenorul} creează șabloane de plan, le atribuie clienților și revizuiește
+sugestiile. \textbf{Administratorul} gestionează conturile, rolurile și cataloagele de exerciții și alimente.
+Figura~\ref{fig:usecases} prezintă cazurile de utilizare principale.
+
+\figura{height=0.5\textheight}{diagrams/png/use-cases.png}{fig:usecases}{Cazurile de utilizare ale sistemului FitSync}
+
+Diagrama arată că majoritatea cazurilor de utilizare aparțin clientului, iar tabloul de bord, rapoartele și profilul
+sunt comune clientului și antrenorului. Funcționalitățile sunt grupate în opt module, descrise în
+tabelul~\ref{tbl:functions}. Codurile FR identifică cerințele funcționale și sunt aceleași în documentație, în
+teste și în istoricul repository-ului.
+
+\begin{longtable}{|L{2.6cm}|L{\LTrest{3}{2.6cm+3.2cm}}|L{3.2cm}|}
+  \longtablecaption{Funcționalitățile principale pe module}\label{tbl:functions}\\
+  \hline
+  \textbf{Modul} & \textbf{Funcționalități} & \textbf{Cerințe} \\ \hline
+\endfirsthead
+  \tablecontinuation{3}
+  \hline
+  \textbf{Modul} & \textbf{Funcționalități} & \textbf{Cerințe} \\ \hline
+\endhead
+  Identity & Înregistrare, autentificare, trei roluri, profil cu obiectiv, administrarea conturilor, exportul și ștergerea datelor personale & FR-01--03, FR-29, FR-30 \\ \hline
+  Training & Catalog de exerciții, înregistrarea seriilor cu undo/redo, istoric, recorduri personale, sugestii de progresie & FR-04, FR-05, FR-07--09 \\ \hline
+  Nutrition & Căutarea alimentelor (catalog local și Open Food Facts), rețete cu sub-rețete, mese, apă, ținte de calorii și macronutrienți & FR-10--13 \\ \hline
+  Body Metrics & Greutatea corporală cu medie mobilă pe 7 zile, măsurători & FR-14, FR-15 \\ \hline
+  Coaching & Șabloane de plan, invitarea clienților, copii personalizate ale planului, revizuirea sugestiilor, comentarii & FR-16--18 \\ \hline
+  Social & Prieteni, blocare, vizibilitate pe tip de date, comparații, provocări cu clasament & FR-19--22 \\ \hline
+  Notification & Notificări în aplicație și prin e-mail, preferințe pe tip și canal & FR-24, FR-25 \\ \hline
+  Reporting & Tablou de bord zilnic, raport săptămânal și lunar, raportul antrenorului, export CSV & FR-26--28 \\ \hline
+\end{longtable}
+
+Dintre cele 30 de cerințe funcționale, trei nu sunt implementate integral. Fotografiile aparatelor (FR-06) și
+încărcarea fotografiilor (FR-23) depind de un modul Media amânat, iar FR-28 oferă export CSV, nu și PDF. Ele nu
+afectează demonstrarea șabloanelor și sunt reluate în concluzii ca direcții de dezvoltare.
+
+\section{Arhitectura și tehnologiile utilizate}
+
+Șabloanele de proiectare acționează la nivelul claselor, dar locul lor depinde de arhitectura sistemului. FitSync este
+un \textbf{monolit modular}: o singură aplicație care pornește ca întreg, împărțită în module de business cu granițe
+verificate automat. Figura~\ref{fig:components} prezintă componentele și sistemele externe.
+
+\figura{width=0.92\linewidth}{diagrams/png/components.png}{fig:components}{Componentele sistemului FitSync}
+
+Interfața web comunică cu serverul prin REST, iar modulele sunt găzduite de aceeași aplicație. Singurele legături cu
+exteriorul sunt baza de date, catalogul alimentar Open Food Facts \cite{off} și serverul de e-mail. Fiecare dintre ele
+este izolată în spatele unei interfețe.
+
+În interiorul fiecărui modul se aplică arhitectura hexagonală \cite{cockburn2005}, cu patru straturi:
+\begin{itemize}
+\item \cod{domain} conține entitățile, regulile și porturile (interfețele), fără nicio dependență de framework;
+\item \cod{application} conține cazurile de utilizare, câte o clasă pentru fiecare;
+\item \cod{infrastructure} conține adaptoarele: baza de date, API-urile externe, e-mailul și configurarea;
+\item \cod{web} conține controlerele REST.
+\end{itemize}
+
+Consecința pentru lucrarea de față este importantă: aproape toate șabloanele sunt scrise în Java simplu, în
+pachetele \cod{domain}. Ele nu sunt ascunse în spatele adnotărilor unui framework, pot fi citite direct și pot fi
+testate fără bază de date. Modulele comunică doar prin pachetele \cod{contracts} și prin evenimente, regulă verificată
+la fiecare compilare cu Spring Modulith \cite{modulith}.
+
+Serverul este scris în Java 25 cu Spring Boot 4.1, datele sunt păstrate în PostgreSQL 17, iar schema este creată prin
+migrări Flyway. Interfața folosește React 19 și TypeScript și este livrată ca aplicație web progresivă, instalabilă pe
+telefon. Testarea se bazează pe JUnit 5, Testcontainers și Vitest, iar Docker Compose pornește întregul sistem. Java
+modernă ajută la exprimarea șabloanelor: înregistrările (\cod{record}) dau obiecte imuabile, iar interfețele
+\cod{sealed} închid ierarhiile de clase, astfel încât compilatorul cunoaște toate variantele.
+
+\section{Alegerea șabloanelor de proiectare}
+
+Șabloanele au fost alese pornind de la problemele domeniului, nu de la lista catalogului. Pentru fiecare candidat s-au
+pus trei întrebări: există în cerințe o variație reală sau o regulă care ar produce cod repetat, soluția simplă are un
+dezavantaj concret și șablonul poate fi demonstrat printr-un test. Un candidat care nu a trecut de prima întrebare nu
+a fost folosit. Singleton, de exemplu, a fost exclus intenționat: ciclul de viață al obiectelor unice este gestionat
+de containerul Spring, iar o instanță globală ar îngreuna testarea.
+
+Au rezultat cincisprezece șabloane: patru creaționale, cinci structurale și șase comportamentale, peste minimul de
+câte trei din fiecare categorie. Tabelul~\ref{tbl:patterns} le prezintă împreună cu problema rezolvată.
+
+\begin{longtable}{|L{2.7cm}|L{2.5cm}|L{\LTrest{4}{2.7cm+2.5cm+4.9cm}}|L{4.9cm}|}
+  \longtablecaption{Șabloanele de proiectare implementate}\label{tbl:patterns}\\
+  \hline
+  \textbf{Șablon} & \textbf{Modul} & \textbf{Problema rezolvată} & \textbf{Clasa principală} \\ \hline
+\endfirsthead
+  \tablecontinuation{4}
+  \hline
+  \textbf{Șablon} & \textbf{Modul} & \textbf{Problema rezolvată} & \textbf{Clasa principală} \\ \hline
+\endhead
+  \multicolumn{4}{|l|}{\textbf{Creaționale}} \\ \hline
+  Builder & Training, Coaching & Ședința are multe părți opționale & \cod{WorkoutSessionBuilder} \\ \hline
+  Prototype & Coaching & Același plan, adaptat fiecărui client & \cod{PlanTemplate} \\ \hline
+  Factory Method & Notification & Expeditorul depinde de canal & \cod{NotificationSenderCreator} \\ \hline
+  Abstract Factory & Nutrition, Training & Obiectivul cere o familie coerentă de reguli & \cod{GoalProfileFactory} \\ \hline
+  \multicolumn{4}{|l|}{\textbf{Structurale}} \\ \hline
+  Composite & Nutrition & Rețete care conțin alte rețete & \cod{NutritionItem}, \cod{Recipe} \\ \hline
+  Proxy & Social & Date vizibile doar cu permisiune & \cod{PrivacyProgressProxy} \\ \hline
+  Adapter & Nutrition & API extern cu alt format & \cod{OpenFoodFactsAdapter} \\ \hline
+  Facade & Reporting & Un ecran cu date din patru module & \cod{DashboardFacade} \\ \hline
+  Decorator & Notification & Jurnalizare, reîncercare și limitare la e-mail & \cod{SenderDecorator} \\ \hline
+  \multicolumn{4}{|l|}{\textbf{Comportamentale}} \\ \hline
+  Strategy & Training, Nutrition & Metode de calcul interschimbabile & \cod{ProgressionStrategy}, \cod{BmrFormula} \\ \hline
+  Observer & sharedkernel & Reacții multiple la același eveniment & \cod{DomainEventDispatcher} \\ \hline
+  State & Social & Reguli diferite în fiecare etapă a provocării & \cod{ChallengeState} \\ \hline
+  Command & Training & Anularea și refacerea acțiunilor & \cod{LogCommand}, \cod{CommandHistory} \\ \hline
+  Chain of Responsibility & Training & Reguli aplicate într-o ordine fixă & \cod{ProgressionRule} \\ \hline
+  Template Method & Reporting & Rapoarte cu același schelet & \cod{ReportGenerator} \\ \hline
+\end{longtable}
+
+Capitolele următoare prezintă fiecare șablon după aceeași schemă. Fragmentele de cod sunt preluate din repository;
+importurile, comentariile și verificările care nu țin de șablon au fost omise. Numele claselor sunt în limba engleză,
+ca în codul sursă, iar stereotipurile din diagrame (de exemplu, \textit{Creator} sau \textit{Product}) indică rolul
+clasei conform catalogului GoF \cite{gof1994}. Anexa~\ref{appendix:files} indică fișierele în care se află fiecare
+șablon.

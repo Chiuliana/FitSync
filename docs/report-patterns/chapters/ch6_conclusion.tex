@@ -1,0 +1,26 @@
+\addcontentsline{toc}{chapter}{CONCLUZII}
+\chapter*{CONCLUZII}
+
+Lucrarea și-a propus să demonstreze aplicarea justificată a șabloanelor de proiectare într-un sistem informatic
+funcțional. Scopul a fost atins: FitSync implementează cincisprezece șabloane GoF, dintre care 4 creaționale, 5
+structurale și 6 comportamentale, peste minimul de câte trei din fiecare categorie.
+
+Sistemul a fost descris pornind de la o problemă concretă, lipsa unui instrument unic care să transforme datele de
+antrenament și nutriție în recomandări. Pentru fiecare șablon s-au prezentat problema, motivul alegerii, alternativele
+respinse, clasele din cod și diagrama UML. Implementarea este demonstrată prin 848 de teste ale serverului, toate
+trecute, cu o acoperire de 98,3\% în domeniu, și printr-un scenariu executat pe o instalare nouă, în care un singur
+antrenament finalizat a pus în mișcare opt șabloane.
+
+Din dezvoltare s-au desprins trei concluzii practice. Prima: un șablon este util când problema există deja. Adapter
+și-a dovedit valoarea la schimbarea serviciului extern, iar Strategy la mutarea alegerii către fabrica obiectivului, ambele
+fără modificări în restul codului. A doua: șabloanele se completează. Lanțul de reguli și strategia răspund la întrebări
+diferite și pot varia separat. A treia: un domeniu fără framework face șabloanele vizibile și testele rapide.
+
+Soluția are și limitări. Numărul de clase este mai mare decât într-o implementare directă, iar un cititor nou are
+nevoie de diagrame pentru a urmări fluxurile. Observatorii rulează sincron, astfel încât o eroare într-unul anulează
+întreaga operație. Măsurările de performanță au fost făcute pe un singur calculator, fără utilizatori simultani.
+
+Direcțiile de dezvoltare continuă structura existentă. Modulul Media, pentru fotografii, ar aduce al doilea exemplu de
+Adapter, cu stocare locală sau în cloud. Exportul PDF ar folosi rapoartele generate deja prin Template Method.
+Înregistrarea fără conexiune ar putea reutiliza ideea comenzilor ca listă de acțiuni de sincronizat, iar notificările
+push ar însemna un creator nou în ierarhia Factory Method.

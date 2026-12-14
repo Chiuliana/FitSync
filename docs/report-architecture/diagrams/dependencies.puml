@@ -1,0 +1,33 @@
+@startuml dependencies
+!include style-behaviour.iuml
+skinparam componentStyle rectangle
+skinparam nodesep 45
+skinparam ranksep 45
+component Reporting as R
+component Social as S
+component Notification as No
+component Coaching as C
+component Nutrition as N
+component Training as T
+component "Body Metrics" as M
+component Identity as I
+R --> C
+R --> N
+R --> T
+R --> M
+R --> I
+S --> C
+S --> T
+S --> M
+S --> I
+No --> T
+No --> I
+C --> T
+C --> M
+C --> I
+N --> M
+N --> I
+T --> I
+No ..> C : evenimente
+No ..> S : evenimente
+@enduml

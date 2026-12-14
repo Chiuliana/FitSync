@@ -1,0 +1,274 @@
+\chapter{ȘABLOANE STRUCTURALE}
+\label{ch:structural}
+
+Șabloanele structurale descriu modul în care clasele și obiectele se compun în structuri mai mari. În FitSync,
+Composite modelează rețetele, Proxy protejează datele personale, Adapter izolează un serviciu extern, Facade
+simplifică accesul la patru module, iar Decorator adaugă comportament la trimiterea e-mailurilor.
+
+\section{Composite}
+
+\pct{Problema rezolvată} O rețetă este formată din alimente („40 g de ovăz, 200 ml de lapte”), dar poate conține și
+altă rețetă: granola făcută în casă intră într-un bol pentru micul dejun. Caloriile și macronutrienții rețetei sunt suma
+părților, indiferent ce este fiecare parte. Codul care întreabă la fiecare nivel „este aliment sau rețetă?” are nevoie
+de câte o buclă pentru fiecare adâncime și cedează la primul nivel în plus.
+
+\pct{De ce a fost ales} Composite permite tratarea uniformă a obiectelor simple și a celor compuse. Varianta cu două
+liste separate, \cod{foods} și \cod{subRecipes}, ar fi obligat fiecare utilizator al rețetei să scrie ambele bucle.
+Salvarea totalurilor direct în rețetă ar fi dus la valori învechite după modificarea unei sub-rețete.
+
+\pct{Implementare} Interfața \cod{NutritionItem} conține singurele întrebări care contează: ce macronutrienți are
+elementul și cât cântărește. Figura~\ref{fig:composite} prezintă participanții.
+
+\figura{width=0.72\linewidth}{diagrams/png/composite.png}{fig:composite}{Diagrama de clase a șablonului Composite}
+
+\cod{FoodPortion} este frunza și calculează direct din valorile la 100 g. \cod{Recipe} este compusul și își întreabă
+elementele. \cod{RecipePortion} reprezintă o cantitate dintr-o rețetă folosită ca ingredient. Însumarea unei rețete
+de orice adâncime se reduce la o singură instrucțiune, iar recursivitatea apare de la sine
+(listingul~\ref{lst:composite}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public interface NutritionItem {
+    Macros macros();
+    Grams weight();
+}
+
+// Recipe implements NutritionItem
+public Macros macros() {
+    return items.stream().map(NutritionItem::macros)
+            .reduce(Macros.ZERO, Macros::plus);
+}
+
+public Result<Recipe> add(NutritionItem item) {
+    if (items.size() >= MAX_ITEMS) {
+        return Result.failure(NutritionErrors.RECIPE_TOO_MANY_ITEMS);
+    }
+    if (item instanceof RecipePortion portion
+            && portion.recipe().containsOrIs(id())) {
+        return Result.failure(NutritionErrors.RECIPE_CONTAINS_ITSELF);
+    }
+    items.add(item);
+    return Result.success(this);
+}
+\end{minted}
+\caption{Componenta comună și compusul Recipe}
+\label{lst:composite}
+\end{listing}
+
+Arborele se protejează singur: \cod{add} refuză o parte care ar face rețeta să se conțină pe sine, direct sau printr-o
+sub-rețetă, situație în care suma nu s-ar mai termina. Șablonul este util a doua oară la înregistrarea meselor: o masă
+de „250 g din bolul de mic dejun” este o \cod{RecipePortion}, iar una de „40 g de ovăz” este o \cod{FoodPortion}.
+\cod{MealEntry} cere macronutrienții porției fără să știe tipul ei și îi salvează, astfel încât istoricul nu se
+schimbă dacă rețeta este modificată ulterior.
+
+\pct{Verificare} \cod{RecipeTest} (12 teste) verifică însumarea la orice adâncime, tratarea identică a alimentelor și a
+rețetelor, refuzul ciclurilor directe și indirecte și limita de 50 de elemente.
+
+\section{Proxy}
+
+\pct{Problema rezolvată} Progresul unui client poate fi văzut de antrenor, de prieteni sau de alți utilizatori, dar
+clientul decide separat, pentru fiecare tip de date, cine are acces: \cod{PRIVATE}, \cod{COACH}, \cod{FRIENDS} sau
+\cod{PUBLIC}. Dacă fiecare ecran care afișează progresul ar verifica singur setările, verificarea ar fi repetată, iar
+un singur loc în care ea este uitată ar expune date personale.
+
+\pct{De ce a fost ales} Un proxy de protecție are aceeași interfață ca obiectul real, se așază în fața lui și decide
+înainte de fiecare apel dacă acesta este permis. Verificarea în cititorul real ar fi amestecat citirea datelor din două
+module cu regulile de confidențialitate. Filtrarea după citire funcționează, dar încarcă mai întâi datele private și
+apoi le aruncă, deci o greșeală în filtru le face vizibile. Adnotările de securitate din Spring pot permite sau
+interzice o metodă întreagă, dar nu pot ascunde o parte a răspunsului și afișa alta.
+
+\pct{Implementare} În figura~\ref{fig:proxy}, \cod{ProgressReader} este subiectul, \cod{DefaultProgressReader} este
+subiectul real, iar \cod{PrivacyProgressProxy} este proxy-ul.
+
+\figura{width=0.8\linewidth}{diagrams/png/proxy.png}{fig:proxy}{Diagrama de clase a șablonului Proxy}
+
+Proxy-ul este creat pentru un anumit vizitator. Pentru fiecare tip de date află nivelul ales de proprietar și relația
+dintre cele două persoane, apoi decide (listingul~\ref{lst:proxy}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public final class PrivacyProgressProxy implements ProgressReader {
+    ...
+    @Override
+    public ProgressPart<Optional<WeightProgress>> latestWeight(UserId owner) {
+        return mayView(owner, DataType.WEIGHT)
+                ? real.latestWeight(owner) : ProgressPart.hidden();
+    }
+
+    private boolean mayView(UserId owner, DataType type) {
+        var level = settings.findByUser(owner).visibilityOf(type);
+        return level.allows(relationships.between(viewer, owner));
+    }
+}
+\end{minted}
+\caption{Verificarea accesului în PrivacyProgressProxy}
+\label{lst:proxy}
+\end{listing}
+
+Când accesul este refuzat, cititorul real nu este apelat deloc, deci datele ascunse nu ajung nici în memorie.
+Răspunsul este fie \cod{Visible}, fie \cod{Hidden}, astfel încât „ascuns” nu se confundă cu „gol”: un client fără
+antrenamente partajează o listă goală, iar unul care le ține private nu partajează nimic. Nivelurile se lărgesc treptat,
+iar orice tip de date începe cu \cod{PRIVATE}.
+
+Comportamentul este vizibil în aplicație. În datele demonstrative, Ana își partajează antrenamentele cu prietenii, dar
+nu și greutatea. Cererea făcută de prietenul ei Dan returnează lista antrenamentelor și valoarea
+\cod{visible: false} pentru greutate.
+
+\pct{Verificare} \cod{PrivacyProgressProxyTest} (9 teste) folosește un cititor real fals, care își numără apelurile, și
+demonstrează că pentru o parte ascunsă contorul rămâne zero. Sunt verificate și nivelurile pentru antrenor, prieten și
+străin, precum și efectul imediat al schimbării unei setări.
+
+\section{Adapter}
+
+\pct{Problema rezolvată} Catalogul propriu conține alimentele uzuale, dar clienții caută și produse de marcă. Acestea
+sunt disponibile în baza deschisă Open Food Facts \cite{off}, printr-un API HTTP cu format propriu: produsele se află
+în câmpul \cod{hits}, valorile într-un dicționar cu chei precum \cod{energy-kcal_100g}, energia apare uneori numai în
+kilojouli, iar unele produse au valori lipsă sau imposibile. Dacă aplicația ar citi direct acest JSON, cazul de
+utilizare ar depinde de formatul, de defectele și de schimbările unui serviciu străin.
+
+\pct{De ce a fost ales} Adapter transformă interfața existentă în cea așteptată de client. Apelarea directă a
+serviciului HTTP din cazul de utilizare ar fi legat logica de rețea și ar fi făcut testarea imposibilă fără un server
+fals. Generarea automată a unui client din descrierea API-ului ar fi expus în continuare modelul extern.
+
+\pct{Implementare} Domeniul își exprimă nevoia în termenii proprii, prin portul \cod{FoodCatalog}.
+\cod{OpenFoodFactsAdapter} îl implementează și este singura clasă care cunoaște serviciul extern
+(figura~\ref{fig:adapter}).
+
+\figura{width=0.88\linewidth}{diagrams/png/adapter.png}{fig:adapter}{Diagrama de clase a șablonului Adapter}
+
+Listingul~\ref{lst:adapter} arată cele două responsabilități ale adaptorului: traducerea valorilor și tratarea
+defectelor.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+class OpenFoodFactsAdapter implements FoodCatalog {
+
+    public List<Food> search(FoodSearch search, int limit) {
+        try {
+            SearchResponse response = http.get()
+                    .uri(uri -> uri.path(SEARCH_PATH).queryParam("q", search.text())
+                            .queryParam("page_size", limit).build())
+                    .retrieve().body(SearchResponse.class);
+            ...
+            return response.hits().stream().map(OpenFoodFactsAdapter::toFood)
+                    .flatMap(Optional::stream).limit(limit).toList();
+        } catch (RestClientException failure) {
+            return List.of();                // rezultatele locale rămân disponibile
+        }
+    }
+    // în toFood: energia lipsă în kcal se calculează din kJ
+    var kcal = number(values.get("energy-kcal_100g"))
+            .or(() -> number(values.get("energy-kj_100g"))
+                    .map(kj -> kj.divide(KJ_PER_KCAL, 2, RoundingMode.HALF_UP)));
+}
+\end{minted}
+\caption{Traducerea răspunsului extern (fragment)}
+\label{lst:adapter}
+\end{listing}
+
+Produsele cu date lipsă sau imposibile sunt eliminate, iar orice eroare de rețea devine o listă goală.
+\cod{SearchFoodsHandler} întreabă catalogul extern doar dacă cel local găsește mai puțin de cinci alimente și salvează
+alimentele externe folosite, pentru a nu le cere din nou.
+
+Utilitatea șablonului a fost confirmată în timpul dezvoltării. Vechea adresă de căutare a serviciului răspundea
+frecvent cu eroarea 503, iar proiectul a trecut la un alt serviciu de căutare, cu alt format. S-au modificat numai
+adaptorul și testul lui.
+
+\pct{Verificare} \cod{OpenFoodFactsAdapterTest} (9 teste) rulează cu un server fals, fără acces la internet, și
+verifică forma cererii, conversia valorilor, eliminarea produselor nesigure și comportamentul la eroare sau la
+depășirea timpului de așteptare.
+
+\section{Facade}
+
+\pct{Problema rezolvată} Ecranul „Today” prezintă ziua clientului: calorii, macronutrienți și apă (Nutrition),
+antrenamentele zilei (Training), ultima greutate (Body Metrics) și obiectivul (Identity). Sunt patru module, fiecare cu
+propriul contract, tipuri și reguli. Fără ajutor, ecranul ar face patru apeluri și ar calcula singur câte calorii au
+rămas, ce antrenamente aparțin zilei curente și care cântărire este cea mai recentă.
+
+\pct{De ce a fost ales} Facade oferă o singură interfață simplă peste un grup de subsisteme. Patru apeluri din
+interfață ar fi însemnat patru drumuri prin rețea de pe telefon și reguli repetate în TypeScript. Un tabel separat,
+actualizat prin evenimente, ar fi fost rapid la citire, dar ar fi adăugat o copie a datelor care trebuie menținută
+sincronizată. Plasarea logicii în controler ar fi adus reguli în stratul web.
+
+\pct{Implementare} \cod{DashboardFacade} are o singură operație publică, \cod{dashboard(clientId, date)}. În spatele
+ei se află patru porturi, fiecare implementat de un adaptor peste contractul unui modul (figura~\ref{fig:facade}).
+
+\figura{width=0.86\linewidth}{diagrams/png/facade.png}{fig:facade}{Diagrama de clase a șablonului Facade}
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public DashboardView dashboard(UUID clientId, LocalDate date) {
+    var client = new UserId(clientId);
+    var day = date != null ? date : LocalDate.now(clock);
+    return new DashboardView(day, goals.goalOf(client).orElse(null),
+            nutritionOf(client, day), trainingOf(client, day),
+            weightOf(client, day));
+}
+
+private DashboardView.Nutrition nutritionOf(UserId client, LocalDate day) {
+    var eaten = nutrition.day(client, day);
+    Integer remaining = eaten.targetKcal() == null ? null
+            : eaten.targetKcal()
+                    - eaten.kcal().setScale(0, RoundingMode.HALF_UP).intValueExact();
+    ...
+}
+\end{minted}
+\caption{Operația unică a fațadei și o regulă de calcul}
+\label{lst:facade}
+\end{listing}
+
+Listingul~\ref{lst:facade} arată că regulile se află într-un singur loc. Caloriile rămase sunt diferența dintre țintă
+și consum, iar greutatea afișată este ultima din 30 de zile. Subsistemele nu sunt ascunse de restul aplicației:
+rapoartele folosesc aceleași porturi. Fațada înregistrează în jurnal și durata fiecărei cereri, pentru cerința
+nefuncțională care limitează tabloul de bord la 500 ms. Măsurarea prezentată în secțiunea~\ref{sec:tests} a dat o
+valoare mediană de 9,2 ms.
+
+\pct{Verificare} \cod{DashboardFacadeTest} (2 teste) arată că un singur apel aduce ziua din patru module și că un
+client nou primește un tablou complet, dar gol. \cod{ReportingApiTest} verifică fluxul complet prin HTTP.
+
+\section{Decorator}
+\label{sec:decorator}
+
+\pct{Problema rezolvată} Trimiterea unui e-mail înseamnă mai mult decât apelul SMTP. Fiecare mesaj trebuie
+jurnalizat, un server care nu răspunde pentru o clipă merită o nouă încercare, iar o rafală de evenimente nu trebuie să
+inunde căsuța utilizatorului. În plus, mesajul trebuie să plece numai după confirmarea tranzacției, altfel un
+antrenament anulat ar putea trimite felicitări. O singură clasă cu toate aceste sarcini ar avea patru motive să se
+schimbe, iar câte o subclasă pentru fiecare combinație s-ar înmulți rapid.
+
+\pct{De ce a fost ales} Un decorator are aceeași interfață ca obiectul învelit și adaugă un singur comportament înainte
+sau după apel, deci comportamentele se pot combina liber. Mecanismele declarative din Spring pentru reîncercare ar fi
+ascuns ordinea comportamentelor în configurarea framework-ului, iar ordinea este aici esențială.
+
+\pct{Implementare} Clasa abstractă \cod{SenderDecorator} implementează \cod{NotificationSender} și păstrează
+expeditorul învelit. Figura~\ref{fig:decorator} prezintă cei patru decoratori concreți.
+
+\figura{width=0.78\linewidth}{diagrams/png/decorator.png}{fig:decorator}{Diagrama de clase a șablonului Decorator}
+
+Stiva este asamblată într-un singur loc, în metoda-fabrică a canalului de e-mail (listingul~\ref{lst:decorator}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+// EmailSenderCreator
+protected NotificationSender createSender() {
+    NotificationSender sender = new SmtpEmailSender(mail, properties.from());
+    sender = new RetrySenderDecorator(sender, properties.retryAttempts(),
+            properties.retryBackoff(), pause);
+    sender = new RateLimitSenderDecorator(sender, properties.rateLimitPerHour(),
+            Duration.ofHours(1), clock);
+    sender = new LoggingSenderDecorator(sender, Channel.EMAIL);
+    return new AfterCommitSenderDecorator(sender);
+}
+\end{minted}
+\caption{Asamblarea decoratorilor pentru canalul de e-mail}
+\label{lst:decorator}
+\end{listing}
+
+Ordinea are consecințe practice. Un mesaj peste limită este oprit înaintea oricărei încercări, iar rezultatul este
+jurnalizat o singură dată, nu la fiecare încercare. Configurația implicită permite trei încercări, cu pauze de 200 și
+400 ms, și cel mult zece e-mailuri pe oră pentru o persoană; peste limită, notificarea rămâne disponibilă în
+aplicație. \cod{AfterCommitSenderDecorator} este singurul aflat în stratul \cod{infrastructure}, deoarece are nevoie de
+mecanismul de tranzacții din Spring. Canalul din aplicație folosește numai decoratorul de jurnalizare, ceea ce arată
+că același comportament poate fi reutilizat în altă combinație.
+
+\pct{Verificare} \cod{SenderDecoratorsTest} (5 teste) verifică fiecare decorator separat și stiva lor, cu un ceas
+controlat de test. \cod{EmailSenderCreatorTest} confirmă că o tranzacție anulată nu trimite nimic.

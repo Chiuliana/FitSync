@@ -1,0 +1,23 @@
+@startuml hexagon
+!include style-behaviour.iuml
+skinparam componentStyle rectangle
+component "Browser / PWA" as Br
+component "Alte module" as Alt
+rectangle "Modulul Nutrition" {
+  component "web\nFoodController,\nNutritionLogController" as W
+  component "contracts\nNutritionDays" as Ct
+  component "application\nSearchFoodsHandler, LogMealHandler" as A
+  component "domain\nFood, Recipe, NutritionTarget\nporturi: FoodRepository, FoodCatalog" as D
+  component "infrastructure\nJpaFoodRepository,\nOpenFoodFactsAdapter" as Inf
+}
+database PostgreSQL as DB
+cloud "Open Food Facts" as OFF
+Br --> W : HTTP
+Alt --> Ct : apel prin contract
+W --> A
+A --> D
+Inf .left.> D : implementează\nporturile
+Ct <.. Inf : implementează
+Inf --> DB
+Inf --> OFF
+@enduml

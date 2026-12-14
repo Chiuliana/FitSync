@@ -1,0 +1,29 @@
+@startuml factory-method
+!include style.iuml
+class NotifyHandler <<Client>> {
+  - channels : List<NotificationSenderCreator>
+}
+abstract class NotificationSenderCreator <<Creator>> {
+  + deliver(message) : Delivery {final}
+  # {abstract} createSender() : NotificationSender
+}
+interface NotificationSender <<Product>> {
+  + send(message) : Delivery
+}
+class InAppSenderCreator <<ConcreteCreator>> {
+  # createSender()
+}
+class EmailSenderCreator <<ConcreteCreator>> {
+  # createSender()
+}
+class InAppSender <<ConcreteProduct>>
+class SmtpEmailSender <<ConcreteProduct>>
+NotifyHandler o-down-> "*" NotificationSenderCreator : deliver()
+NotificationSenderCreator .right.> NotificationSender : folosește
+NotificationSenderCreator <|-- InAppSenderCreator
+NotificationSenderCreator <|-- EmailSenderCreator
+NotificationSender <|.. InAppSender
+NotificationSender <|.. SmtpEmailSender
+InAppSenderCreator ..> InAppSender : creează
+EmailSenderCreator ..> SmtpEmailSender : creează
+@enduml

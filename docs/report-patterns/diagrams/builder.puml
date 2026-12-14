@@ -1,0 +1,27 @@
+@startuml builder
+!include style.iuml
+class WorkoutSessionMapper <<Director>> {
+  ~ {static} toDomain(entity) : WorkoutSession
+}
+class "Teste / TrainingFakes" as T <<Director>>
+class WorkoutSessionBuilder <<Builder>> {
+  - exercises : List<SessionExercise>
+  - built : boolean
+  + notes(text) : WorkoutSessionBuilder
+  + exercise(exerciseId) : WorkoutSessionBuilder
+  + warmupSet(reps, weight) : WorkoutSessionBuilder
+  + workingSet(reps, weight, rpe) : WorkoutSessionBuilder
+  + completedAt(instant) : WorkoutSessionBuilder
+  + build() : WorkoutSession
+}
+class WorkoutSession <<Product>> {
+  + {static} builder(client, startedAt)
+}
+class SessionExercise
+class SetEntry
+WorkoutSessionMapper ..> WorkoutSessionBuilder
+T ..> WorkoutSessionBuilder
+WorkoutSessionBuilder ..> WorkoutSession : build()
+WorkoutSession *-right- "*" SessionExercise
+SessionExercise *-right- "*" SetEntry
+@enduml

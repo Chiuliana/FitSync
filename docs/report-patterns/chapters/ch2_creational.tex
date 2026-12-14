@@ -1,0 +1,253 @@
+\chapter{ȘABLOANE CREAȚIONALE}
+\label{ch:creational}
+
+Șabloanele creaționale separă codul care folosește un obiect de codul care decide cum este construit acesta. În
+FitSync sunt folosite patru: Builder pentru obiecte cu multe părți opționale, Prototype pentru copii independente,
+Factory Method pentru un produs ales de subclasă și Abstract Factory pentru familii de produse care trebuie să rămână
+împreună.
+
+\section{Builder}
+
+\pct{Problema rezolvată} Un antrenament (\cod{WorkoutSession}) are două valori obligatorii, clientul și momentul
+începerii, și multe opționale: identificatorul, notele, momentul finalizării, exercițiile, seriile fiecărui exercițiu
+și istoricul pentru undo/redo. Obiectul este creat în trei locuri foarte diferite: la începerea unui antrenament
+nou, la încărcarea din baza de date și în teste. Un constructor cu opt parametri, dintre care majoritatea \cod{null},
+este greu de citit, iar două valori de același tip, aflate una lângă alta, pot fi inversate fără ca
+compilatorul să observe.
+
+\pct{De ce a fost ales} Builder permite construirea pas cu pas și predă obiectul numai la final, când este complet.
+Alternativele au fost respinse din motive concrete. Metodele \cod{set} pe entitate ar permite ca o ședință incompletă
+să fie văzută de restul codului și ar ocoli regula „o ședință finalizată nu se mai modifică”. Adnotarea \cod{@Builder}
+din biblioteca Lombok generează un constructor de câmpuri, dar nu poate exprima regula „această serie aparține
+ultimului exercițiu” și ar introduce o bibliotecă în domeniu.
+
+\pct{Implementare} \cod{WorkoutSessionBuilder} se află în \cod{training.domain}. Figura~\ref{fig:builder} arată că
+atât \cod{WorkoutSessionMapper}, care reconstruiește o ședință salvată, cât și testele au rolul de \textit{Director}:
+fiecare folosește același builder, cu pași diferiți.
+
+\figura{width=0.72\linewidth}{diagrams/png/builder.png}{fig:builder}{Diagrama de clase a șablonului Builder}
+
+Fiecare metodă adaugă o parte și returnează builderul, astfel încât apelurile se pot înlănțui. Listingul~\ref{lst:builder}
+conține metodele esențiale.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public WorkoutSessionBuilder set(SetEntry set) {
+    if (exercises.isEmpty()) {
+        throw new IllegalStateException("Add an exercise before adding its sets");
+    }
+    exercises.getLast().addSet(set);
+    return this;
+}
+
+public WorkoutSession build() {
+    if (built) {
+        throw new IllegalStateException(
+                "This builder has already built its session");
+    }
+    built = true;
+    var session = new WorkoutSession(id, clientId, startedAt, notes, completedAt);
+    exercises.forEach(session::attach);
+    session.restoreHistory(doneHistory, undoneHistory);
+    return session;
+}
+\end{minted}
+\caption{Pașii de construire din WorkoutSessionBuilder}
+\label{lst:builder}
+\end{listing}
+
+Regulile sunt verificate chiar în timpul construirii: o serie nu poate fi adăugată înaintea unui exercițiu, iar un
+builder folosit o dată refuză al doilea apel \cod{build()}. Codul care îl folosește se citește ca antrenamentul
+însuși, după cum arată listingul~\ref{lst:builderuse}.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+WorkoutSession.builder(ana, monday)
+        .exercise(squat).warmupSet(Reps.of(10), Weight.of("60"))
+                        .workingSet(Reps.of(5), Weight.of("100"), Rpe.of("8"))
+        .exercise(bench).workingSet(Reps.of(8), Weight.of("70"), Rpe.of("8"))
+        .build();
+\end{minted}
+\caption{Utilizarea builderului pentru o ședință cu două exerciții}
+\label{lst:builderuse}
+\end{listing}
+
+Același șablon este folosit a doua oară în Coaching. \cod{PlanTemplateBuilder} construiește arborele unui plan:
+săptămâni, zile și exerciții. Deoarece datele vin de la un antrenor care completează un formular, \cod{build()}
+returnează un \cod{Result} cu eroarea găsită, nu o excepție.
+
+\pct{Verificare} \cod{WorkoutSessionBuilderTest} (7 teste) verifică părțile obligatorii și opționale, plasarea
+seriilor la exercițiul corect, refuzul combinațiilor invalide și utilizarea unică a builderului.
+
+\section{Prototype}
+
+\pct{Problema rezolvată} Antrenorul scrie un singur șablon de plan, de exemplu „Strength basics, 3 zile”, și îl
+atribuie mai multor clienți. Fiecare client are nevoie de mici ajustări: patru serii în loc de trei sau alt interval
+de repetări. Șablonul trebuie să rămână așa cum l-a scris antrenorul, iar modificarea planului unui client nu trebuie
+să ajungă la ceilalți. Un plan este însă un arbore de părți modificabile. Dacă toți clienții primesc o referință la
+același arbore sau o copie superficială, care împarte săptămânile și zilele, schimbarea făcută pentru unul apare la
+toți.
+
+\pct{De ce a fost ales} Prototype mută responsabilitatea copierii în obiectul copiat, singurul care își cunoaște
+toate părțile. Reconstruirea planului câmp cu câmp în cazul de utilizare ar fi obligat acel cod să cunoască fiecare
+nivel al arborelui și să se schimbe odată cu el. Metoda \cod{clone()} din Java face implicit o copie superficială, nu
+apelează niciun constructor și nu poate atribui identificatori noi câmpurilor \cod{final}. Păstrarea diferențelor
+separat de șablon ar fi însemnat că o editare ulterioară a șablonului schimbă în tăcere planurile deja atribuite.
+
+\pct{Implementare} Interfața \cod{Prototype<T>} are o singură metodă, \cod{deepCopy()}. \cod{PlanTemplate} o
+implementează, iar fiecare nivel se copiază pe sine și își copiază copiii, cum se vede în figura~\ref{fig:prototype}.
+
+\figura{width=0.72\linewidth}{diagrams/png/prototype.png}{fig:prototype}{Diagrama de clase a șablonului Prototype}
+
+Fiecare parte primește un identificator nou. Sunt partajate numai valorile care nu se pot schimba: numele,
+identificatorii exercițiilor și prescripțiile. Copia reține în \cod{copiedFrom} șablonul de origine, după cum arată
+listingul~\ref{lst:prototype}.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+// PlanTemplate
+public PlanTemplate deepCopy() {
+    return new PlanTemplate(PlanTemplateId.newId(), ownerId, name, createdAt, id(),
+            weeks.stream().map(PlanWeek::copy).toList());
+}
+
+// PlanWeek
+PlanWeek copy() {
+    var copy = new PlanWeek(PlanWeekId.newId());
+    days.forEach(day -> copy.add(day.copy()));
+    return copy;
+}
+\end{minted}
+\caption{Copierea în adâncime a unui plan}
+\label{lst:prototype}
+\end{listing}
+
+Clientul șablonului este \cod{AssignPlanHandler}. Acesta copiază planul, aplică modificările cerute de antrenor cu
+metoda \cod{prescribe} pe copie și creează atribuirea, toate în aceeași tranzacție. Antrenorul indică exercițiul prin
+identificatorul din șablon, singurul pe care îl vede, iar metoda \cod{positionOf} îi găsește locul (săptămâna, ziua și
+poziția) pentru a modifica același loc în copie. În interfață, operația corespunde butonului „Clone \& assign”.
+
+\pct{Verificare} \cod{PlanTemplatePrototypeTest} (4 teste) demonstrează proprietatea esențială: copia reprezintă
+același plan, dar nu are niciun identificator comun cu originalul, iar personalizarea unei copii nu schimbă nici
+șablonul, nici altă copie. Comportamentul a fost confirmat și prin API: după atribuirea unui plan cu 4 serii în loc
+de 3, șablonul citit din nou a rămas identic.
+
+\section{Factory Method}
+
+\pct{Problema rezolvată} Cinci tipuri de evenimente (plan nou, record personal, sugestie de progresie, invitație la
+provocare, provocare încheiată) trebuie să ajungă la utilizator în aplicație și prin e-mail. Cele două canale livrează
+complet diferit. În aplicație înseamnă salvarea unui rând în baza de date; prin e-mail înseamnă construirea unui mesaj
+și predarea lui unui server SMTP, care poate fi lent sau oprit. Cazul de utilizare care notifică trebuie să poată spune
+doar „livrează mesajul pe toate canalele” și să rămână neschimbat când apare un canal nou, precum notificările push.
+
+\pct{De ce a fost ales} Factory Method permite unei clase de bază să lucreze cu un obiect al cărui tip este ales de
+subclasă. Un \cod{if} pe canal în cazul de utilizare ar fi adus acolo detalii despre SMTP și despre baza de date și ar
+fi cerut modificarea lui la fiecare canal nou. O fabrică simplă, cu un \cod{switch} într-o metodă statică, ar fi
+concentrat modificările într-un singur loc, dar nu ar fi putut păstra starea expeditorului între apeluri, necesară
+pentru limitarea numărului de e-mailuri.
+
+\pct{Implementare} Figura~\ref{fig:factorymethod} prezintă rolurile. \cod{NotificationSenderCreator} este creatorul
+abstract, \cod{createSender()} este metoda-fabrică, iar \cod{NotificationSender} este produsul.
+
+\figura{width=0.66\linewidth}{diagrams/png/factory-method.png}{fig:factorymethod}{Diagrama de clase a șablonului Factory Method}
+
+Fiecare canal este un creator concret care suprascrie numai crearea. Operația \cod{deliver} este \cod{final}, deci
+modul de livrare este același pentru toate canalele (listingul~\ref{lst:factorymethod}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public abstract class NotificationSenderCreator {
+
+    private volatile NotificationSender sender;
+
+    protected abstract NotificationSender createSender();   // metoda-fabrică
+
+    public abstract Channel channel();
+
+    public final Delivery deliver(Message message) {
+        return sender().send(message);                      // creat o singură dată
+    }
+}
+\end{minted}
+\caption{Creatorul abstract din modulul Notification}
+\label{lst:factorymethod}
+\end{listing}
+
+\cod{InAppSenderCreator} creează un \cod{InAppSender}, care salvează notificarea, iar \cod{EmailSenderCreator}
+creează un \cod{SmtpEmailSender} învelit în decoratorii prezentați în secțiunea~\ref{sec:decorator}. Expeditorul este
+creat la prima folosire și apoi păstrat, deoarece limitatorul de e-mailuri ține evidența mesajelor trimise.
+\cod{NotifyHandler} primește lista creatorilor și apelează \cod{deliver} pe fiecare canal dorit de utilizator, fără să
+cunoască vreo clasă concretă. Un canal nou înseamnă un creator și un expeditor noi; niciuna dintre clasele existente
+care livrează mesaje nu se modifică.
+
+\pct{Verificare} \cod{NotificationSenderCreatorTest} (3 teste) arată că livrarea folosește expeditorul produs de
+metoda-fabrică, că acesta este creat o singură dată și că doi creatori diferiți sunt folosiți identic de apelant. Un
+test de integrare, \cod{NotificationApiTest}, verifică sosirea unui e-mail real în serverul de test Mailpit.
+
+\section{Abstract Factory}
+
+\pct{Problema rezolvată} Obiectivul clientului schimbă simultan mai multe reguli, care trebuie să rămână compatibile
+(tabelul~\ref{tbl:goals}). Un client care slăbește are deficit caloric, mai multe proteine și o progresie bazată pe
+efort, deoarece refacerea este mai dificilă; un client care crește în masă are surplus și o progresie liniară.
+
+\begin{table}[H]
+\caption{Familiile de reguli asociate obiectivului}\label{tbl:goals}
+\begin{tabularx}{\textwidth}{|l|Y|Y|Y|Y|}
+\hline
+\textbf{Obiectiv} & \textbf{Calorii} & \textbf{Proteine, grăsimi} & \textbf{Exerciții compuse} & \textbf{Exerciții de izolare} \\ \hline
+Slăbire (\cod{CUT}) & $-20$\%, minimum BMR & 2,2 g/kg, 25\% & bazată pe RPE & dublă \\ \hline
+Masă (\cod{BULK}) & $+10$\% & 1,8 g/kg, 25\% & liniară & dublă \\ \hline
+Menținere (\cod{MAINTAIN}) & neschimbate & 1,8 g/kg, 30\% & dublă & dublă \\ \hline
+\end{tabularx}
+\end{table}
+
+\pct{De ce a fost ales} Cu instrucțiuni \cod{switch} pe obiectiv, aceeași decizie ar fi apărut în calculul caloriilor,
+în împărțirea macronutrienților și în motorul de progresie. Un obiectiv nou ar fi cerut modificări în toate, iar nimic
+nu ar fi împiedicat combinarea deficitului unui obiectiv cu strategia altuia. Factory Method ar fi rezolvat crearea
+unui singur produs. Abstract Factory garantează exact ce lipsea: produsele create provin toate din aceeași familie.
+
+\pct{Implementare} Regulile aparțin la două module, iar modulele nu pot împărți clase. O fabrică unică, plasată în
+nucleul comun, ar fi adus acolo reguli de nutriție și de antrenament. Familia a fost împărțită în două jumătăți, câte o
+interfață \cod{GoalProfileFactory} în fiecare modul, cum arată figura~\ref{fig:abstractfactory}.
+
+\figura{width=0.82\linewidth}{diagrams/png/abstract-factory.png}{fig:abstractfactory}{Diagrama de clase a șablonului Abstract Factory}
+
+Ambele jumătăți sunt alese de același obiectiv, citit din contractul public al modulului Identity, deci se potrivesc
+întotdeauna. Fiecare valoare a enumerării \cod{Goal} își cunoaște fabrica, fără \cod{switch}
+(listingul~\ref{lst:abstractfactory}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public enum Goal {
+    CUT(CutProfileFactory::new),
+    BULK(BulkProfileFactory::new),
+    MAINTAIN(MaintainProfileFactory::new);
+    ...
+    public GoalProfileFactory factory() { return factory.get(); }
+}
+
+public final class CutProfileFactory implements GoalProfileFactory {
+    public ProgressionStrategy compoundStrategy() {
+        return new RpeBasedProgression();
+    }
+    public ProgressionStrategy isolationStrategy() {
+        return new DoubleProgression();
+    }
+}
+
+// ProgressionSuggestionHandler (clientul fabricii)
+var factory = goals.goalOf(event.clientId()).factory();
+for (var exerciseId : event.exercises()) {
+    suggestNext(event, exerciseId, factory);
+}
+\end{minted}
+\caption{Alegerea și utilizarea fabricii din modulul Training}
+\label{lst:abstractfactory}
+\end{listing}
+
+Codul client cere produsele de la fabrica primită și nu întreabă niciodată despre ce obiectiv este vorba. Un obiectiv
+nou înseamnă, în fiecare modul, o fabrică nouă și o valoare nouă în enumerare.
+
+\pct{Verificare} Cele două clase \cod{GoalProfileFactoryTest} (10 teste în Nutrition, 4 în Training) verifică
+valorile calculate manual, faptul că deficitul nu coboară sub metabolismul bazal și faptul că familiile diferă. În
+plus, \cod{ProfileClientGoalsTest} confirmă că obiectivul este citit din contractul modulului Identity.

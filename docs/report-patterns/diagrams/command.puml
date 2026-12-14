@@ -1,0 +1,36 @@
+@startuml command
+!include style.iuml
+class WorkoutSession <<Client>> {
+  + addSet(...)
+  + editSet(...)
+  + removeSet(...)
+  + undo()
+  + redo()
+}
+class CommandHistory <<Invoker>> {
+  - done : Deque<LogCommand>
+  - undone : Deque<LogCommand>
+  ~ perform(command, session)
+  ~ undo(session)
+  ~ redo(session)
+}
+interface LogCommand <<Command, sealed>> {
+  + execute(session)
+  + undo(session)
+}
+class AddSetLogCommand <<ConcreteCommand>>
+class EditSetLogCommand <<ConcreteCommand>>
+class RemoveSetLogCommand <<ConcreteCommand>>
+class SessionExercise <<Receiver>> {
+  ~ insertSet(position, set)
+  ~ removeSet(id)
+}
+WorkoutSession *-right- CommandHistory
+CommandHistory o-right- "*" LogCommand
+LogCommand <|.. AddSetLogCommand
+LogCommand <|.. EditSetLogCommand
+LogCommand <|.. RemoveSetLogCommand
+AddSetLogCommand ..> SessionExercise
+EditSetLogCommand ..> SessionExercise
+RemoveSetLogCommand ..> SessionExercise
+@enduml

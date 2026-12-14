@@ -1,0 +1,26 @@
+@startuml observer
+!include style.iuml
+class CompleteWorkoutHandler <<emițător>>
+interface DomainEventDispatcher <<Subject>> {
+  + dispatch(event : DomainEvent)
+}
+class "SpringDomain\nEventDispatcher" as SD <<ConcreteSubject>>
+class DomainEventRouter {
+  - handlers : List<DomainEventHandler>
+  ~ route(event : DomainEvent)
+}
+interface "DomainEventHandler<E>" as H <<Observer>> {
+  + eventType() : Class<E>
+  + handle(event : E)
+}
+class "PersonalRecord\nDetector" as PR <<ConcreteObserver>>
+class "ProgressionSuggestion\nHandler" as PS <<ConcreteObserver>>
+class "PublicWorkoutCompleted\nPublisher" as PW <<ConcreteObserver>>
+CompleteWorkoutHandler .down.> DomainEventDispatcher : WorkoutCompleted
+DomainEventDispatcher <|.. SD
+SD .right.> DomainEventRouter : magistrală
+DomainEventRouter o-right-> "*" H : notifică
+H <|.. PR
+H <|.. PS
+H <|.. PW
+@enduml

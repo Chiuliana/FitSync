@@ -1,0 +1,33 @@
+@startuml proxy
+!include style.iuml
+class GetUserProgressHandler <<Client>>
+interface ProgressReader <<Subject>> {
+  + latestWeight(owner) : ProgressPart
+  + recentWorkouts(owner) : ProgressPart
+}
+class PrivacyProgressProxy <<Proxy>> {
+  - real : ProgressReader
+  - viewer : UserId
+  + latestWeight(owner) : ProgressPart
+  + recentWorkouts(owner) : ProgressPart
+  - mayView(owner, type) : boolean
+}
+class DefaultProgressReader <<RealSubject>> {
+  + latestWeight(owner) : ProgressPart
+  + recentWorkouts(owner) : ProgressPart
+}
+interface PrivacySettingsRepository {
+  + findByUser(owner)
+}
+class RelationshipResolver {
+  + between(viewer, owner)
+}
+interface "contractele Training\nși Body Metrics" as M
+GetUserProgressHandler .right.> ProgressReader
+ProgressReader <|.. PrivacyProgressProxy
+ProgressReader <|.. DefaultProgressReader
+PrivacyProgressProxy -right-> DefaultProgressReader : doar dacă\neste permis
+PrivacyProgressProxy ..> PrivacySettingsRepository
+PrivacyProgressProxy ..> RelationshipResolver
+DefaultProgressReader ..> M
+@enduml
