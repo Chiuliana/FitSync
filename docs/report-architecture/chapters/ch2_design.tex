@@ -46,13 +46,13 @@ capitolul~\ref{ch:verif}, nu este un adaos, ci o condiție fără de care stilul
 
 Fiecare modul este un pachet de nivel superior (\cod{com.fitsync.training}, \cod{com.fitsync.nutrition} și așa mai
 departe), construit în jurul unui domeniu cu vocabular propriu, în sensul contextelor delimitate din
-proiectarea orientată pe domeniu \cite{evans2003}. Un modul expune numai pachetul \cod{contracts}: interfețe de citire,
-înregistrări de date și evenimente publice. Restul pachetelor sunt interne. Figura~\ref{fig:dependencies} prezintă
+proiectarea orientată pe domeniu \cite{evans2003}. Un modul expune numai pachetul \cod{contracts}: interfețe publice,
+înregistrări de date și evenimente. Restul pachetelor sunt interne. Figura~\ref{fig:dependencies} prezintă
 dependențele.
 
 \figura{width=0.62\linewidth}{diagrams/png/dependencies.png}{fig:dependencies}{Dependențele dintre module}
 
-Săgețile continue reprezintă interogări prin contracte, eventual și evenimente; cele întrerupte reprezintă numai
+Săgețile continue reprezintă apeluri prin contracte, eventual și evenimente; cele întrerupte reprezintă numai
 evenimente ascultate. Se observă câteva proprietăți:
 \begin{itemize}
 \item graful nu are cicluri, deci modulele pot fi înțelese și testate într-o ordine clară;
@@ -121,11 +121,14 @@ domeniu în care un obiect invalid nu poate fi construit și teste care rulează
 \begin{itemize}
 \item \textbf{comanda} cere o modificare și are exact un destinatar, de exemplu \cod{CompleteWorkoutCommand};
 \item \textbf{evenimentul} anunță ceva ce s-a întâmplat și poate avea oricâți ascultători, inclusiv niciunul;
-\item \textbf{interogarea prin contract} cere date altui modul, fără să le modifice.
+\item \textbf{apelul prin contract} folosește o interfață publică a altui modul, de regulă pentru a citi date.
 \end{itemize}
 
-Regula este simplă: un modul poate citi din altul prin contract, dar nu îi poate cere să se modifice. Reacțiile
-trec întotdeauna prin evenimente. Figura~\ref{fig:seqevents} arată drumul de la finalizarea unui antrenament până la
+Regula este simplă: un modul citește din altul prin contract, iar reacțiile la ceva ce s-a întâmplat trec prin
+evenimente. Există o singură excepție: antrenorul aprobă, modifică sau blochează o sugestie din Coaching, dar sugestia
+aparține modulului Training. Contractul \cod{Suggestions} oferă pentru aceasta operația \cod{review}. Un eveniment nu ar fi
+fost potrivit, deoarece antrenorul trebuie să afle imediat dacă decizia a fost acceptată. Regulile rămân în Training, care
+poate refuza decizia. Figura~\ref{fig:seqevents} arată drumul de la finalizarea unui antrenament până la
 actualizarea unei provocări.
 
 \figura{width=0.97\linewidth}{diagrams/png/seq-events.png}{fig:seqevents}{Comunicarea dintre modulele Training și Social}
@@ -153,7 +156,7 @@ păstrate exact, fără erori de rotunjire. A fost ales PostgreSQL 17, cu \textb
 Reporting nu are schemă, deoarece nu deține date, prin urmare există șapte. Figura~\ref{fig:domain} prezintă modelul de
 domeniu al modulului Training, cel mai bogat dintre ele.
 
-\figura{width=0.97\linewidth}{diagrams/png/domain-training.png}{fig:domain}{Modelul de domeniu al modulului Training}
+\figura{width=0.74\linewidth}{diagrams/png/domain-training.png}{fig:domain}{Modelul de domeniu al modulului Training}
 
 \cod{WorkoutSession} este un agregat: exercițiile și seriile se modifică numai prin el, deci regulile nu pot fi ocolite.
 Legăturile dintre agregate sunt doar identificatori. Același principiu se aplică între module: cheile externe există

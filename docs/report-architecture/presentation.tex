@@ -177,25 +177,7 @@ Chain of Resp. & Ordinea regulilor contează & Ordinea este scrisă într-un loc
 \end{columns}
 \end{frame}
 
-\begin{frame}{Demonstrația: un antrenament pune în mișcare sistemul}
-\begin{columns}[c,onlytextwidth]
-\begin{column}{0.52\textwidth}\centering
-\includegraphics[width=\linewidth,height=62mm,keepaspectratio]{img/coach-clients.png}
-\end{column}\hfill
-\begin{column}{0.44\textwidth}\small
-\begin{enumerate}
-\item Ana deschide ziua printr-un singur apel
-\item înregistrează seriile și finalizează
-\item recordurile, sugestia și provocarea se actualizează
-\item notificările ajung în aplicație și prin e-mail
-\item Dan vede numai datele permise
-\item Maria aprobă sugestia
-\end{enumerate}
-\vspace{1mm}
-\et{Rulare}\cod{docker compose up --build}\\ apoi \cod{localhost:3000}
-\end{column}
-\end{columns}
-\end{frame}
+\demo
 
 \begin{frame}{Limitările și calea de evoluție}
 \small\renewcommand{\arraystretch}{1.45}
@@ -208,7 +190,8 @@ Fără lucru offline & Coadă locală și sincronizare în PWA \\
 Tokenuri în \cod{localStorage} & Cookie \cod{HttpOnly} \\
 Fotografii și export PDF amânate & Modul Media; adaptor peste rapoartele existente \\
 \bottomrule
-\end{tabularx}
+\end{tabularx}\par\vspace{3mm}
+\et{Rulare}\cod{docker compose up --build}, apoi \cod{localhost:3000}
 \end{frame}
 
 \begin{frame}{Concluzii}

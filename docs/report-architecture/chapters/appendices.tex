@@ -23,16 +23,17 @@ Documentele complete se află în directorul \cod{docs/adr} din repository.
 \appendixchapter{Contractele publice ale modulelor}
 \label{appendix:contracts}
 
-Tabelul cuprinde interfețele de citire și evenimentele din pachetele \cod{contracts}, împreună cu cititorii lor.
+Tabelul cuprinde interfețele și evenimentele din pachetele \cod{contracts}, împreună cu ascultătorii evenimentelor.
+Toate interfețele oferă numai citiri, cu excepția \cod{Suggestions}, prin care antrenorul revizuiește o sugestie.
 
 \begin{longtable}{|L{2.6cm}|L{4.6cm}|L{\LTrest{3}{2.6cm+4.6cm}}|}
   \longtablecaption{Interfețele și evenimentele publice}\label{tbl:contracts}\\
   \hline
-  \textbf{Modul} & \textbf{Interfețe de citire} & \textbf{Evenimente și ascultători} \\ \hline
+  \textbf{Modul} & \textbf{Interfețe} & \textbf{Evenimente și ascultători} \\ \hline
 \endfirsthead
   \tablecontinuation{3}
   \hline
-  \textbf{Modul} & \textbf{Interfețe de citire} & \textbf{Evenimente și ascultători} \\ \hline
+  \textbf{Modul} & \textbf{Interfețe} & \textbf{Evenimente și ascultători} \\ \hline
 \endhead
   Identity & \cod{Accounts}, \cod{Profiles} & -- \\ \hline
   Training & \cod{Workouts}, \cod{WorkoutOwners}, \cod{Exercises}, \cod{PersonalRecords}, \cod{Suggestions} & \cod{WorkoutCompleted} (Social), \cod{PersonalRecordAchieved} (Notification), \cod{ProgressionSuggested} (Notification) \\ \hline

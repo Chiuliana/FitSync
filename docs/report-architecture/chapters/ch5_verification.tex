@@ -105,7 +105,8 @@ prezintă fluxul declanșat în Training și Notification, completat de cel din 
 
 Scenariul are următorii pași:
 \begin{enumerate}
-\item clienta Ana deschide ecranul zilei, construit printr-un singur apel (\textbf{Facade}), și pornește antrenamentul;
+\item clienta Ana deschide ecranul zilei, unde nutriția, apa și greutatea vin printr-un singur apel (\textbf{Facade}), și
+pornește antrenamentul;
 \item înregistrează seriile precompletate; o greutate nepotrivită este refuzată de lanțul de validare;
 \item finalizează antrenamentul; recordurile, sugestia și provocarea se actualizează prin evenimente
 (\textbf{Observer}), iar ținta este calculată de lanțul de reguli și de strategia obiectivului;

@@ -98,13 +98,13 @@ adaptor din arhitectura hexagonală.
 
 \figura{width=0.84\linewidth}{diagrams/png/adapter.png}{fig:adapter}{Diagrama de clase a șablonului Adapter}
 
-\pct{Facade -- problema și alegerea} Ecranul principal combină date din Nutrition, Training, Body Metrics și Identity.
+\pct{Facade -- problema și alegerea} Rezumatul zilei combină date din Nutrition, Training, Body Metrics și Identity.
 Patru apeluri HTTP de pe telefon ar fi lente și ar repeta regulile în interfață, iar o interogare SQL comună este
 interzisă de separarea schemelor. Facade oferă o singură operație peste cele patru subsisteme.
 
 \pct{Facade -- implementare} \cod{DashboardFacade} declară patru porturi proprii, implementate de adaptoare peste
 contractele modulelor (figura~\ref{fig:facade}). Ea calculează valorile derivate, precum caloriile rămase, și
-înregistrează durata fiecărei cereri. Reporting este astfel singurul modul care știe cum arată ecranul complet.
+înregistrează durata fiecărei cereri. Reporting este astfel singurul modul care știe cum se combină datele zilei.
 
 \figura{width=0.82\linewidth}{diagrams/png/facade.png}{fig:facade}{Diagrama de clase a șablonului Facade}
 
