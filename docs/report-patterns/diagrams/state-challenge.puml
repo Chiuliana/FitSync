@@ -1,0 +1,17 @@
+@startuml state-challenge
+!include style-behaviour.iuml
+hide empty description
+state Draft
+state Inviting : invitare, înscriere
+state Active : antrenamentele se numără
+state Finished : orice acțiune este refuzată
+state Cancelled : orice acțiune este refuzată
+[*] -down-> Draft
+Draft -right-> Inviting : prima invitație
+Inviting -right-> Active : data de început,\ncel puțin 2 înscriși
+Active -down-> Finished : după data de sfârșit
+Draft -down-> Cancelled : anulare sau data\nde început
+Inviting -down-> Cancelled : anulare sau data de început\ncu mai puțin de 2 înscriși
+Finished -down-> [*]
+Cancelled -down-> [*]
+@enduml

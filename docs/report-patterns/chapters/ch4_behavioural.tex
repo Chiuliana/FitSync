@@ -1,0 +1,340 @@
+\chapter{ȘABLOANE COMPORTAMENTALE}
+\label{ch:behavioural}
+
+Șabloanele comportamentale descriu modul în care obiectele își împart responsabilitățile și comunică. Ele sunt cele mai
+numeroase în FitSync, deoarece partea principală a sistemului este formată din reguli: cum se calculează următoarea
+țintă, cine reacționează la un eveniment, ce este permis într-o anumită etapă.
+
+\section{Strategy}
+
+\pct{Problema rezolvată} Cu cât crește greutatea la următorul antrenament depinde de exercițiu și de persoană. La o
+genuflexiune se pot adăuga 5 kg la fiecare reușită (progresie liniară). La un exercițiu de izolare cresc mai întâi
+repetările, de la 8 la 12, și abia apoi greutatea (progresie dublă). Un sportiv avansat ajustează greutatea astfel încât
+efortul perceput să rămână constant. Nutriția are aceeași problemă: metabolismul bazal poate fi estimat cu formula
+Mifflin--St~Jeor \cite{mifflin1990}, cu formula Harris--Benedict revizuită \cite{roza1984} sau cu formula
+Katch--McArdle, care folosește masa slabă.
+
+\pct{De ce a fost ales} Strategy transformă fiecare metodă de calcul într-un obiect interschimbabil. O enumerare cu un
+\cod{switch} în interiorul motorului ar fi cerut modificarea motorului la fiecare strategie nouă și ar fi împiedicat
+testarea separată. Moștenirea, câte un motor pentru fiecare strategie, ar fi fixat alegerea la creare și, combinată cu
+regulile, ar fi înmulțit subclasele.
+
+\pct{Implementare} Figura~\ref{fig:strategy} prezintă ambele utilizări: \cod{ProgressionStrategy} în Training și
+\cod{BmrFormula} în Nutrition.
+
+\figura{width=0.8\linewidth}{diagrams/png/strategy.png}{fig:strategy}{Diagrama de clase a șablonului Strategy}
+
+O strategie de progresie răspunde la două întrebări: ce interval de repetări urmărește și care este ținta următoare
+când clientul a meritat o creștere (listingul~\ref{lst:strategy}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public interface ProgressionStrategy {
+    RepRange repRange(ExerciseHistory history);
+    NextTarget increase(ProgressionContext context);
+}
+
+public final class DoubleProgression implements ProgressionStrategy {
+    static final RepRange RANGE = new RepRange(8, 12);
+
+    public RepRange repRange(ExerciseHistory history) { return RANGE; }
+
+    public NextTarget increase(ProgressionContext context) {
+        var heavier = context.lastWeight().plus(context.exercise().weightStep());
+        return new NextTarget(heavier, Reps.of(RANGE.min()),
+                ProgressionReason.INCREASE);
+    }
+}
+\end{minted}
+\caption{Interfața strategiei și progresia dublă}
+\label{lst:strategy}
+\end{listing}
+
+Strategia colaborează cu lanțul de reguli din secțiunea~\ref{sec:chain}: regulile decid \textit{dacă} greutatea crește,
+strategia decide \textit{cu cât}. Alegerea strategiei aparține fabricii obiectivului, prezentată în
+capitolul~\ref{ch:creational}. Independența lor a fost confirmată în dezvoltare. Inițial, strategia era aleasă numai
+după tipul exercițiului; când alegerea a trecut la fabrica obiectivului, nicio strategie și nicio regulă nu a fost
+modificată.
+
+În Nutrition, \cod{EnergyExpenditure} este contextul. El cere formulei metabolismul bazal, îl înmulțește cu nivelul de
+activitate și rotunjește doar la final. O formulă care nu poate răspunde refuză în loc să ghicească: Katch--McArdle fără
+procentul de grăsime returnează o eroare explicită.
+
+\pct{Verificare} \cod{ProgressionStrategiesTest} (9 teste) demonstrează esența șablonului: același istoric produce trei
+ținte diferite, în funcție numai de obiectul strategie primit. \cod{BmrFormulaTest} verifică fiecare formulă cu valori
+calculate manual.
+
+\section{Observer}
+
+\pct{Problema rezolvată} Când un antrenament este finalizat, reacționează mai multe părți ale sistemului: se caută
+recorduri personale, se calculează sugestia următoare, se actualizează provocările și se trimit notificări. Dacă modulul
+Training le-ar apela pe toate direct, ar depinde de toate, orice reacție nouă ar cere modificarea lui, iar granițele
+dintre module ar dispărea.
+
+\pct{De ce a fost ales} În Observer, emițătorul anunță doar ce s-a întâmplat, iar cei interesați se înregistrează
+singuri. Spring oferă deja un mecanism de evenimente, dar folosirea lui directă ar fi introdus framework-ul în domeniu
+și ar fi ascuns șablonul. Soluția aleasă definește interfețe proprii în \cod{sharedkernel}, iar Spring este folosit
+numai ca mijloc de transport în spatele lor.
+
+\pct{Implementare} Figura~\ref{fig:observer} prezintă subiectul (\cod{DomainEventDispatcher}), observatorul
+(\cod{DomainEventHandler}) și trei observatori concreți ai finalizării antrenamentului.
+
+\figura{width=0.95\linewidth}{diagrams/png/observer.png}{fig:observer}{Diagrama de clase a șablonului Observer}
+
+Fiecare observator declară tipul evenimentului care îl interesează, iar rutarea compară acest tip cu evenimentul
+primit (listingul~\ref{lst:observer}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public interface DomainEventHandler<E extends DomainEvent> {
+    Class<E> eventType();
+    void handle(E event);
+}
+
+// DomainEventRouter
+@EventListener
+void route(DomainEvent event) {
+    for (DomainEventHandler<?> handler : handlers) {
+        if (handler.eventType().isInstance(event)) {
+            deliver(handler, event);
+        }
+    }
+}
+
+// CompleteWorkoutHandler: emițătorul nu cunoaște niciun observator
+sessions.save(session);
+events.dispatchAll(session.pullDomainEvents());
+\end{minted}
+\caption{Observatorul, rutarea și emițătorul}
+\label{lst:observer}
+\end{listing}
+
+\cod{PersonalRecordDetector} și \cod{ProgressionSuggestionHandler} au fost adăugate ca două clase noi, fără modificarea
+clasei \cod{CompleteWorkoutHandler}. Pentru celelalte module, \cod{PublicWorkoutCompletedPublisher} publică o copie a
+evenimentului în pachetul \cod{contracts}, iar modulul Social o ascultă pentru a număra antrenamentele din provocări.
+
+Observatorii rulează sincron, în aceeași tranzacție. Antrenamentul, recordurile și sugestiile se salvează împreună sau
+deloc. Costul acestei decizii este că o eroare într-un observator anulează întreaga operație, motiv pentru care
+e-mailurile, dependente de un server extern, sunt amânate până după confirmarea tranzacției.
+
+\pct{Verificare} \cod{DomainEventRouterTest} (4 teste) arată că toți observatorii unui tip primesc evenimentul, ceilalți
+nu, iar un eveniment fără observatori este ignorat. \cod{ChallengeFlowApiTest} verifică traversarea granițelor dintre
+module.
+
+\section{State}
+
+\pct{Problema rezolvată} O provocare, de exemplu „12 antrenamente în 30 de zile”, trece prin etape: pregătire,
+invitații, desfășurare, încheiere sau anulare. Aceeași acțiune are alt înțeles în fiecare etapă. Un prieten se poate
+înscrie doar cât timp invitațiile sunt deschise, iar un antrenament se numără doar în timpul desfășurării. Cu un simplu
+câmp de stare, fiecare metodă a clasei \cod{Challenge} ar începe cu un \cod{switch}, iar regulile unei etape ar fi
+împrăștiate în șase metode.
+
+\pct{De ce a fost ales} State adună regulile fiecărei etape într-o clasă proprie. Comportamentul scris direct pe
+constantele enumerării ar fi amestecat numele etapei, care se salvează și se afișează, cu regulile ei. O bibliotecă de
+automate, precum Spring Statemachine, este prea complexă pentru cinci stări și ar fi introdus framework-ul în domeniu.
+
+\pct{Implementare} În figura~\ref{fig:state}, \cod{Challenge} este contextul și delegă fiecare acțiune stării
+curente. Figura~\ref{fig:statelife} prezintă ciclul de viață.
+
+\figura{width=0.82\linewidth}{diagrams/png/state.png}{fig:state}{Diagrama de clase a șablonului State}
+\figura{width=0.8\linewidth}{diagrams/png/state-challenge.png}{fig:statelife}{Ciclul de viață al unei provocări}
+
+Interfața \cod{ChallengeState} refuză implicit orice acțiune, iar fiecare stare suprascrie numai ce permite. Astfel,
+\cod{Finished} și \cod{Cancelled} sunt aproape goale: refuzul este moștenit. Listingul~\ref{lst:state} arată cum starea
+\cod{Inviting} decide trecerea la etapa următoare.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+sealed interface ChallengeState
+        permits Draft, Inviting, Active, Finished, Cancelled {
+    default Result<Challenge> join(Challenge challenge, UserId user) {
+        return Result.failure(SocialErrors.CHALLENGE_JOIN_CLOSED);
+    }
+    ...
+}
+
+// Inviting
+public Result<Challenge> start(Challenge challenge, LocalDate today, Instant now) {
+    if (today.isBefore(challenge.startDate())) {
+        return Result.failure(SocialErrors.CHALLENGE_TOO_EARLY);
+    }
+    var joined = challenge.joined();
+    if (joined.size() < MIN_PARTICIPANTS) {
+        challenge.moveTo(new Cancelled());
+        return Result.success(challenge);
+    }
+    challenge.moveTo(new Active());
+    ...
+}
+\end{minted}
+\caption{Starea implicită și tranziția din Inviting}
+\label{lst:state}
+\end{listing}
+
+Etapele avansează fără intervenția utilizatorului: o sarcină programată cere periodic fiecărei provocări scadente să
+înceapă sau să se încheie, iar starea decide. Data curentă vine dintr-un \cod{Clock}, astfel încât testele pot alege
+ziua.
+
+\pct{Verificare} \cod{ChallengeStateTest} (11 teste) încearcă fiecare acțiune în fiecare stare și confirmă că un refuz
+nu modifică nimic: aceeași stare, aceiași participanți, niciun eveniment.
+
+\section{Command}
+
+\pct{Problema rezolvată} La sală, seriile se notează în grabă, cu o singură mână, iar greșelile sunt frecvente: o
+greutate greșită, o serie introdusă de două ori. Utilizatorul trebuie să poată anula și reface ultimele acțiuni. Pentru
+aceasta, sistemul trebuie să știe ce s-a făcut și cum se inversează, de exemplu în ce poziție se afla seria ștearsă. În
+plus, fiecare atingere este o cerere HTTP separată, deci istoricul trebuie să supraviețuiască între cereri.
+
+\pct{De ce a fost ales} Command transformă fiecare acțiune într-un obiect care știe să se execute și să se anuleze.
+Alternativa Memento, câte o copie a întregii ședințe înaintea fiecărei modificări, ar fi salvat repetat toate seriile și
+nu ar fi spus nimic despre acțiunea efectuată. O metodă \cod{undo()} cu o ramură pentru fiecare tip de acțiune ar fi
+separat „cum se face” de „cum se desface”.
+
+\pct{Implementare} Figura~\ref{fig:command} prezintă cele trei comenzi concrete, invocatorul \cod{CommandHistory} și
+receptorul \cod{SessionExercise}.
+
+\figura{width=0.88\linewidth}{diagrams/png/command.png}{fig:command}{Diagrama de clase a șablonului Command}
+
+Fiecare comandă este o înregistrare imuabilă, care păstrează exact datele necesare ambelor operații. Invocatorul
+folosește două stive (listingul~\ref{lst:command}).
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public record RemoveSetLogCommand(SessionExerciseId exercise, SetEntry set,
+                                  int position) implements LogCommand {
+    public void execute(WorkoutSession session) {
+        session.exerciseToChange(exercise).removeSet(set.id());
+    }
+    public void undo(WorkoutSession session) {
+        session.exerciseToChange(exercise).insertSet(position, set);
+    }
+}
+
+// CommandHistory
+void perform(LogCommand command, WorkoutSession session) {
+    command.execute(session);
+    done.push(command);
+    undone.clear();              // o acțiune nouă închide ramura redo
+}
+LogCommand undo(WorkoutSession session) {
+    var command = done.pop();
+    command.undo(session);
+    undone.push(command);
+    return command;
+}
+\end{minted}
+\caption{O comandă concretă și istoricul cu două stive}
+\label{lst:command}
+\end{listing}
+
+Deoarece comenzile sunt date simple, istoricul este salvat în tabelul \cod{log_command} și refăcut prin builder la
+următoarea cerere. Sufixul \cod{LogCommand} le deosebește de comenzile cazurilor de utilizare, precum
+\cod{AddSetCommand}, care sunt cereri către sistem și nu pot fi anulate. În interfață, șablonul corespunde butoanelor
+„Undo” și „Redo” din ecranul antrenamentului activ.
+
+\pct{Verificare} \cod{CommandHistoryTest} (6 teste) verifică cele două stive. \cod{WorkoutSessionUndoRedoTest} confirmă
+că o serie ștearsă revine în aceeași poziție, iar \cod{UndoRedoApiTest} repetă scenariul prin cereri HTTP separate.
+
+\section{Chain of Responsibility}
+\label{sec:chain}
+
+\pct{Problema rezolvată} Două locuri din Training aplică o listă ordonată de reguli, în care ordinea are semnificație.
+La validarea unei serii, clientul trebuie să vadă prima problemă găsită. La alegerea țintei următoare, prima regulă
+aplicabilă decide:
+\begin{itemize}
+\item \cod{DeloadRule} reduce greutatea cu 10\% după trei ședințe fără progres;
+\item \cod{TooHardRule} păstrează greutatea dacă ultima ședință a fost prea grea;
+\item \cod{IncreaseRule} crește greutatea după două ședințe reușite la rând, cu RPE de cel mult 8;
+\item \cod{HoldRule} păstrează greutatea și urmărește o repetare în plus.
+\end{itemize}
+
+\pct{De ce a fost ales} O singură metodă cu ramuri \cod{if/else} ar fi amestecat toate regulile, ar fi ascuns ordinea
+între condiții și ar fi putut fi testată doar ca întreg. O listă parcursă într-o buclă ar fi funcționat pentru validare,
+dar în lanț fiecare verigă decide singură dacă răspunde sau transmite mai departe, iar cele două lanțuri se opresc din
+motive diferite: validarea la prima eroare, progresia la primul răspuns.
+
+\pct{Implementare} Clasele abstracte \cod{SetValidationHandler} și \cod{ProgressionRule} păstrează legătura către
+veriga următoare, iar subclasele conțin doar propria verificare (figura~\ref{fig:chain}).
+
+\figura{width=0.78\linewidth}{diagrams/png/chain.png}{fig:chain}{Diagrama de clase a șablonului Chain of Responsibility}
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public abstract class ProgressionRule {
+    private ProgressionRule next;
+
+    public final NextTarget evaluate(ProgressionContext context) {
+        return tryApply(context)
+                .or(() -> Optional.ofNullable(next)
+                        .map(rule -> rule.evaluate(context)))
+                .orElseGet(() -> HoldRule.hold(context));
+    }
+    protected abstract Optional<NextTarget> tryApply(ProgressionContext context);
+}
+
+// ProgressionChain: ordinea este scrisă într-un singur loc
+ProgressionRule first = new DeloadRule();
+first.setNext(new TooHardRule())
+        .setNext(new IncreaseRule())
+        .setNext(new HoldRule());
+\end{minted}
+\caption{Veriga abstractă și asamblarea lanțului}
+\label{lst:chain}
+\end{listing}
+
+Listingul~\ref{lst:chain} arată că ordinea, adică însăși regula de business, este vizibilă într-un singur loc. Ultima
+verigă răspunde întotdeauna, deci lanțul se încheie mereu cu o țintă. \cod{IncreaseRule} este singura care apelează
+strategia de progresie: lanțul și strategia variază independent.
+
+\pct{Verificare} \cod{SetValidationRulesTest} (8 teste) și \cod{ProgressionRulesTest} (13 teste) verifică fiecare regulă
+separat, cu istorice construite manual. \cod{ProgressionChainTest} (6 teste) arată că, atunci când două reguli se pot
+aplica, câștigă cea aflată mai sus în lanț.
+
+\section{Template Method}
+
+\pct{Problema rezolvată} Sistemul produce trei rapoarte: săptămâna clientului, luna clientului și raportul antrenorului
+despre un client. Toate urmează aceiași pași: verificarea accesului, stabilirea perioadei, citirea datelor, împărțirea
+pe rânduri, însumarea și observațiile. Diferă perioada, rândurile, titlul, persoana care are acces și conținutul
+observațiilor. Trei clase independente ar copia scheletul de trei ori, iar una dintre copii ar putea omite verificarea
+accesului.
+
+\pct{De ce a fost ales} Template Method scrie scheletul o singură dată și lasă subclaselor doar pașii variabili. O
+singură clasă cu ramuri pentru fiecare tip de raport ar fi atins toți pașii la fiecare raport nou. Strategii separate
+pentru fiecare pas ar fi oferit o flexibilitate inutilă, deoarece pașii unui raport se schimbă întotdeauna împreună, iar
+această legătură este exprimată cel mai simplu de o subclasă.
+
+\pct{Implementare} \cod{ReportGenerator} este clasa abstractă, iar metoda \cod{generate} este \cod{final}
+(figura~\ref{fig:template}).
+
+\figura{width=0.9\linewidth}{diagrams/png/template-method.png}{fig:template}{Diagrama de clase a șablonului Template Method}
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public final Result<Report> generate(ReportRequest request) {
+    Optional<DomainError> refused = checkAccess(request);            // 1. hook
+    if (refused.isPresent()) {
+        return Result.failure(refused.get());
+    }
+    Period period = period(request.date());                          // 2. primitivă
+    ClientHistory history = read(request.client(), period);          // 3. fix
+    List<ReportRow> rows = rows(period).stream()                     // 4. primitivă
+            .map(part -> history.within(part).row(rowLabel(part)))
+            .toList();
+    return Result.success(new Report(kind(), title(period), request.client(),
+            period, history.summary(),                               // 5. fix
+            rows, notes(history)));                                  // 6. hook
+}
+\end{minted}
+\caption{Metoda-șablon a rapoartelor}
+\label{lst:template}
+\end{listing}
+
+Listingul~\ref{lst:template} distinge trei feluri de pași. Pașii ficși, citirea și însumarea, nu pot fi schimbați.
+Operațiile primitive (\cod{period}, \cod{rows}, \cod{title}) sunt obligatorii în subclase. Metodele de tip
+\textit{hook} (\cod{checkAccess}, \cod{notes}) au un comportament implicit: numai clientul își vede raportul, fără
+observații. \cod{CoachClientReport} le suprascrie pe ambele: permite accesul doar antrenorului activ al clientului și
+formulează observații despre consecvență. Deoarece metoda este \cod{final}, nicio subclasă nu poate omite controlul
+accesului. Exportul CSV pornește de la același obiect \cod{Report}, deci fișierul și ecranul conțin aceleași valori.
+
+\pct{Verificare} \cod{ReportGeneratorTest} (4 teste) confirmă ordinea pașilor și faptul că un raport refuzat se oprește
+la primul pas, fără a citi date. \cod{ReportsTest} compară cele trei rapoarte peste aceleași date.

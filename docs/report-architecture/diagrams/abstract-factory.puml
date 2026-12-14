@@ -1,0 +1,37 @@
+@startuml abstract-factory
+!include style.iuml
+set separator none
+class ProgressionSuggestionHandler <<Client>>
+class NutritionTarget <<Client>>
+package "training.domain" {
+  interface "GoalProfileFactory" as TF <<AbstractFactory>> {
+    + compoundStrategy()
+    + isolationStrategy()
+  }
+  class "CutProfileFactory" as TC <<ConcreteFactory>>
+  class "BulkProfileFactory,\nMaintainProfileFactory" as TB <<ConcreteFactory>>
+  interface ProgressionStrategy <<AbstractProduct>>
+}
+package "nutrition.domain" {
+  interface "GoalProfileFactory" as NF <<AbstractFactory>> {
+    + calorieAdjustment()
+    + macroSplit()
+  }
+  class "CutProfileFactory" as NC <<ConcreteFactory>>
+  class "BulkProfileFactory,\nMaintainProfileFactory" as NB <<ConcreteFactory>>
+  class "CalorieAdjustment,\nMacroSplit" as NP <<Product>>
+}
+interface "identity.contracts.Profiles" as P
+ProgressionSuggestionHandler ..> TF
+NutritionTarget ..> NF
+TF <|.. TC
+TF <|.. TB
+NF <|.. NC
+NF <|.. NB
+TC ..> ProgressionStrategy : creează
+TB ..> ProgressionStrategy : creează
+NC ..> NP : creează
+NB ..> NP : creează
+P .down.> TF : obiectiv
+P .down.> NF : obiectiv
+@enduml

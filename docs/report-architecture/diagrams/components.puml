@@ -1,0 +1,30 @@
+@startuml components
+!include style-behaviour.iuml
+skinparam componentStyle rectangle
+component "Aplicația web (PWA)\nReact + TypeScript" as Web
+rectangle "Backend FitSync: monolit modular, o singură aplicație Spring Boot" as B {
+  component "Reporting" as R
+  component "Social" as S
+  component "Notification" as No
+  component "Coaching" as C
+  component "Nutrition" as N
+  component "Training\n(motorul de progresie)" as T
+  component "Body Metrics" as M
+  component "Identity" as I
+  component "sharedkernel: comenzi, evenimente, Result, Entity" as K
+}
+database "PostgreSQL 17\no schemă per modul" as DB
+cloud "Open Food Facts" as OFF
+cloud "Server SMTP" as SMTP
+Web --> B : REST /api/v1, JWT
+R -[hidden]down- C
+S -[hidden]down- N
+No -[hidden]down- T
+C -[hidden]down- M
+N -[hidden]down- I
+M -[hidden]down- K
+I -[hidden]down- K
+B --> DB : JPA, Flyway
+B --> OFF : adaptor (Nutrition)
+B --> SMTP : adaptor (Notification)
+@enduml

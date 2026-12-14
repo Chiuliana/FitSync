@@ -1,0 +1,162 @@
+\chapter{VERIFICAREA ȘI DEMONSTRAREA}
+\label{ch:verif}
+
+O arhitectură descrisă numai în diagrame se îndepărtează treptat de cod. Capitolul arată cum sunt verificate automat
+granițele, ce rezultate au dat testele și măsurătorile, cum poate fi demonstrat sistemul și cum se instalează.
+
+\section{Verificarea automată a arhitecturii}
+
+Regulile din capitolul~\ref{ch:design} sunt scrise ca teste obișnuite, care rulează la fiecare compilare și la fiecare
+modificare trimisă în repository. Există șapte asemenea teste, împărțite în două clase.
+
+\cod{ModularityTests} folosește Spring Modulith. Primul test verifică faptul că niciun modul nu folosește pachetele
+interne ale altuia și că nu există cicluri. Al doilea confirmă lista exactă a modulelor, astfel încât o greșeală de
+scriere în numele unui pachet nu poate crea un modul nou. Al treilea generează diagrame direct din cod.
+
+\cod{LayerRulesTests} folosește ArchUnit \cite{archunit} pentru straturile din interiorul modulelor. Cele patru reguli
+stabilesc că nucleul comun nu conține framework, că domeniul depinde doar de JDK și de nucleul comun, că aplicația
+depinde doar de domeniu și că dependențele sunt orientate spre interior. Listingul~\ref{lst:archunit} prezintă regula
+domeniului.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+@ArchTest
+static final ArchRule domainIsFrameworkFree = classes()
+        .that().resideInAPackage("com.fitsync.*.domain..")
+        .should().onlyDependOnClassesThat()
+        .resideInAnyPackage("java..", "com.fitsync.sharedkernel",
+                "com.fitsync.*.domain..");
+\end{minted}
+\caption{Regula care păstrează domeniul fără framework}
+\label{lst:archunit}
+\end{listing}
+
+Cele două instrumente se completează. Regula ArchUnit permite unei clase din domeniu să folosească orice alt domeniu,
+dar Spring Modulith interzice pachetele interne ale altor module. Împreună, ele permit numai domeniul propriu.
+
+Beneficiul este practic. Dacă o adnotare JPA ajunge în domeniu sau un modul citește direct un repository străin,
+compilarea eșuează cu un mesaj care indică clasa și regula încălcată. Regulile nu depind de atenția celui care
+revizuiește codul.
+
+Verificarea are și limite. Testele controlează dependențele dintre clase, dar nu și calitatea împărțirii: un contract
+prea larg ar trece toate regulile. De asemenea, o interogare SQL scrisă manual ar putea citi o altă schemă fără ca
+testele să observe. Pentru asemenea cazuri rămân necesare revizuirea codului și documentele de decizie.
+
+\section{Rezultatele testelor și ale măsurătorilor}
+\label{sec:results}
+
+Structura hexagonală a permis trei niveluri de teste pentru server:
+\begin{itemize}
+\item testele de domeniu și de aplicație folosesc obiecte construite manual și implementări din memorie;
+\item testele de integrare verifică adaptoarele și API-ul pe o bază PostgreSQL reală, pornită cu Testcontainers
+\cite{testcontainers};
+\item testele de arhitectură verifică granițele.
+\end{itemize}
+
+Tabelul~\ref{tbl:results} prezintă rezultatele rulării din 14 decembrie 2026.
+
+\begin{table}[H]
+\caption{Rezultatele verificării}\label{tbl:results}
+\begin{tabularx}{\textwidth}{|Y|p{3.6cm}|p{4.2cm}|}
+\hline
+\textbf{Indicator} & \textbf{Țintă} & \textbf{Rezultat} \\ \hline
+Testele serverului & toate trec & 848 din 848 \\ \hline
+Acoperirea liniilor în domeniu & cel puțin 70\% & 98,3\% \\ \hline
+Acoperirea liniilor în aplicație & cel puțin 70\% & 99,4\% \\ \hline
+Înregistrarea unei serii, mediană / percentila 95 & sub 300 ms & 7,5 ms / 10,0 ms \\ \hline
+Tabloul de bord, mediană / percentila 95 & sub 500 ms & 9,2 ms / 14,1 ms \\ \hline
+\end{tabularx}
+\end{table}
+
+Duratele au fost măsurate prin nginx, cu 200 de cereri consecutive de fiecare tip, pe un calculator Apple M1 Pro, cu
+toate containerele pe aceeași mașină. Ele nu includ întârzierea unei rețele reale și nici utilizatori simultani, deci
+confirmă că arhitectura nu introduce un cost propriu semnificativ, nu că sistemul suportă un anumit trafic. Finalizarea
+unui antrenament, care traversează mai multe module într-o singură tranzacție, a durat 93 ms la o măsurare unică.
+
+Interfața web are 175 de teste, care trec în orice zi a săptămânii. Lunea, unul dintre ele este omis intenționat,
+deoarece verifică afișarea unei zile anterioare din aceeași săptămână.
+
+Fiecare șablon din capitolul~\ref{ch:patterns} are un test care îi demonstrează proprietatea caracteristică
+(tabelul~\ref{tbl:tests}).
+
+\begin{table}[H]
+\caption{Testele care demonstrează cele nouă șabloane}\label{tbl:tests}
+\begin{tabularx}{\textwidth}{|p{3.2cm}|p{6.2cm}|Y|}
+\hline
+\textbf{Șablon} & \textbf{Clasa de test} & \textbf{Proprietatea demonstrată} \\ \hline
+Builder & \cod{WorkoutSessionBuilderTest} & Obiectul este predat numai valid \\ \hline
+Factory Method & \cod{NotificationSenderCreatorTest} & Subclasa alege produsul \\ \hline
+Abstract Factory & \cod{GoalProfileFactoryTest} & Produsele aparțin aceleiași familii \\ \hline
+Adapter & \cod{OpenFoodFactsAdapterTest} & Formatul extern este tradus \\ \hline
+Facade & \cod{DashboardFacadeTest} & Un apel, patru module \\ \hline
+Proxy & \cod{PrivacyProgressProxyTest} & Datele ascunse nu sunt citite \\ \hline
+Observer & \cod{DomainEventRouterTest} & Toți observatorii tipului sunt anunțați \\ \hline
+Strategy & \cod{ProgressionStrategiesTest} & Același istoric, ținte diferite \\ \hline
+Chain of Resp. & \cod{ProgressionChainTest} & Prima regulă aplicabilă decide \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Demonstrarea funcționalităților}
+
+Demonstrația urmează un antrenament prin modulele implicate, folosind datele demonstrative. Figura~\ref{fig:seqworkout}
+prezintă fluxul declanșat în Training și Notification, completat de cel din figura~\ref{fig:seqevents} pentru Social.
+
+\figura{width=0.93\linewidth}{diagrams/png/seq-workout.png}{fig:seqworkout}{Fluxul declanșat de finalizarea unui antrenament}
+
+Scenariul are următorii pași:
+\begin{enumerate}
+\item clienta Ana deschide ecranul zilei, construit printr-un singur apel (\textbf{Facade}), și pornește antrenamentul;
+\item înregistrează seriile precompletate; o greutate nepotrivită este refuzată de lanțul de validare;
+\item finalizează antrenamentul; recordurile, sugestia și provocarea se actualizează prin evenimente
+(\textbf{Observer}), iar ținta este calculată de lanțul de reguli și de strategia obiectivului;
+\item notificările ajung în aplicație și în serverul de e-mail de test (\textbf{Factory Method});
+\item prietenul Dan vede antrenamentele Anei, dar nu și greutatea (\textbf{Proxy});
+\item antrenoarea Maria aprobă sugestia și urmărește clienții din ecranul prezentat în figura~\ref{fig:coach};
+\item administratorul modifică un exercițiu din catalog.
+\end{enumerate}
+
+\figura{width=0.78\linewidth}{img/coach-clients.png}{fig:coach}{Ecranul antrenorului cu lista clienților}
+
+Fluxul principal, de la înregistrarea seriilor până la aprobarea sugestiei, a fost executat prin API pe o instalare
+nouă. După trei serii de 42,5 kg la împins din culcat, sistemul a
+înregistrat recorduri noi, a propus păstrarea greutății până la a doua ședință reușită, a trecut provocarea de la 4 la
+5 antrenamente și a trimis e-mailurile. Cererea lui Dan a primit antrenamentele, iar greutatea a fost marcată ca
+ascunsă. O cerere a clientului către o adresă de administrare a primit codul 403, iar una fără token, codul 401.
+
+\section{Codul sursă, instalarea și limitările}
+
+Codul sursă este public, în repository-ul GitHub al proiectului \cite{repo}. Directorul \cod{backend} conține serverul,
+\cod{web} conține interfața, iar \cod{docs} conține specificația, deciziile de arhitectură și diagramele. Fișierul
+\cod{README.md} cuprinde instrucțiunile complete și conturile demonstrative. Pentru rulare sunt necesare numai Git și
+Docker (listingul~\ref{lst:run}).
+
+\begin{listing}[!htbp]
+\begin{minted}{bash}
+git clone https://github.com/Chiuliana/FitSync.git
+cd FitSync
+docker compose up --build
+\end{minted}
+\caption{Instalarea și pornirea sistemului}
+\label{lst:run}
+\end{listing}
+
+Aplicația este disponibilă apoi la \cod{http://localhost:3000}, documentația API-ului la
+\cod{http://localhost:8080/swagger-ui.html}, iar e-mailurile la \cod{http://localhost:8025}. Conturile demonstrative
+\cod{ana@fitsync.test}, \cod{dan@fitsync.test}, \cod{maria@fitsync.test} și \cod{admin@fitsync.test} au parola
+\cod{demo-2026}. Testele serverului se rulează din directorul \cod{backend} cu \cod{./mvnw verify}, iar ale interfeței
+din directorul \cod{web}, cu \cod{npm install} și \cod{npm test}.
+
+Analiza critică a arhitecturii evidențiază câteva limitări:
+\begin{itemize}
+\item modulele nu pot fi scalate sau instalate separat;
+\item ascultătorii sincroni leagă reușita operației inițiale de reușita tuturor reacțiilor;
+\item e-mailurile trimise după confirmare se pot pierde dacă aplicația se oprește exact în acel moment, deoarece nu
+există un jurnal persistent al mesajelor;
+\item limitarea e-mailurilor și sarcina programată presupun o singură copie a serverului;
+\item înregistrarea fără conexiune lipsește, iar tokenurile sunt păstrate în \cod{localStorage};
+\item separarea domeniului de JPA cere scrierea manuală a mapperelor.
+\end{itemize}
+
+Primele patru limitări au o cale de evoluție care nu schimbă modulele. Registrul de evenimente din Spring Modulith
+poate păstra evenimentele în baza de date până la livrare, iar un broker de mesaje poate înlocui transportul local,
+deoarece ambele se află în spatele interfețelor din \cod{sharedkernel}.

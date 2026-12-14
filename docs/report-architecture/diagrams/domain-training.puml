@@ -1,0 +1,41 @@
+@startuml domain-training
+!include style.iuml
+class WorkoutSession <<AggregateRoot>> {
+  clientId : ClientId
+  startedAt, completedAt : Instant
+  + addSet() / editSet() / removeSet()
+  + undo() / redo()
+  + complete(now)
+}
+class SessionExercise <<Entity>> {
+  exerciseId : ExerciseId
+}
+class SetEntry <<Entity>> {
+  reps : Reps
+  weight : Weight
+  rpe : Rpe
+  warmup : boolean
+}
+class CommandHistory
+class Exercise <<AggregateRoot>> {
+  muscleGroup, equipment, type
+  weightStep : Weight
+}
+class PersonalRecord <<AggregateRoot>> {
+  id : client + exercițiu + tip
+  value : RecordValue
+}
+class ProgressionSuggestion <<AggregateRoot>> {
+  target : NextTarget
+  status : SuggestionStatus
+  + approve() / modify() / block()
+}
+WorkoutSession *-right- "*" SessionExercise
+SessionExercise *-right- "*" SetEntry
+WorkoutSession *-left- CommandHistory
+SessionExercise ..> Exercise : exerciseId
+PersonalRecord ..> Exercise : exerciseId
+ProgressionSuggestion ..> Exercise : exerciseId
+PersonalRecord ..> WorkoutSession : sessionId
+ProgressionSuggestion ..> WorkoutSession : sessionId
+@enduml

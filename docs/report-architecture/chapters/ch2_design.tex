@@ -1,0 +1,215 @@
+\chapter{PROIECTAREA ARHITECTURII}
+\label{ch:design}
+
+Capitolul prezintă arhitectura de la exterior spre interior: stilul general, modulele, structura unui modul,
+comunicarea, datele și instalarea. Pentru fiecare decizie se arată alternativele respinse și prețul soluției alese.
+
+\section{Alegerea stilului arhitectural}
+
+Prima decizie stabilește câte aplicații formează sistemul și cum sunt separate părțile lui. Au fost comparate trei
+variante, sintetizate în tabelul~\ref{tbl:styles}.
+
+\begin{table}[H]
+\caption{Compararea stilurilor arhitecturale}\label{tbl:styles}
+\begin{tabularx}{\textwidth}{|L{3.1cm}|Y|Y|Y|}
+\hline
+\textbf{Criteriu} & \textbf{Microservicii} & \textbf{Monolit pe straturi} & \textbf{Monolit modular} \\ \hline
+Granițe & Puternice, prin rețea & Absente între domenii & Verificate prin teste \\ \hline
+Instalare & Câte una pentru fiecare serviciu & Una & Una \\ \hline
+Tranzacții & Distribuite, consistență întârziată & Locale & Locale \\ \hline
+Testare completă & Dificilă & Simplă & Simplă \\ \hline
+Scalare separată & Da & Nu & Nu \\ \hline
+Extragerea unui modul & Nu este necesară & Foarte dificilă & Posibilă \\ \hline
+\end{tabularx}
+\end{table}
+
+Microserviciile ar fi însemnat opt aplicații, rețea, descoperirea serviciilor și tranzacții distribuite. Avantajul lor
+principal, scalarea și instalarea independentă, nu răspunde niciunei cerințe din capitolul anterior. Literatura
+recomandă, de altfel, pornirea de la un monolit, deoarece granițele corecte devin clare numai după ce domeniul este
+bine înțeles \cite{fowler2015}. Monolitul pe straturi, cu controlere, servicii și repository-uri comune, este cel mai
+rapid la început, dar orice serviciu poate apela orice repository. Cuplarea crește fără ca cineva să observe.
+
+A fost ales \textbf{monolitul modular}: o singură aplicație Spring Boot, împărțită în module care comunică numai prin
+contracte publice. Un antrenament finalizat poate salva recordurile, sugestiile și progresul provocărilor într-o
+singură tranzacție, iar întregul sistem pornește cu o comandă. Figura~\ref{fig:components} prezintă rezultatul.
+
+\figura{width=0.92\linewidth}{diagrams/png/components.png}{fig:components}{Componentele sistemului FitSync}
+
+Interfața web comunică cu serverul prin REST. Singurele sisteme externe sunt baza de date, catalogul public Open Food
+Facts și serverul de e-mail, toate aflate în spatele unor interfețe.
+
+Prețul deciziei este că granițele nu sunt impuse de compilator sau de rețea. În Java, o clasă publică poate fi folosită
+de oriunde din aplicație. Din acest motiv, verificarea automată a granițelor, prezentată în
+capitolul~\ref{ch:verif}, nu este un adaos, ci o condiție fără de care stilul ales s-ar degrada în timp.
+
+\section{Modulele și dependențele dintre ele}
+
+Fiecare modul este un pachet de nivel superior (\cod{com.fitsync.training}, \cod{com.fitsync.nutrition} și așa mai
+departe), construit în jurul unui domeniu cu vocabular propriu, în sensul contextelor delimitate din
+proiectarea orientată pe domeniu \cite{evans2003}. Un modul expune numai pachetul \cod{contracts}: interfețe de citire,
+înregistrări de date și evenimente publice. Restul pachetelor sunt interne. Figura~\ref{fig:dependencies} prezintă
+dependențele.
+
+\figura{width=0.62\linewidth}{diagrams/png/dependencies.png}{fig:dependencies}{Dependențele dintre module}
+
+Săgețile continue reprezintă interogări prin contracte, eventual și evenimente; cele întrerupte reprezintă numai
+evenimente ascultate. Se observă câteva proprietăți:
+\begin{itemize}
+\item graful nu are cicluri, deci modulele pot fi înțelese și testate într-o ordine clară;
+\item Identity și Body Metrics nu depind de nimeni, deoarece oferă date de bază;
+\item Reporting și Notification se află la margine: ele citesc sau ascultă, dar nimeni nu depinde de ele;
+\item Training nu cunoaște Social, Coaching sau Notification, deși toate reacționează la antrenamente.
+\end{itemize}
+
+Ultima proprietate este cea mai importantă. Training este cel mai complex modul și se schimbă cel mai des. Dacă ar
+apela direct modulele interesate, ar apărea cicluri și orice reacție nouă ar cere modificarea lui. În schimb, el
+publică evenimente, iar direcția dependenței se inversează.
+
+Contractele folosesc doar tipuri din JDK. Evenimentul public \cod{WorkoutCompleted} conține, de exemplu, doi
+identificatori și un moment de timp, nu obiecte din domeniul Training. Astfel, modelul intern poate fi schimbat fără
+să afecteze alte module. Costul este o mică dublare: pentru fiecare eveniment public există o clasă care traduce
+evenimentul intern. Lista contractelor se află în anexa~\ref{appendix:contracts}.
+
+În afara modulelor se află \cod{sharedkernel}, care conține numai noțiuni comune și stabile: \cod{Entity},
+\cod{ValueObject}, \cod{Result}, comenzi și evenimente. Regulile de business nu au ce căuta acolo. Când obiectivul
+clientului a trebuit folosit și în Nutrition, și în Training, familia de reguli a fost împărțită în două fabrici, câte
+una în fiecare modul, în loc să fie mutată în nucleul comun.
+
+\section{Structura hexagonală a unui modul}
+
+Partea valoroasă a sistemului este logica: validarea seriilor, motorul de progresie, calculul țintelor, etapele unei
+provocări. Ea trebuie să poată fi testată cu date construite manual, fără bază de date. În același timp, modulele depind
+de elemente care se pot schimba: PostgreSQL, API-ul de alimente, serverul de e-mail.
+
+Au fost analizate trei alternative. Folosirea entităților JPA ca model de domeniu ar fi redus codul, dar constructorii
+fără argumente și metodele \cod{set} ar fi permis obiecte invalide, iar testele ar fi cerut o bază de date. Arhitectura
+clasică pe straturi face domeniul dependent de persistență. Câte un proiect Maven pentru fiecare strat ar fi adus
+verificarea în compilator, dar ar fi dus la aproximativ 36 de proiecte mici.
+
+A fost aleasă arhitectura hexagonală, numită și „porturi și adaptoare” \cite{cockburn2005}. Domeniul se află în
+centru și declară prin interfețe (\textbf{porturi}) ce are nevoie. Exteriorul oferă implementări (\textbf{adaptoare}).
+Regula dependențelor este aceeași ca în Clean Architecture: codul din interior nu cunoaște nimic din exterior
+\cite{martin2017}. Figura~\ref{fig:hexagon} prezintă modulul Nutrition.
+
+\figura{height=0.5\textheight}{diagrams/png/hexagon.png}{fig:hexagon}{Structura hexagonală a modulului Nutrition}
+
+Toate modulele au aceleași cinci pachete, cu dependențe permise explicit (tabelul~\ref{tbl:layers}).
+
+\begin{table}[H]
+\caption{Pachetele unui modul și dependențele permise}\label{tbl:layers}
+\begin{tabularx}{\textwidth}{|p{3.5cm}|Y|Y|}
+\hline
+\textbf{Pachet} & \textbf{Conținut} & \textbf{Poate depinde de} \\ \hline
+\cod{domain} & Agregate, obiecte-valoare, reguli, evenimente, porturi & JDK, \cod{sharedkernel} \\ \hline
+\cod{application} & Cazuri de utilizare: comenzi, interogări, handlere & \cod{domain}, \cod{sharedkernel}, Jakarta Validation \\ \hline
+\cod{infrastructure} & Adaptoare: JPA, clienți HTTP, e-mail, configurare Spring & Tot modulul, contractele altor module \\ \hline
+\cod{web} & Controlere REST & \cod{application} \\ \hline
+\cod{contracts} & Interfețe și evenimente publice & JDK, \cod{sharedkernel} \\ \hline
+\end{tabularx}
+\end{table}
+
+Săgeata dintre \cod{infrastructure} și \cod{domain} este inversată față de fluxul datelor: \cod{JpaFoodRepository}
+implementează interfața \cod{FoodRepository}, definită în domeniu. Când catalogul extern a trebuit înlocuit în timpul
+dezvoltării, s-a modificat un singur adaptor.
+
+Prețul constă în cod suplimentar: pentru fiecare agregat salvat există o entitate JPA și un mapper. Beneficiul este un
+domeniu în care un obiect invalid nu poate fi construit și teste care rulează în milisecunde.
+
+\section{Comunicarea prin comenzi și evenimente}
+
+În sistem există trei feluri de comunicare, fiecare cu un scop diferit:
+\begin{itemize}
+\item \textbf{comanda} cere o modificare și are exact un destinatar, de exemplu \cod{CompleteWorkoutCommand};
+\item \textbf{evenimentul} anunță ceva ce s-a întâmplat și poate avea oricâți ascultători, inclusiv niciunul;
+\item \textbf{interogarea prin contract} cere date altui modul, fără să le modifice.
+\end{itemize}
+
+Regula este simplă: un modul poate citi din altul prin contract, dar nu îi poate cere să se modifice. Reacțiile
+trec întotdeauna prin evenimente. Figura~\ref{fig:seqevents} arată drumul de la finalizarea unui antrenament până la
+actualizarea unei provocări.
+
+\figura{width=0.97\linewidth}{diagrams/png/seq-events.png}{fig:seqevents}{Comunicarea dintre modulele Training și Social}
+
+Evenimentul intern este tradus într-unul public, iar un ascultător din \cod{social.infrastructure} îl transformă
+într-o comandă a propriului modul. Ascultătorul este un adaptor de intrare, la fel ca un controler REST: cazul de
+utilizare din Social nu știe dacă a fost pornit de o cerere HTTP sau de un eveniment.
+
+Pentru transport au fost comparate trei soluții. Mecanismul de evenimente din Spring, folosit direct, ar fi adus
+framework-ul în domeniu și în stratul de aplicație. O bibliotecă de tip mediator ar fi adăugat o dependență și ar fi
+ascuns șabloanele Command și Observer. Soluția aleasă definește interfețe proprii în \cod{sharedkernel} și folosește
+Spring doar ca transport, în spatele lor. Costul este de aproximativ o sută de linii de cod propriu, acoperite de teste.
+
+Evenimentele sunt livrate \textbf{sincron, în aceeași tranzacție}. Consecința este consistența imediată: după răspunsul
+serverului, recordurile, sugestiile și provocările sunt deja actualizate, iar o eroare anulează totul. Dezavantajul este
+că un ascultător lent sau defect afectează operația inițială. Din acest motiv, singurul efect asupra unui sistem extern
+lent, trimiterea e-mailurilor, are loc după confirmarea tranzacției. Dacă un modul ar fi extras într-un serviciu
+separat, transportul ar fi înlocuit cu un broker de mesaje, iar consistența ar deveni întârziată; contractele ar rămâne
+aceleași.
+
+\section{Arhitectura datelor}
+
+Datele sunt relaționale: un antrenament conține exerciții, care conțin serii într-o ordine fixă, iar greutățile trebuie
+păstrate exact, fără erori de rotunjire. A fost ales PostgreSQL 17, cu \textbf{câte o schemă pentru fiecare modul}.
+Reporting nu are schemă, deoarece nu deține date, prin urmare există șapte. Figura~\ref{fig:domain} prezintă modelul de
+domeniu al modulului Training, cel mai bogat dintre ele.
+
+\figura{width=0.97\linewidth}{diagrams/png/domain-training.png}{fig:domain}{Modelul de domeniu al modulului Training}
+
+\cod{WorkoutSession} este un agregat: exercițiile și seriile se modifică numai prin el, deci regulile nu pot fi ocolite.
+Legăturile dintre agregate sunt doar identificatori. Același principiu se aplică între module: cheile externe există
+numai în interiorul unei scheme. Coloana \cod{client_id} din \cod{training} conține identificatorul utilizatorului, dar
+fără cheie externă către \cod{identity}, iar nicio interogare nu unește tabele din scheme diferite.
+
+Alternativele au fost respinse din motive diferite:
+\begin{itemize}
+\item o schemă comună ar fi permis oricărui modul să citească orice tabel, anulând granițele din cod;
+\item câte o bază de date pentru fiecare modul ar fi eliminat tranzacția locală și ar fi îngreunat instalarea;
+\item o bază de documente ar fi oferit o integritate mai slabă pentru rețete, cataloage și rapoarte.
+\end{itemize}
+
+Schema este administrată de Flyway \cite{flyway}. Fiecare modul are propriul director de migrări și propriul istoric
+de versiuni, iar Hibernate doar verifică potrivirea cu entitățile. Regulile critice sunt dublate în baza de date. De
+exemplu, un client poate avea o singură sugestie în așteptare pentru un exercițiu, regulă impusă printr-un index unic
+parțial (listingul~\ref{lst:index}).
+
+\begin{listing}[!htbp]
+\begin{minted}{sql}
+CREATE UNIQUE INDEX ux_progression_suggestion_proposed
+    ON progression_suggestion (client_id, exercise_id)
+    WHERE status = 'PROPOSED';
+\end{minted}
+\caption{Index unic parțial din migrarea modulului Training}
+\label{lst:index}
+\end{listing}
+
+Consecința cea mai vizibilă este că rapoartele nu pot folosi o singură interogare SQL peste toate tabelele. Modulul
+Reporting citește fiecare domeniu prin contractul lui și combină rezultatele în memorie. Pentru volumul de date al unui
+client, costul este nesemnificativ, după cum arată măsurătorile din secțiunea~\ref{sec:results}.
+
+\section{Arhitectura de instalare}
+
+Sistemul este livrat ca un set de containere descrise într-un singur fișier Docker Compose \cite{compose}.
+Figura~\ref{fig:deployment} prezintă nodurile.
+
+\figura{width=0.97\linewidth}{diagrams/png/deployment.png}{fig:deployment}{Diagrama de instalare a sistemului FitSync}
+
+Rolurile containerelor sunt:
+\begin{itemize}
+\item \cod{web} conține interfața compilată, servită de nginx, care trimite cererile \cod{/api} către server;
+\item \cod{backend} conține întregul monolit modular, într-un singur fișier executabil;
+\item \cod{postgres} păstrează datele într-un volum separat de container;
+\item \cod{mailpit} primește e-mailurile în mediul de dezvoltare, fără să le trimită în exterior.
+\end{itemize}
+
+Deoarece nginx servește atât fișierele, cât și API-ul, browserul vede o singură origine și nu este necesară configurarea
+CORS. Serverul așteaptă ca baza de date să accepte conexiuni înainte de a porni, iar migrările rulează automat. La prima
+pornire sunt încărcate datele demonstrative.
+
+Serverul nu păstrează sesiuni în memorie: identitatea utilizatorului vine din token la fiecare cerere. Aceasta ar
+permite, în principiu, mai multe copii ale aplicației. Două elemente ar trebui însă adaptate înainte: limitarea
+e-mailurilor, ținută în memorie, și sarcina programată a provocărilor, care ar rula în fiecare copie. Pentru un
+singur server, ambele soluții sunt corecte și mai simple.
+
+Configurația este separată de cod. Adresa bazei de date, parolele și cheia de semnare a tokenurilor vin din variabile de
+mediu, iar valorile implicite sunt destinate numai dezvoltării locale. Conexiunea HTTPS nu este configurată în
+fișierul demonstrativ; într-un mediu real, ea trebuie adăugată la nivelul nginx sau al platformei de găzduire.

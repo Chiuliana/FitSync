@@ -1,0 +1,27 @@
+@startuml facade
+!include style.iuml
+class DashboardController <<Client>>
+class DashboardFacade <<Facade>> {
+  + dashboard(clientId, date) : DashboardView
+}
+class DashboardView
+interface NutritionLog
+interface WorkoutLog
+interface WeightLog
+interface GoalLookup
+class "Nutrition" as N <<subsistem>>
+class "Training" as T <<subsistem>>
+class "Body Metrics" as B <<subsistem>>
+class "Identity" as I <<subsistem>>
+DashboardController -right-> DashboardFacade : un singur apel
+DashboardFacade .right.> DashboardView : construiește
+DashboardFacade --> NutritionLog
+DashboardFacade --> WorkoutLog
+DashboardFacade --> WeightLog
+DashboardFacade --> GoalLookup
+NutritionLog ..> N
+WorkoutLog ..> T
+WeightLog ..> B
+GoalLookup ..> I
+note bottom of N : fiecare port este implementat de un adaptor\npeste contractul modulului respectiv
+@enduml

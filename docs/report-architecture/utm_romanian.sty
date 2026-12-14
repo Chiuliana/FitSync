@@ -1,0 +1,75 @@
+% Stratul în limba română peste utm_report.cls (clasa șablonului rămâne nemodificată).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{utm_romanian}[2026/12/14 Limba română pentru șablonul UTM]
+
+\babelprovide[import,main]{romanian}
+\addto\captionsromanian{%
+  \renewcommand{\contentsname}{CUPRINS}%
+  \renewcommand{\figurename}{Figura}%
+  \renewcommand{\tablename}{Tabelul}%
+  \renewcommand{\bibname}{BIBLIOGRAFIE}%
+}
+\AtBeginDocument{\renewcommand{\listingscaption}{Listingul}}
+
+% Titlurile tabelelor, continuarea tabelelor lungi, cuvintele-cheie
+\DeclareCaptionLabelFormat{tablel}{Tabelul #2}
+\renewcommand{\tablecontinuation}[1]{%
+  \multicolumn{#1}{@{}r@{}}{\textbf{Continuarea tabelului \thetable{} -- \utmlongtabletitle}}\\%
+}
+\renewcommand{\keywords}[1]{\textbf{Cuvinte-cheie:} \textit{#1}\par}
+
+% Anexe
+\renewcommand{\appendixchapter}[1]{%
+  \ifnum\value{chapter}=0
+    \chapter*{ANEXE}%
+    \addcontentsline{toc}{chapter}{ANEXE}%
+  \else
+    \clearpage
+  \fi
+  \refstepcounter{chapter}%
+  \addcontentsline{toc}{section}{Anexa \Alph{chapter}. #1}%
+  {\centering\bfseries
+   {\fontsize{13pt}{16pt}\selectfont Anexa \Alph{chapter}\par}
+   #1\par}%
+  \vspace{\baselineskip}%
+}
+
+% Bibliografie IEEE cu textele fixe în română
+\DefineBibliographyStrings{romanian}{
+  urlseen = {Accesat la\addcolon},
+  url     = {Disponibil},
+}
+
+% Nume de clase, metode și fișiere: Courier New, cu ruperea rândului la majuscule, puncte și bare
+\ExplSyntaxOn
+\tl_new:N \l__utm_cod_tl
+\NewDocumentCommand{\cod}{m}{
+  \tl_set:Nn \l__utm_cod_tl {#1}
+  \regex_replace_all:nnN { ([a-z0-9])([A-Z]) } { \1\c{allowbreak}\2 } \l__utm_cod_tl
+  \regex_replace_all:nnN { ([./]) } { \1\c{allowbreak} } \l__utm_cod_tl
+  \regex_replace_all:nnN { _ } { \c{textunderscore} } \l__utm_cod_tl
+  \texttt{ \tl_use:N \l__utm_cod_tl }
+}
+\ExplSyntaxOff
+\setlength{\emergencystretch}{3em}
+
+% \figura{lățime}{fișier}{etichetă}{titlu}
+\newcommand{\figura}[4]{%
+  \begin{figure}[!htbp]\centering
+  \includegraphics[#1]{#2}
+  \caption{\label{#3}#4}
+  \end{figure}}
+% Subtitlu pe rând, la începutul paragrafului
+\newcommand{\pct}[1]{\textbf{#1.}}
+
+% Coloane de tabel aliniate la stânga (numele de clase nu se pot despărți frumos la ambele margini)
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\setlength{\LTpre}{0.6\baselineskip}
+
+% Figurile și listingurile rămân în secțiunea lor, dar pot trece în capul paginii următoare
+\RequirePackage[section]{placeins}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}

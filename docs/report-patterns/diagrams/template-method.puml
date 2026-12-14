@@ -1,0 +1,28 @@
+@startuml template-method
+!include style.iuml
+class GetReportHandler <<Client>>
+abstract class ReportGenerator <<AbstractClass>> {
+  + generate(request) : Result<Report> {final}
+  # {abstract} period(date) : Period
+  # {abstract} rows(period) : List<Period>
+  # {abstract} rowLabel(row) : String
+  # {abstract} title(period) : String
+  # checkAccess(request) : Optional<DomainError>
+  # notes(history) : List<String>
+}
+interface "WorkoutLog, WeightLog,\nNutritionLog" as P
+class WeeklyReport <<ConcreteClass>> {
+  un rând pe zi
+}
+class MonthlyReport <<ConcreteClass>> {
+  un rând pe săptămână
+}
+class CoachClientReport <<ConcreteClass>> {
+  # checkAccess(request)
+}
+GetReportHandler -right-> ReportGenerator
+ReportGenerator -right-> P : o singură citire
+ReportGenerator <|-- WeeklyReport
+ReportGenerator <|-- MonthlyReport
+ReportGenerator <|-- CoachClientReport
+@enduml

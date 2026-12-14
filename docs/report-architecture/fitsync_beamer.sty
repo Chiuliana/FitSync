@@ -1,0 +1,67 @@
+% Stilul prezentărilor FitSync: foi deschise pentru diagrame, titlu și încheiere pe fundal închis.
+\ProvidesPackage{fitsync_beamer}
+\RequirePackage{fontspec}
+\RequirePackage{tabularx,booktabs,array,ragged2e}
+\RequirePackage{polyglossia}
+\setdefaultlanguage{romanian}
+\setsansfont{Arial}
+\setmonofont{Courier New}[Scale=0.95,BoldFont={Courier New Bold}]
+
+\definecolor{ink}{HTML}{0F1012}
+\definecolor{chalk}{HTML}{FCFCFC}
+\definecolor{lime}{HTML}{B2EE37}
+\definecolor{limedark}{HTML}{4E7010}   % lime închis, lizibil pe alb
+\definecolor{ash}{HTML}{5C5C57}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=limedark}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\hyphenpenalty=10000
+\setbeamertemplate{itemize item}{\textcolor{limedark}{\rule[0.25ex]{1.1ex}{1.1ex}}}
+\setbeamertemplate{frametitle}{\vspace{5mm}{\color{lime}\rule[-1.2mm]{1.6mm}{6mm}}\hspace{2.5mm}\insertframetitle\par}
+\setbeamertemplate{footline}{\hspace{9mm}{\color{ash}\scriptsize\insertshorttitle\hfill\insertframenumber}\hspace{9mm}\vspace{4mm}}
+
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\et}[1]{{\color{limedark}\bfseries #1}\\[0.3mm]}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% \sablon{titlu}{diagramă}{problema}{de ce}{unde}{test}
+\newcommand{\sablon}[6]{%
+\begin{frame}{#1}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.57\textwidth}\centering
+\includegraphics[width=\linewidth,height=62mm,keepaspectratio]{diagrams/png/#2}
+\end{column}\hfill
+\begin{column}{0.39\textwidth}\small\RaggedRight
+\et{Problema}#3\par\vspace{2.2mm}
+\et{De ce acest șablon}#4\par\vspace{2.2mm}
+\et{Unde în cod}#5\par\vspace{2.2mm}
+\et{Dovada}#6
+\end{column}
+\end{columns}
+\end{frame}}
+
+% \deschidere{titlu}{subtitlu}
+\newcommand{\deschidere}[2]{{\setbeamercolor{background canvas}{bg=ink}\setbeamercolor{normal text}{fg=chalk}\usebeamercolor[fg]{normal text}%
+\begin{frame}[plain]
+\vspace{10mm}{\color{lime}\rule{16mm}{1.4mm}}\\[5mm]
+{\huge\bfseries #1\par}\vspace{4mm}
+{\large #2\par}
+\vfill
+{\footnotesize
+\begin{tabular}{@{}l@{\hspace{7mm}}>{\raggedright\arraybackslash}p{62mm}@{}}
+\textbf{A elaborat:} st. gr. TI-261M, Chichioi Iuliana & Facultatea Calculatoare, Informatică și Microelectronică \\[1mm]
+\textbf{A verificat:} asist. univ., Antohi Ionel & Arhitectura sistemelor software, 2026
+\end{tabular}\par}
+\vspace{6mm}
+\end{frame}}}
+
+% \incheiere{text}
+\newcommand{\incheiere}[1]{{\setbeamercolor{background canvas}{bg=ink}\setbeamercolor{normal text}{fg=chalk}\usebeamercolor[fg]{normal text}%
+\begin{frame}[plain]
+\vfill{\color{lime}\rule{16mm}{1.4mm}}\\[5mm]{\huge\bfseries Vă mulțumesc!\par}\vspace{5mm}
+{\large #1\par}\vspace{4mm}{\color{lime}github.com/Chiuliana/FitSync}\vfill
+\end{frame}}}

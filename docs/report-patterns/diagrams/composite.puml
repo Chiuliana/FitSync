@@ -1,0 +1,29 @@
+@startuml composite
+!include style.iuml
+class "CreateRecipeHandler,\nMealEntry" as C <<Client>>
+interface NutritionItem <<Component>> {
+  + macros() : Macros
+  + weight() : Grams
+}
+class FoodPortion <<Leaf>> {
+  + macros() : Macros
+}
+class RecipePortion <<Leaf peste un Composite>> {
+  + macros() : Macros
+}
+class Recipe <<Composite>> {
+  + add(item) : Result<Recipe>
+  + macros() : Macros
+  ~ containsOrIs(recipeId) : boolean
+}
+class Food {
+  + per100g() : Macros
+}
+C .right.> NutritionItem
+NutritionItem <|.. FoodPortion
+NutritionItem <|.. RecipePortion
+NutritionItem <|.. Recipe
+Recipe o-up-> NutritionItem : items\n1..50
+FoodPortion --> Food
+RecipePortion -right-> Recipe : recipe
+@enduml

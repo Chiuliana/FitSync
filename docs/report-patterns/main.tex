@@ -1,0 +1,35 @@
+% !TEX program = xelatex
+% Compilare: latexmk main.tex (XeLaTeX cu -shell-escape, vezi .latexmkrc)
+\documentclass{utm_report}
+\usepackage{utm_romanian}   % textele fixe ale șablonului, în română
+
+\addbibresource{references.bib}
+
+\begin{document}
+
+\utmfrontmatter
+
+\include{chapters/0_titlepage}
+\setcounter{page}{2} % foaia de titlu este pagina 1
+\include{chapters/1_abstract}
+
+{\setstretch{1.3}\tableofcontents}
+\clearpage
+
+\utmmainmatter
+
+\include{chapters/ch0_introduction}
+\include{chapters/ch1_system}
+\include{chapters/ch2_creational}
+\include{chapters/ch3_structural}
+\include{chapters/ch4_behavioural}
+\include{chapters/ch5_demonstration}
+\include{chapters/ch6_conclusion}
+
+\addcontentsline{toc}{chapter}{BIBLIOGRAFIE}
+\printbibliography[title=BIBLIOGRAFIE]
+
+\appendix
+\include{chapters/appendices}
+
+\end{document}

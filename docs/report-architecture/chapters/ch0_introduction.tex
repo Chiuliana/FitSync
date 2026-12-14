@@ -1,0 +1,34 @@
+\addcontentsline{toc}{chapter}{INTRODUCERE}
+\chapter*{INTRODUCERE}
+
+Arhitectura unui sistem informatic cuprinde deciziile greu de schimbat ulterior: cum este împărțit sistemul, cum
+comunică părțile și ce are voie fiecare să cunoască despre celelalte \cite{bass2021}. Aceste decizii determină cât de
+ușor se adaugă o funcționalitate, cât de sigur se modifică una existentă și cât costă rularea sistemului. Ele nu se văd
+în interfață, dar se simt la fiecare schimbare.
+
+FitSync este o aplicație web pentru persoanele care se antrenează la sală și pentru antrenorii lor. Ea reunește
+înregistrarea antrenamentelor, nutriția, măsurătorile corporale, colaborarea cu antrenorul și activitatea socială, iar
+după fiecare antrenament propune greutatea și repetările următoare. Domeniile sunt distincte, dar strâns legate: un
+antrenament finalizat schimbă recordurile, sugestiile, provocările și notificările. Tocmai această legătură face
+arhitectura interesantă, deoarece soluția directă, în care fiecare parte le apelează pe celelalte, duce repede la un
+cod în care nimic nu mai poate fi schimbat separat.
+
+Pentru un asemenea sistem există două răspunsuri extreme. Microserviciile oferă granițe puternice, dar cer o
+infrastructură distribuită greu de justificat pentru un singur dezvoltator \cite{newman2021}. Monolitul clasic pe
+straturi este simplu, dar nu are granițe interne. Lucrarea analizează o cale de mijloc, monolitul modular: o singură
+aplicație, cu granițe interne verificate automat.
+
+Scopul lucrării este proiectarea, implementarea și verificarea unei arhitecturi care păstrează modulele independente
+fără costurile unui sistem distribuit. Obiectivele sunt:
+\begin{itemize}
+\item identificarea cerințelor care determină arhitectura;
+\item compararea alternativelor și justificarea fiecărei decizii;
+\item descrierea modulelor, a straturilor, a datelor și a comunicării prin diagrame UML;
+\item demonstrarea a nouă șabloane de proiectare, câte trei din fiecare categorie, implementate în punctele-cheie
+ale arhitecturii;
+\item verificarea automată a granițelor și măsurarea cerințelor de performanță.
+\end{itemize}
+
+Lucrarea are cinci capitole. Capitolul~\ref{ch:req} descrie sistemul și cerințele. Capitolul~\ref{ch:design} prezintă
+deciziile de proiectare. Capitolul~\ref{ch:impl} arată cum au fost implementate, iar capitolul~\ref{ch:patterns}
+explică rolul șabloanelor. Capitolul~\ref{ch:verif} prezintă verificarea, demonstrarea și instalarea sistemului.

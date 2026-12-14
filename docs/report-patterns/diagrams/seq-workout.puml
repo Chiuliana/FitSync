@@ -1,0 +1,27 @@
+@startuml seq-workout
+!include style-behaviour.iuml
+skinparam sequenceMessageAlign center
+hide footbox
+actor Client
+participant "Complete\nWorkout\nHandler" as C
+participant "Dispecerul de\nevenimente\n(Observer)" as D
+participant "Personal\nRecord\nDetector" as R
+participant "Progression\nSuggestion\nHandler" as P
+participant "Fabrica, strategia\nși lanțul de reguli" as G
+participant "Notify\nHandler" as N
+participant "Creatorii de\nexpeditori" as S
+Client -> C : finalizează
+C -> D : WorkoutCompleted
+D -> R : handle
+R -> D : PersonalRecord\nAchieved
+D -> N : notificare
+N -> S : deliver
+D -> P : handle
+P -> G : obiectiv, istoric
+G --> P : următoarea țintă
+P -> D : Progression\nSuggested
+D -> N : notificare
+N -> S : deliver
+note over S : în aplicație: imediat\ne-mail: după commit
+C --> Client : antrenament salvat
+@enduml

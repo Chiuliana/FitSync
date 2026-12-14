@@ -1,0 +1,34 @@
+@startuml strategy
+!include style.iuml
+class IncreaseRule
+class ProgressionContext <<Context>> {
+  + strategy : ProgressionStrategy
+}
+interface ProgressionStrategy <<Strategy>> {
+  + repRange(history) : RepRange
+  + increase(context) : NextTarget
+}
+class LinearProgression <<ConcreteStrategy>>
+class DoubleProgression <<ConcreteStrategy>>
+class RpeBasedProgression <<ConcreteStrategy>>
+class EnergyExpenditure <<Context>> {
+  + {static} of(formula, body, activity)
+}
+interface BmrFormula <<Strategy>> {
+  + bmr(body) : Result<BigDecimal>
+}
+class MifflinStJeor <<ConcreteStrategy>>
+class HarrisBenedict <<ConcreteStrategy>>
+class KatchMcArdle <<ConcreteStrategy>>
+IncreaseRule .right.> ProgressionContext
+ProgressionContext o-right-> ProgressionStrategy
+ProgressionStrategy <|.. LinearProgression
+ProgressionStrategy <|.. DoubleProgression
+ProgressionStrategy <|.. RpeBasedProgression
+DoubleProgression -[hidden]down- BmrFormula
+LinearProgression -[hidden]down- EnergyExpenditure
+EnergyExpenditure .right.> BmrFormula
+BmrFormula <|.. MifflinStJeor
+BmrFormula <|.. HarrisBenedict
+BmrFormula <|.. KatchMcArdle
+@enduml

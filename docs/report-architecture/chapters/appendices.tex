@@ -1,0 +1,45 @@
+\appendixchapter{Deciziile de arhitectură}
+\label{appendix:adr}
+
+Documentele complete se află în directorul \cod{docs/adr} din repository.
+
+\begin{longtable}{|L{1.4cm}|L{5cm}|L{\LTrest{4}{1.4cm+5cm+4.6cm}}|L{4.6cm}|}
+  \longtablecaption{Deciziile de arhitectură consemnate}\label{tbl:adr}\\
+  \hline
+  \textbf{Cod} & \textbf{Decizie} & \textbf{Alternative respinse} & \textbf{Prețul acceptat} \\ \hline
+\endfirsthead
+  \tablecontinuation{4}
+  \hline
+  \textbf{Cod} & \textbf{Decizie} & \textbf{Alternative respinse} & \textbf{Prețul acceptat} \\ \hline
+\endhead
+  0001 & Monolit modular & Microservicii; monolit pe straturi & Granițe impuse prin teste, nu de compilator \\ \hline
+  0002 & Structură hexagonală în fiecare modul & Entități JPA ca domeniu; straturi clasice; proiecte Maven separate & Mappere și clase JPA suplimentare \\ \hline
+  0003 & PostgreSQL, câte o schemă pentru fiecare modul & Schemă comună; baze separate; MongoDB; MySQL & Fără interogări comune între module \\ \hline
+  0004 & Dispecer propriu de comenzi și evenimente & Apeluri directe; evenimente Spring în module; bibliotecă mediator & Aproximativ 100 de linii de întreținut \\ \hline
+  0005 & Java 25 cu Spring Boot & C\# cu ASP.NET Core; Kotlin & Framework-ul trebuie ținut în afara domeniului \\ \hline
+  0006 & Aplicație web progresivă & Aplicații native; React Native sau Flutter; pagină web simplă & Acces limitat la dispozitiv \\ \hline
+\end{longtable}
+
+\appendixchapter{Contractele publice ale modulelor}
+\label{appendix:contracts}
+
+Tabelul cuprinde interfețele de citire și evenimentele din pachetele \cod{contracts}, împreună cu cititorii lor.
+
+\begin{longtable}{|L{2.6cm}|L{4.6cm}|L{\LTrest{3}{2.6cm+4.6cm}}|}
+  \longtablecaption{Interfețele și evenimentele publice}\label{tbl:contracts}\\
+  \hline
+  \textbf{Modul} & \textbf{Interfețe de citire} & \textbf{Evenimente și ascultători} \\ \hline
+\endfirsthead
+  \tablecontinuation{3}
+  \hline
+  \textbf{Modul} & \textbf{Interfețe de citire} & \textbf{Evenimente și ascultători} \\ \hline
+\endhead
+  Identity & \cod{Accounts}, \cod{Profiles} & -- \\ \hline
+  Training & \cod{Workouts}, \cod{WorkoutOwners}, \cod{Exercises}, \cod{PersonalRecords}, \cod{Suggestions} & \cod{WorkoutCompleted} (Social), \cod{PersonalRecordAchieved} (Notification), \cod{ProgressionSuggested} (Notification) \\ \hline
+  Nutrition & \cod{NutritionDays} & -- \\ \hline
+  Body Metrics & \cod{BodyWeights}, \cod{BodyWeightHistory} & -- \\ \hline
+  Coaching & \cod{CoachLinks} & \cod{PlanAssigned} (Notification) \\ \hline
+  Social & -- & \cod{ChallengeInvited} (Notification), \cod{ChallengeFinished} (Notification) \\ \hline
+  Notification & -- & -- \\ \hline
+  Reporting & -- & -- \\ \hline
+\end{longtable}

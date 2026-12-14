@@ -1,0 +1,28 @@
+\addcontentsline{toc}{chapter}{CONCLUZII}
+\chapter*{CONCLUZII}
+
+Lucrarea a prezentat proiectarea, implementarea și verificarea arhitecturii FitSync, un monolit modular cu module
+hexagonale. Scopul, păstrarea modulelor independente fără costurile unui sistem distribuit, a fost atins: opt module
+comunică numai prin contracte și evenimente, iar întregul sistem pornește cu o singură comandă.
+
+Arhitectura a fost derivată din cerințe, nu aleasă din preferință. Pentru fiecare dintre cele șase decizii au fost
+comparate alternative și au fost consemnate consecințele, inclusiv cele nefavorabile. Microserviciile au fost respinse
+deoarece avantajele lor nu răspundeau niciunei cerințe, iar monolitul pe straturi deoarece nu oferea granițe verificabile.
+
+Nouă șabloane de proiectare, câte trei din fiecare categorie, au arătat legătura dintre arhitectură și cod. Adapter,
+Facade și Proxy stau la granițe, Observer le traversează fără a crea dependențe, iar Strategy și Chain of Responsibility
+păstrează regulile flexibile în interiorul domeniului. Abstract Factory a demonstrat că și influența inversă există:
+granița dintre module a schimbat forma șablonului.
+
+Verificarea a fost făcută automat. Șapte teste de arhitectură păzesc granițele la fiecare compilare, 848 de teste ale
+serverului trec, cu o acoperire de peste 98\% în domeniu și aplicație, iar duratele măsurate local se află mult sub
+limitele cerute. Rezultatele nu spun însă cum se comportă sistemul cu mulți utilizatori simultani; un test de încărcare
+rămâne necesar înaintea folosirii reale.
+
+Lecția principală este că granițele rezistă numai dacă sunt verificate. Pentru un proiect mic, testele de arhitectură
+costă puțin și înlocuiesc o disciplină greu de menținut. A doua lecție este că domeniul fără framework își amortizează
+codul suplimentar prin teste rapide și reguli vizibile.
+
+Dezvoltarea poate continua în patru direcții: modulul Media pentru fotografii, exportul PDF al rapoartelor,
+înregistrarea fără conexiune cu sincronizare și livrarea persistentă a evenimentelor. Toate pot fi adăugate în spatele
+porturilor și contractelor existente.

@@ -1,0 +1,182 @@
+\chapter{DEMONSTRAREA ȘI VERIFICAREA APLICAȚIEI}
+\label{ch:demo}
+
+Capitolul arată că șabloanele descrise anterior funcționează împreună într-o aplicație reală. Sunt prezentate fluxul
+care le leagă, scenariul de demonstrare cu ecranele aplicației, rezultatele testelor și modul de instalare și rulare a
+codului sursă.
+
+\section{Cooperarea șabloanelor la finalizarea unui antrenament}
+
+Butonul „Complete workout” declanșează cel mai bogat flux din sistem. Figura~\ref{fig:seqworkout} prezintă succesiunea
+mesajelor dintre componentele principale.
+
+\figura{width=0.97\linewidth}{diagrams/png/seq-workout.png}{fig:seqworkout}{Fluxul declanșat de finalizarea unui antrenament}
+
+Fluxul poate fi citit pas cu pas prin prisma șabloanelor:
+\begin{itemize}
+\item \textbf{Builder} reface ședința din baza de date, împreună cu istoricul de comenzi;
+\item \textbf{Observer} anunță finalizarea prin evenimentul \cod{WorkoutCompleted}, fără ca emițătorul să știe cine
+ascultă;
+\item \textbf{Abstract Factory} oferă strategiile potrivite obiectivului clientului;
+\item \textbf{Chain of Responsibility} decide dacă greutatea scade, rămâne sau crește;
+\item \textbf{Strategy} calculează valoarea creșterii;
+\item \textbf{State} permite numărarea antrenamentului doar în provocările active;
+\item \textbf{Factory Method} produce expeditorul fiecărui canal de notificare;
+\item \textbf{Decorator} adaugă la e-mail jurnalizarea, limitarea, reîncercarea și amânarea până după confirmarea
+tranzacției.
+\end{itemize}
+
+Se observă două avantaje ale combinării. Primul este \textbf{variația independentă}: strategia poate fi schimbată fără
+atingerea regulilor, iar un canal nou de notificare nu afectează motorul de progresie. Al doilea este
+\textbf{localizarea deciziilor}: fiecare întrebare are un singur loc în cod în care se găsește răspunsul. Ordinea
+regulilor se află în \cod{ProgressionChain}, ordinea decoratorilor în \cod{EmailSenderCreator}, iar alegerea
+strategiei în fabrica obiectivului.
+
+Toate operațiile asupra bazei de date se execută într-o singură tranzacție. Dacă una dintre ele eșuează, antrenamentul
+rămâne nefinalizat și utilizatorul poate încerca din nou. Singura acțiune care depinde de un sistem extern, e-mailul,
+are loc după confirmare, prin urmare un server de e-mail oprit nu poate anula un antrenament salvat.
+
+Prețul acestei structuri este numărul mai mare de clase mici. Un cititor care urmărește fluxul trece prin mai multe
+fișiere decât într-o implementare cu o singură metodă lungă. Compromisul este acceptabil aici deoarece fiecare parte
+are reguli proprii și teste proprii, iar diagrama de mai sus oferă imaginea de ansamblu.
+
+\section{Scenariul de demonstrare}
+
+Demonstrația folosește datele demonstrative încărcate la prima pornire: patru săptămâni de istoric pentru clienta Ana,
+antrenoarea Maria și prietenul Dan. Scenariul parcurge funcționalitățile principale și indică șablonul vizibil în
+fiecare pas. Figura~\ref{fig:screensclient} prezintă trei ecrane ale clientului.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.27\linewidth]{img/client-today.png}\hspace{0.04\linewidth}%
+\includegraphics[width=0.27\linewidth]{img/client-exercise-history.png}\hspace{0.04\linewidth}%
+\includegraphics[width=0.27\linewidth]{img/client-social.png}
+\caption{\label{fig:screensclient}Ecranele clientului: ziua curentă, istoricul unui exercițiu și prietenii}
+\end{figure}
+
+Ecranul din stânga este construit printr-un singur apel către \textbf{Facade} și afișează sugestia motorului de progresie
+pentru genuflexiuni. Ecranul din mijloc arată recordul, evoluția greutății și strategia activă (\textbf{Strategy}),
+stabilită de obiectivul din profil (\textbf{Abstract Factory}). Ecranul din dreapta compară volumul cu al unui prieten,
+date obținute prin \textbf{Proxy}, și listează provocări aflate în stări diferite (\textbf{State}). Pașii clientului
+sunt:
+\begin{enumerate}
+\item se pornește antrenamentul zilei; seria următoare este precompletată din sugestie;
+\item se adaugă câteva serii, apoi se folosesc „Undo” și „Redo” (\textbf{Command});
+\item se introduce o greutate care nu respectă pasul exercițiului; prima regulă încălcată este afișată
+(\textbf{Chain of Responsibility});
+\item se finalizează antrenamentul; apar recordurile și țintele următoare (\textbf{Observer});
+\item se caută un aliment absent din catalogul local (\textbf{Adapter}) și se creează o rețetă cu o sub-rețetă
+(\textbf{Composite});
+\item se deschide raportul săptămânal și se exportă în format CSV (\textbf{Template Method}).
+\end{enumerate}
+
+Antrenorul lucrează pe un ecran lat. În figura~\ref{fig:screencoach}, panoul din dreapta copiază șablonul de plan pentru
+un client și permite ajustarea seriilor, adică exact operația oferită de \textbf{Prototype}.
+
+\figura{width=0.8\linewidth}{img/coach-plan-templates.png}{fig:screencoach}{Ecranul antrenorului pentru atribuirea unui plan}
+
+Fluxul principal, cu înregistrarea seriilor, „Undo”, „Redo” și finalizarea, a fost executat și prin API, pe o
+instalare nouă pornită cu Docker Compose. După finalizarea unui antrenament
+cu trei serii de 42,5 kg la împins din culcat:
+\begin{itemize}
+\item au fost înregistrate recorduri noi, printre care volumul de 1020 kg față de 900 kg anterior;
+\item motorul a propus 42,5 kg $\times$ 8 cu motivul \cod{HOLD}, deoarece există o singură ședință reușită la această
+greutate, iar creșterea cere două;
+\item provocarea activă a Anei a trecut de la 4 la 5 antrenamente;
+\item notificările au apărut în aplicație, iar e-mailurile au ajuns în serverul de test;
+\item după aprobarea antrenoarei, sugestia Anei a avut starea \cod{APPROVED}.
+\end{itemize}
+
+\section{Testarea șabloanelor}
+\label{sec:tests}
+
+Fiecare șablon are cel puțin o clasă de test care îi demonstrează proprietatea caracteristică, nu doar rezultatul.
+Pentru Prototype, de exemplu, nu este suficient ca planul copiat să arate corect; testul confirmă că modificarea copiei
+nu ajunge la original. Tabelul~\ref{tbl:tests} sintetizează dovezile.
+
+\begin{longtable}{|L{2.9cm}|L{5.6cm}|L{1.2cm}|L{\LTrest{4}{2.9cm+5.6cm+1.2cm}}|}
+  \longtablecaption{Testele care demonstrează șabloanele}\label{tbl:tests}\\
+  \hline
+  \textbf{Șablon} & \textbf{Clasa de test} & \textbf{Teste} & \textbf{Proprietatea demonstrată} \\ \hline
+\endfirsthead
+  \tablecontinuation{4}
+  \hline
+  \textbf{Șablon} & \textbf{Clasa de test} & \textbf{Teste} & \textbf{Proprietatea demonstrată} \\ \hline
+\endhead
+  Builder & \cod{WorkoutSessionBuilderTest} & 7 & Obiectul este predat numai complet și valid \\ \hline
+  Prototype & \cod{PlanTemplatePrototypeTest} & 4 & Copia este independentă de original \\ \hline
+  Factory Method & \cod{NotificationSenderCreatorTest} & 3 & Subclasa alege produsul, apelantul nu îl cunoaște \\ \hline
+  Abstract Factory & \cod{GoalProfileFactoryTest} (Nutrition, Training) & 14 & Produsele provin din aceeași familie \\ \hline
+  Composite & \cod{RecipeTest} & 12 & Însumarea funcționează la orice adâncime \\ \hline
+  Proxy & \cod{PrivacyProgressProxyTest} & 9 & Datele ascunse nu sunt citite \\ \hline
+  Adapter & \cod{OpenFoodFactsAdapterTest} & 9 & Formatul extern este tradus în domeniu \\ \hline
+  Facade & \cod{DashboardFacadeTest} & 2 & Un apel înlocuiește patru module \\ \hline
+  Decorator & \cod{SenderDecoratorsTest} & 5 & Comportamentele se suprapun liber \\ \hline
+  Strategy & \cod{ProgressionStrategiesTest} & 9 & Același istoric, ținte diferite \\ \hline
+  Observer & \cod{DomainEventRouterTest} & 4 & Toți observatorii tipului sunt anunțați \\ \hline
+  State & \cod{ChallengeStateTest} & 11 & Fiecare stare permite doar acțiunile ei \\ \hline
+  Command & \cod{CommandHistoryTest} & 6 & Acțiunile se anulează și se refac \\ \hline
+  Chain of Resp. & \cod{SetValidationRulesTest}, \cod{ProgressionRulesTest}, \cod{ProgressionChainTest} & 27 & Prima regulă aplicabilă decide \\ \hline
+  Template Method & \cod{ReportGeneratorTest} & 4 & Ordinea pașilor este fixă \\ \hline
+\end{longtable}
+
+La rularea din 14 decembrie 2026, toate cele 848 de teste ale serverului au trecut. Ele includ teste unitare, teste de
+integrare cu o bază PostgreSQL reală pornită în Docker și 7 teste de arhitectură. Acoperirea liniilor de cod este de
+98,3\% în domeniu și de 99,4\% în stratul de aplicație, peste pragul de 70\% impus la compilare. Deoarece șabloanele
+sunt scrise în Java simplu, testele lor nu pornesc nici Spring, nici baza de date.
+
+Interfața web are 175 de teste, care trec în orice zi a săptămânii. Lunea, unul dintre ele este omis intenționat,
+deoarece verifică afișarea unei zile anterioare din aceeași săptămână.
+
+Au fost măsurate și cerințele de performanță, prin 200 de cereri consecutive de fiecare tip, pe un calculator cu
+procesor Apple M1 Pro, cu toate containerele pe aceeași mașină. Înregistrarea unei serii a avut mediana de 7,5 ms și
+percentila 95 de 10,0 ms, față de limita de 300 ms. Tabloul de bord a avut mediana de 9,2 ms și percentila 95 de 14,1
+ms, față de limita de 500 ms. Valorile nu includ întârzierea unei rețele reale și nici mai mulți utilizatori simultani,
+dar arată că structura bazată pe șabloane nu introduce un cost vizibil.
+
+\section{Codul sursă, instalarea și rularea}
+
+Codul sursă este public, în repository-ul GitHub al proiectului \cite{repo}. Structura principală este următoarea:
+\begin{itemize}
+\item \cod{backend/} conține aplicația Spring Boot, cu câte un pachet pentru fiecare modul;
+\item \cod{web/} conține interfața React;
+\item \cod{docs/} conține specificația, catalogul șabloanelor, deciziile de arhitectură și diagramele;
+\item \cod{docker-compose.yml} descrie întregul sistem;
+\item \cod{README.md} conține instrucțiunile de instalare, conturile demonstrative și tabelul șabloanelor, cu legături
+directe către clase și teste.
+\end{itemize}
+
+Pentru rulare sunt necesare numai Git și Docker. Comenzile din listingul~\ref{lst:run} descarcă proiectul, construiesc
+imaginile și pornesc baza de date, serverul de e-mail, aplicația și interfața web.
+
+\begin{listing}[!htbp]
+\begin{minted}{bash}
+git clone https://github.com/Chiuliana/FitSync.git
+cd FitSync
+docker compose up --build
+\end{minted}
+\caption{Instalarea și pornirea sistemului}
+\label{lst:run}
+\end{listing}
+
+După pornire, aplicația este disponibilă la adresa \cod{http://localhost:3000}, documentația interactivă a API-ului la
+\cod{http://localhost:8080/swagger-ui.html}, iar e-mailurile trimise pot fi citite la \cod{http://localhost:8025}.
+Autentificarea se face cu unul dintre conturile demonstrative din tabelul~\ref{tbl:accounts}, toate cu parola
+\cod{demo-2026}. Conturile sunt fictive și există numai în profilul demonstrativ.
+
+\begin{table}[H]
+\caption{Conturile demonstrative}\label{tbl:accounts}
+\begin{tabularx}{\textwidth}{|l|l|Y|}
+\hline
+\textbf{Cont} & \textbf{Rol} & \textbf{Ce demonstrează} \\ \hline
+\cod{ana@fitsync.test} & Client & Fluxul complet: antrenament, nutriție, social, rapoarte \\ \hline
+\cod{maria@fitsync.test} & Antrenor & Revizuirea sugestiilor și atribuirea planurilor \\ \hline
+\cod{dan@fitsync.test} & Client & Prietenul care vede numai datele permise \\ \hline
+\cod{admin@fitsync.test} & Administrator & Conturi, roluri și cataloage \\ \hline
+\end{tabularx}
+\end{table}
+
+Testele serverului se rulează din directorul \cod{backend} cu comanda \cod{./mvnw verify}, care verifică și acoperirea.
+Testele interfeței se rulează din directorul \cod{web} cu \cod{npm install}, urmat de \cod{npm test}. Aceleași comenzi
+sunt executate automat în GitHub Actions la fiecare modificare trimisă în repository. Pentru a reveni la datele
+demonstrative inițiale, sistemul se oprește cu \cod{docker compose down -v}, comandă care șterge și baza de date, apoi
+se pornește din nou.

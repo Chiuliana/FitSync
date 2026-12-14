@@ -1,0 +1,36 @@
+\addcontentsline{toc}{chapter}{INTRODUCERE}
+\chapter*{INTRODUCERE}
+
+Antrenamentul de forță dă rezultate numai dacă efortul crește treptat și controlat, principiu cunoscut sub numele
+de supraîncărcare progresivă \cite{acsm2009}. În practică, majoritatea celor care merg la sală își notează greutățile
+într-un caiet sau într-o foaie de calcul, iar decizia „cât ridic data viitoare” se ia din memorie. Alimentația este
+urmărită în altă aplicație, iar antrenorul primește informațiile prin mesaje. Contextul este relevant și la scară
+largă: conform Organizației Mondiale a Sănătății, 31\% dintre adulți nu ating nivelul recomandat de activitate
+fizică \cite{who2024}, iar instrumentele care fac progresul vizibil pot susține formarea unui obicei.
+
+FitSync este o aplicație web care adună aceste activități într-un singur loc. Clientul își înregistrează
+antrenamentele, mesele, apa și greutatea, antrenorul pregătește planuri și urmărește progresul, iar sistemul propune
+automat greutatea și numărul de repetări pentru următoarea ședință. Un astfel de sistem are multe reguli care variază
+independent: formule de calcul, strategii de progresie, canale de notificare, niveluri de confidențialitate, etape ale
+unei provocări. Scrise direct, ele ar deveni lanțuri lungi de condiții, greu de modificat și de testat.
+
+Șabloanele de proiectare oferă soluții verificate pentru asemenea situații. Catalogul clasic a fost publicat în 1994
+de Gamma, Helm, Johnson și Vlissides \cite{gof1994} și împarte șabloanele în creaționale, structurale și
+comportamentale. Valoarea lor nu stă în numărul de șabloane folosite, ci în potrivirea dintre problemă și soluție:
+un șablon aplicat fără o problemă reală adaugă doar complexitate \cite{freeman2020}.
+
+Scopul lucrării este de a demonstra aplicarea justificată a șabloanelor de proiectare într-un sistem informatic
+funcțional. Pentru atingerea scopului au fost stabilite următoarele obiective:
+\begin{itemize}
+\item descrierea sistemului, a problemei pe care o rezolvă și a funcționalităților principale;
+\item identificarea problemelor de proiectare din domeniu și alegerea șablonului potrivit pentru fiecare;
+\item implementarea a cel puțin trei șabloane din fiecare categorie și reprezentarea lor prin diagrame de clase UML;
+\item justificarea fiecărei alegeri prin comparație cu alternativele respinse;
+\item demonstrarea implementării prin teste automate și printr-un scenariu complet de utilizare.
+\end{itemize}
+
+Lucrarea este structurată în cinci capitole. Capitolul 1 descrie sistemul și oferă o privire de ansamblu asupra
+șabloanelor. Capitolele 2, 3 și 4 prezintă șabloanele creaționale, structurale și, respectiv, comportamentale, după
+aceeași schemă: problema rezolvată, motivul alegerii, implementarea în cod și verificarea. Capitolul 5 arată cum
+cooperează șabloanele într-un scenariu real, rezultatele testelor și modul de instalare și rulare. Concluziile
+sintetizează rezultatele și direcțiile de dezvoltare.

@@ -1,0 +1,19 @@
+skinparam dpi 220
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam classStereotypeFontSize 11
+skinparam ArrowFontSize 11
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam monochrome true
+skinparam class {
+  BackgroundColor #FAFAFA
+  BorderColor #444444
+  ArrowColor #444444
+}
+skinparam noteBackgroundColor #F2F2F2
+
+

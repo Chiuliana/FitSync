@@ -1,0 +1,29 @@
+@startuml use-cases
+!include style-behaviour.iuml
+left to right direction
+actor Client
+actor Antrenor
+actor Administrator
+rectangle FitSync {
+  usecase "Înregistrarea antrenamentelor,\nundo/redo, istoric și recorduri" as T
+  usecase "Jurnal alimentar, rețete,\napă, ținte zilnice" as N
+  usecase "Greutate și măsurători" as M
+  usecase "Prieteni, confidențialitate,\nprovocări" as S
+  usecase "Tablou de bord,\nrapoarte, export CSV" as R
+  usecase "Profil, notificări,\nexportul și ștergerea datelor" as I
+  usecase "Șabloane de plan,\natribuirea planurilor" as C
+  usecase "Revizuirea sugestiilor,\nprogresul clienților" as V
+  usecase "Conturi, roluri, cataloage" as A
+}
+Client --> T
+Client --> N
+Client --> M
+Client --> S
+Client --> R
+Client --> I
+I <-- Antrenor
+R <-- Antrenor
+C <-- Antrenor
+V <-- Antrenor
+A <-- Administrator
+@enduml

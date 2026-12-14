@@ -1,0 +1,25 @@
+@startuml deployment
+!include style-behaviour.iuml
+left to right direction
+node "Telefon sau laptop" as Dev {
+  artifact "PWA în browser" as P
+}
+node "Gazda Docker (docker-compose.yml)" as H {
+  node "web\nnginx, port 3000" as W {
+    artifact "fișierele React"
+  }
+  node "backend\nJRE 25, port 8080" as B {
+    artifact "fitsync.jar"
+  }
+  node "postgres\nPostgreSQL 17, port 5432" as D {
+    database "fitsync\n(7 scheme)" as DB
+  }
+  node "mailpit\nSMTP 1025, inbox 8025" as M
+}
+cloud "Open Food Facts" as O
+P --> W : HTTP(S)
+W --> B : /api
+B --> D : JDBC
+B --> M : SMTP
+B --> O : HTTPS
+@enduml

@@ -1,0 +1,33 @@
+@startuml prototype
+!include style.iuml
+interface "Prototype<T>" as Prototype <<Prototype>> {
+  + deepCopy() : T
+}
+class AssignPlanHandler <<Client>> {
+  + handle(AssignPlanCommand)
+}
+class PlanTemplate <<ConcretePrototype>> {
+  - copiedFrom : PlanTemplateId
+  + deepCopy() : PlanTemplate
+  + positionOf(exerciseId) : Optional<Position>
+  + prescribe(position, prescription)
+}
+class PlanWeek {
+  ~ copy() : PlanWeek
+}
+class PlanDay {
+  ~ copy() : PlanDay
+}
+class PlanExercise {
+  ~ copy() : PlanExercise
+}
+class PlanAssignment {
+  - templateCopyId : PlanTemplateId
+}
+Prototype <|.. PlanTemplate
+AssignPlanHandler .right.> PlanTemplate : copiază și\npersonalizează
+PlanTemplate *-- "1..12" PlanWeek
+PlanWeek *-down- "1..7" PlanDay
+PlanDay *-right-  "   1..15" PlanExercise
+AssignPlanHandler ..> PlanAssignment : creează
+@enduml

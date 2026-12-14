@@ -1,0 +1,24 @@
+@startuml decorator
+!include style.iuml
+interface NotificationSender <<Component>> {
+  + send(message) : Delivery
+}
+class SmtpEmailSender <<ConcreteComponent>> {
+  + send(message) : Delivery
+}
+abstract class SenderDecorator <<Decorator>> {
+  # wrapped : NotificationSender
+  + send(message) : Delivery
+}
+class "LoggingSender\nDecorator" as L <<ConcreteDecorator>>
+class "RetrySender\nDecorator" as R <<ConcreteDecorator>>
+class "RateLimitSender\nDecorator" as RL <<ConcreteDecorator>>
+class "AfterCommitSender\nDecorator" as A <<ConcreteDecorator>>
+NotificationSender <|.. SmtpEmailSender
+NotificationSender <|.. SenderDecorator
+SenderDecorator o--> NotificationSender : wrapped
+SenderDecorator <|-- A
+SenderDecorator <|-- L
+SenderDecorator <|-- RL
+SenderDecorator <|-- R
+@enduml

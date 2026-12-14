@@ -1,0 +1,157 @@
+\chapter{IMPLEMENTAREA ARHITECTURII}
+\label{ch:impl}
+
+Capitolul arată cum au fost transformate deciziile în cod: tehnologiile, mecanismul comun de execuție a cazurilor de
+utilizare, securitatea și interfața web.
+
+\section{Tehnologiile utilizate}
+
+Tehnologiile au fost alese după arhitectură, nu invers. Tabelul~\ref{tbl:tech} prezintă rolul fiecăreia.
+
+\begin{table}[H]
+\caption{Tehnologiile utilizate și rolul lor}\label{tbl:tech}
+\begin{tabularx}{\textwidth}{|L{4.8cm}|Y|}
+\hline
+\textbf{Tehnologie} & \textbf{Rol în arhitectură} \\ \hline
+Java 25 & Înregistrări pentru obiecte-valoare, interfețe \cod{sealed} pentru ierarhii închise \\ \hline
+Spring Boot 4.1 & REST, securitate, acces la date, configurare; absent din domeniu \\ \hline
+Spring Modulith 2.1 & Modelul modulelor și verificarea granițelor \\ \hline
+ArchUnit & Verificarea straturilor din interiorul modulelor \\ \hline
+PostgreSQL 17, Flyway & Câte o schemă și un istoric de migrări pentru fiecare modul \\ \hline
+React 19, TypeScript, Vite & Interfața web progresivă \\ \hline
+JUnit 5, Testcontainers, Vitest & Teste unitare, de integrare și de interfață \\ \hline
+Docker Compose, GitHub Actions & Instalare locală și integrare continuă \\ \hline
+\end{tabularx}
+\end{table}
+
+Alegerea platformei a fost o decizie separată. C\# cu ASP.NET Core era o alternativă solidă și oferea un avantaj real:
+câte un proiect pentru fiecare strat, deci verificare în compilator. Nu exista însă un echivalent direct al Spring
+Modulith, care cunoaște noțiunea de modul și refuză dependențele nepermise \cite{modulith}. Kotlin ar fi redus codul, dar
+facilitățile limbajului ar fi ascuns parțial structura clasică a șabloanelor. Java simplu le arată direct.
+
+Două facilități moderne ale limbajului au influențat vizibil codul. Înregistrările (\cod{record}) fac imuabile obiectele-valoare,
+comenzile și evenimentele. Interfețele \cod{sealed} închid ierarhiile: compilatorul știe că un \cod{Result} este fie
+\cod{Success}, fie \cod{Failure} și semnalează orice caz uitat.
+
+Codul principal al serverului are aproximativ 26~000 de linii Java, iar testele aproximativ 18~700. API-ul expune 77 de
+operații pe 63 de adrese, descrise automat în format OpenAPI. Din această descriere este generată pagina
+interactivă Swagger, astfel încât documentația nu poate rămâne în urma codului.
+
+Biblioteca Lombok și bibliotecile de mapare automată nu au fost folosite. Constructorii și maparea scrise manual înseamnă
+mai multe linii, dar fiecare regulă rămâne vizibilă și verificată la construirea obiectului. O dependență evitată
+înseamnă, în plus, un lucru mai puțin de actualizat.
+
+\section{Execuția cazurilor de utilizare}
+
+Fiecare acțiune a utilizatorului urmează același drum: controlerul transformă cererea HTTP într-o comandă, dispecerul
+găsește handlerul potrivit, acesta folosește domeniul și porturile, apoi rezultatul devine răspuns HTTP. Drumul unic
+permite tratarea unitară a tranzacțiilor. Listingul~\ref{lst:dispatcher} prezintă dispecerul.
+
+\begin{listing}[!htbp]
+\begin{minted}{java}
+public <R> R dispatch(Command<R> command) {
+    var handler = (CommandHandler<Command<R>, R>)
+            handlersByCommandType.get(command.getClass());
+    if (handler == null) {
+        throw new IllegalStateException(
+                "No handler registered for " + command.getClass().getName());
+    }
+    return transactions.execute(status -> {
+        R outcome = handler.handle(command);
+        if (outcome instanceof Result.Failure<?>) {
+            status.setRollbackOnly();
+        }
+        return outcome;
+    });
+}
+\end{minted}
+\caption{Dispecerul de comenzi}
+\label{lst:dispatcher}
+\end{listing}
+
+Dispecerul are trei responsabilități. Alege singurul handler al comenzii; dacă există două, aplicația refuză să
+pornească. Deschide tranzacția, astfel încât handlerele nu au nevoie de adnotări Spring. Anulează modificările atât la o
+excepție, cât și la un rezultat de tip \cod{Failure}.
+
+Erorile așteptate nu sunt excepții. O parolă greșită sau o provocare închisă sunt situații normale, descrise printr-un
+\cod{DomainError} cu un cod stabil. Stratul web le traduce în răspunsuri HTTP cu un format unic, iar interfața
+folosește codul pentru a afișa mesajul potrivit. Excepțiile rămân rezervate defectelor din program.
+
+Regula „un eșec anulează tot” are o excepție instructivă. Când un token de reînnoire furat este refolosit, cererea
+trebuie refuzată, dar revocarea sesiunii trebuie păstrată. Un \cod{Failure} ar fi anulat tocmai revocarea. Cazul este
+modelat printr-un rezultat de succes cu varianta \cod{ReuseDetected}, pe care controlerul îl prezintă în exterior
+identic cu un eșec. Exemplul arată că o regulă generală comodă trebuie verificată față de cazurile-limită.
+
+Asamblarea obiectelor are loc în \cod{infrastructure}, într-o clasă de configurare a fiecărui modul. Handlerele sunt
+obiecte Java obișnuite, primite prin constructor, deci un test le creează direct, cu implementări din memorie în locul
+bazei de date.
+
+Motorul de progresie ilustrează drumul complet. La finalizarea antrenamentului, \cod{CompleteWorkoutHandler} salvează
+ședința și publică evenimentul. \cod{ProgressionSuggestionHandler} citește obiectivul clientului prin portul propriu,
+alege fabrica potrivită, aplică lanțul de reguli și salvează sugestia. Toate clasele implicate, cu excepția
+adaptoarelor, sunt Java simplu.
+
+\section{Securitatea și protecția datelor}
+
+Datele despre corp și antrenamente sunt personale, prin urmare protecția lor a fost tratată la nivel de arhitectură.
+Mecanismele acoperă patru întrebări: cine este utilizatorul, ce rol are, ale cui date le cere și ce se întâmplă când
+dorește să plece.
+
+\pct{Autentificarea} Parolele sunt păstrate numai ca rezumat BCrypt. După autentificare, clientul primește un token JWT
+\cite{rfc7519} valabil 15 minute și un token de reînnoire valabil șapte zile. Cel de-al doilea poate fi folosit o
+singură dată: fiecare reînnoire îl înlocuiește, iar refolosirea unuia vechi revocă întreaga familie de tokenuri. Rotația
+este recomandată pentru clienții publici, cum este o aplicație din browser \cite{rfc9700}. În baza de date se află doar
+rezumatul SHA-256 al tokenului.
+
+\pct{Autorizarea} Fiecare operație este protejată după rol, iar identificatorul utilizatorului se ia întotdeauna din
+token, niciodată din cerere. Când un client cere antrenamentul altcuiva, răspunsul este „inexistent”, nu „interzis”,
+deci nici existența identificatorului nu este divulgată.
+
+\pct{Partajarea} Fiecare tip de date are propriul nivel de vizibilitate: privat, antrenor, prieteni sau public. Implicit,
+totul este privat. Figura~\ref{fig:seqfriend} prezintă situația în care un prieten vede antrenamentele, dar nu și
+greutatea.
+
+\figura{width=0.95\linewidth}{diagrams/png/seq-friend.png}{fig:seqfriend}{Verificarea confidențialității la citirea progresului}
+
+Partea ascunsă nu este citită deloc din baza de date, deci nu poate ajunge din greșeală într-un răspuns sau într-un
+jurnal.
+
+\pct{Exportul și ștergerea} Datele unei persoane sunt răspândite în șapte scheme. Un cod central care le-ar cunoaște pe
+toate ar încălca granițele și ar omite ușor un tabel nou. Soluția este portul \cod{PersonalData}, cu operațiile
+\cod{export} și \cod{erase}, implementat de fiecare modul care păstrează date. Identity primește lista
+implementărilor și le apelează pe rând, într-o singură tranzacție, după confirmarea parolei. Un modul nou se adaugă prin
+propria implementare.
+
+\pct{Limite cunoscute} Tokenurile sunt păstrate în browser în \cod{localStorage}, soluție simplă, dar accesibilă unui
+script rău-intenționat. Durata scurtă și rotația reduc riscul, însă un cookie \cod{HttpOnly} ar fi mai sigur.
+
+\section{Interfața web}
+
+Clientul folosește telefonul, între două serii, iar antrenorul lucrează de obicei la birou. Aplicațiile native separate
+ar fi însemnat trei interfețe de întreținut. O soluție mobilă multiplatformă ar fi cerut în continuare o aplicație web
+pentru antrenor. A fost aleasă o \textbf{aplicație web progresivă} \cite{pwa}: un singur cod, instalabil pe ecranul
+principal al telefonului, fără magazin de aplicații. Figura~\ref{fig:screens} prezintă ecranele unui client.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.25\linewidth]{img/client-today.png}\hspace{0.04\linewidth}%
+\includegraphics[width=0.25\linewidth]{img/client-exercise-history.png}\hspace{0.04\linewidth}%
+\includegraphics[width=0.25\linewidth]{img/client-social.png}
+\caption{\label{fig:screens}Ecranele clientului: ziua curentă, istoricul unui exercițiu și prietenii}
+\end{figure}
+
+Structura interfeței o oglindește pe cea a serverului. Codul este grupat pe funcționalități (\cod{training},
+\cod{nutrition}, \cod{social}, \cod{coach} și altele), iar elementele comune se află în \cod{shared}. O singură funcție
+realizează apelurile HTTP, adaugă tokenul, îl reînnoiește când expiră și transformă erorile serverului într-un tip unic.
+Datele primite sunt păstrate temporar și reîmprospătate de TanStack Query, deci nu există o copie separată a stării
+serverului care să trebuiască sincronizată.
+
+Regulile de business rămân pe server. Interfața ascunde ecranele nepotrivite rolului, dar aceasta este doar o chestiune
+de comoditate: fiecare cerere este verificată din nou de server. Tot serverul calculează sugestiile, totalurile și
+rapoartele.
+
+Cerința celor trei atingeri a influențat contractul API-ului. Serverul furnizează împreună planul zilei și sugestiile,
+astfel încât seria următoare apare deja completată. Dacă planul este respectat, înregistrarea cere o singură atingere.
+
+În versiunea actuală, service worker-ul permite instalarea aplicației, dar nu păstrează date pentru lucrul fără
+conexiune. Sincronizarea ar ridica întrebări noi, precum rezolvarea conflictelor dintre telefon și server, și a fost
+amânată pentru a nu complica arhitectura înainte ca fluxurile principale să fie stabile.
