@@ -50,6 +50,7 @@ class CoachLinkHandlersTest {
     private final InMemoryLinks links = new InMemoryLinks();
     private final InviteClientHandler invite = new InviteClientHandler(links, users, CLOCK);
     private final AnswerInvitationHandler answer = new AnswerInvitationHandler(links, users, CLOCK);
+    private final EndCoachLinkHandler end = new EndCoachLinkHandler(links, users, CLOCK);
     private final GetCoachLinksHandler get = new GetCoachLinksHandler(links, users);
 
     @Test
@@ -107,6 +108,23 @@ class CoachLinkHandlersTest {
                 .isEqualTo(Result.failure(CoachingErrors.CLIENT_HAS_COACH));
         assertThat(answer.handle(new AnswerInvitationCommand(ANA, ioan.id(), false)).orElseThrow().status())
                 .isEqualTo("DECLINED");                                                  // declining is still fine
+    }
+
+    @Test
+    void eitherSideEndsTheCoachingAndTheClientIsFreeToTakeAnotherCoach() {
+        var maria = invite.handle(new InviteClientCommand(MARIA, "ana@example.com")).orElseThrow();
+        var ioan = invite.handle(new InviteClientCommand(IOAN, "ana@example.com")).orElseThrow();
+        answer.handle(new AnswerInvitationCommand(ANA, maria.id(), true));
+
+        assertThat(end.handle(new EndCoachLinkCommand(DAN, maria.id())))                 // not one of the two
+                .isEqualTo(Result.failure(CoachingErrors.LINK_NOT_FOUND));
+        var ended = end.handle(new EndCoachLinkCommand(ANA, maria.id())).orElseThrow();
+
+        assertThat(ended.status()).isEqualTo("ENDED");
+        assertThat(ended.endedAt()).isEqualTo(CLOCK.instant());
+        assertThat(answer.handle(new AnswerInvitationCommand(ANA, ioan.id(), true)).isSuccess()).isTrue();
+        assertThat(end.handle(new EndCoachLinkCommand(IOAN, ioan.id())).isSuccess()).isTrue();     // the coach, too
+        assertThat(invite.handle(new InviteClientCommand(MARIA, "ana@example.com")).isSuccess()).isTrue(); // again
     }
 
     @Test

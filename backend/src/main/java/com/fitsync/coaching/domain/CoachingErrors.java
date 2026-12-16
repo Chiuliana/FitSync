@@ -50,6 +50,12 @@ public final class CoachingErrors {
     public static final DomainError INVITATION_ANSWERED =
             new DomainError("coaching.link.answered", "This invitation has already been answered");
 
+    public static final DomainError LINK_NOT_FOUND =
+            new DomainError("coaching.link.not-found", "No such coaching link");
+
+    public static final DomainError LINK_NOT_ACTIVE =
+            new DomainError("coaching.link.not-active", "Only an active coaching link can be ended");
+
     public static final DomainError CLIENT_HAS_COACH =
             new DomainError("coaching.link.client-has-coach",
                     "A client has one coach at a time: you already have a coach");

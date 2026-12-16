@@ -47,7 +47,7 @@ in the project requirements.
 | **Training** | Exercise catalogue, workout logging with undo/redo, workout history, records (max weight, estimated 1RM, volume) and a progression engine that suggests the next weight and reps |
 | **Nutrition** | Food search (local catalogue + Open Food Facts), recipes made of foods and sub-recipes, meal and water logging, daily calorie, macro and water targets from the chosen BMR formula and goal |
 | **Body Metrics** | Body weight with a 7-day moving average, body measurements (waist, chest, arm, thigh) |
-| **Coaching** | Plan templates (weeks → days → exercises), coach–client link by invitation, personalised plan copies per client, review of progression suggestions (approve, modify, block), comments on sessions, client progress |
+| **Coaching** | Plan templates (weeks → days → exercises), coach–client link by invitation (either side can end it), personalised plan copies per client, review of progression suggestions (approve, modify, block), comments on sessions, client progress |
 | **Social** | Friend requests, blocking, comparison with friends (volume, records, consistency), per-data privacy settings (Private, Coach, Friends, Public), challenges between friends with automatic workout counting |
 | **Notification** | In-app and email notifications for new plans, personal records, suggestions and challenges; emails are logged, retried, rate-limited and sent in the background after commit; preferences per type and channel |
 | **Reporting** | Client daily dashboard, weekly and monthly reports, per-client report for coaches, CSV export |

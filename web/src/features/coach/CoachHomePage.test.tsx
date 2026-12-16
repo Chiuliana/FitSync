@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -14,7 +14,7 @@ const YESTERDAY = new Date(NOW.getTime() - 24 * 3600 * 1000).toISOString()
 
 function link(part: Partial<CoachLink>): CoachLink {
   return { id: 'l1', coachId: 'c1', coachEmail: 'irina@example.com', clientId: DAN, clientEmail: 'dan@example.com',
-    status: 'ACTIVE', invitedAt: YESTERDAY, respondedAt: NOW.toISOString(), ...part }
+    status: 'ACTIVE', invitedAt: YESTERDAY, respondedAt: NOW.toISOString(), endedAt: null, ...part }
 }
 
 function suggestion(part: Partial<ClientSuggestion>): ClientSuggestion {
@@ -27,6 +27,7 @@ const LINKS = [
   link({}),
   link({ id: 'l2', clientId: 'client-radu', clientEmail: 'radu@example.com', status: 'PENDING', respondedAt: null }),
   link({ id: 'l3', clientId: 'client-eva', clientEmail: 'eva@example.com', status: 'DECLINED' }),
+  link({ id: 'l5', clientId: 'client-ion', clientEmail: 'ion@example.com', status: 'ENDED', endedAt: YESTERDAY }),
 ]
 
 const QUEUE = [
@@ -91,6 +92,7 @@ describe('the coach’s clients and suggestions', () => {
     expect(within(within(clients).getByText('radu').closest('tr')!).getByText('Invited · waiting for an answer'))
       .toBeInTheDocument()
     expect(within(clients).queryByText('eva')).not.toBeInTheDocument()                   // declined
+    expect(within(clients).queryByText('ion')).not.toBeInTheDocument()                   // ended
     expect(screen.getByText('1 client')).toBeInTheDocument()                             // the sidebar card
   })
 
@@ -155,6 +157,27 @@ describe('the coach’s clients and suggestions', () => {
     expect(await screen.findByRole('button', { name: 'Invite client' })).toHaveAttribute('aria-expanded', 'false')
     expect(requests.filter((request) => request.url === '/api/v1/coach/clients' && request.method === 'GET').length)
       .toBeGreaterThanOrEqual(2)                                                                 // read again
+  })
+
+  it('ends the coaching of a client after a confirmation', async () => {
+    let links = LINKS
+    const requests = renderCoach({
+      'GET /api/v1/coach/clients': () => ({ status: 200, body: links }),
+      'POST /api/v1/coach-links/l1/end': () => {
+        links = LINKS.map((each) => (each.id === 'l1' ? link({ status: 'ENDED', endedAt: NOW.toISOString() }) : each))
+        return { status: 200, body: links[0] }
+      },
+    })
+    const user = userEvent.setup()
+    const clients = await screen.findByRole('region', { name: 'Clients' })
+
+    await user.click(within(clients).getByRole('button', { name: 'End coaching with dan' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'End coaching with dan?' })
+    expect(requests.some((request) => request.method === 'POST')).toBe(false)                    // not yet
+    await user.click(within(dialog).getByRole('button', { name: 'End coaching' }))
+
+    await waitFor(() => expect(within(clients).queryByText('dan')).not.toBeInTheDocument())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('finds a client by email, and has a place to start without any', async () => {

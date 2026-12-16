@@ -11,6 +11,7 @@ actor Client
 rectangle Coaching {
   usecase "Invite a client by email\n(coach link)" as Invite
   usecase "Accept / decline\na coach" as Accept
+  usecase "End the coaching" as End
   usecase "Create a plan template\n(weeks → days → exercises)\nFR-16" as Template
   usecase "Assign a cloned,\npersonalised plan\nFR-17" as Assign
   usecase "View client progress\nFR-18" as Progress
@@ -21,12 +22,14 @@ rectangle Coaching {
 }
 
 Coach --> Invite
+Coach --> End
 Coach --> Template
 Coach --> Assign
 Coach --> Progress
 Coach --> Approve
 Coach --> Comment
 Client --> Accept
+Client --> End
 Client --> Follow
 Client --> ReadComments
 

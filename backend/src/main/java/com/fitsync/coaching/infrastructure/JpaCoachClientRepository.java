@@ -27,7 +27,8 @@ class JpaCoachClientRepository implements CoachClientRepository {
     @Transactional
     public void save(CoachClient link) {
         jpa.save(new CoachClientJpaEntity(link.id().value(), link.coachId().value(), link.clientId().value(),
-                link.status().name(), link.invitedAt(), link.respondedAt().orElse(null)));
+                link.status().name(), link.invitedAt(), link.respondedAt().orElse(null),
+                link.endedAt().orElse(null)));
     }
 
     @Override
@@ -67,6 +68,6 @@ class JpaCoachClientRepository implements CoachClientRepository {
     private static CoachClient toDomain(CoachClientJpaEntity row) {
         return CoachClient.reconstitute(new CoachClientId(row.getId()), new CoachId(row.getCoachId()),
                 new ClientId(row.getClientId()), LinkStatus.valueOf(row.getStatus()), row.getInvitedAt(),
-                row.getRespondedAt());
+                row.getRespondedAt(), row.getEndedAt());
     }
 }

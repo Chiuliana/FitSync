@@ -3,6 +3,7 @@ package com.fitsync.coaching.infrastructure;
 import com.fitsync.coaching.application.AnswerInvitationHandler;
 import com.fitsync.coaching.application.AssignPlanHandler;
 import com.fitsync.coaching.application.CreatePlanTemplateHandler;
+import com.fitsync.coaching.application.EndCoachLinkHandler;
 import com.fitsync.coaching.application.GetClientProgressHandler;
 import com.fitsync.coaching.application.GetCoachLinksHandler;
 import com.fitsync.coaching.application.GetMyPlanHandler;
@@ -55,6 +56,11 @@ class CoachingConfiguration {
     @Bean
     AnswerInvitationHandler answerInvitationHandler(CoachClientRepository links, UserDirectory users, Clock clock) {
         return new AnswerInvitationHandler(links, users, clock);
+    }
+
+    @Bean
+    EndCoachLinkHandler endCoachLinkHandler(CoachClientRepository links, UserDirectory users, Clock clock) {
+        return new EndCoachLinkHandler(links, users, clock);
     }
 
     /** Plan assignment: Prototype (pattern 2) (FR-17). */

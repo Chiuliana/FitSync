@@ -5,12 +5,13 @@ import com.fitsync.sharedkernel.Result;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * The link between a coach and a client (specification, section 9: CoachClient; decision of week 5: invite and
  * accept). The coach invites, the client accepts or declines. Only an active link lets the coach assign plans, see
  * the client's progress and review their suggestions (FR-17, FR-18): the client agrees before a coach sees their
- * data.
+ * data, and may take it back: either of them can end the link.
  */
 public final class CoachClient extends AggregateRoot<CoachClientId> {
 
@@ -19,9 +20,10 @@ public final class CoachClient extends AggregateRoot<CoachClientId> {
     private final Instant invitedAt;
     private LinkStatus status;
     private Instant respondedAt;
+    private Instant endedAt;
 
     private CoachClient(CoachClientId id, CoachId coachId, ClientId clientId, LinkStatus status, Instant invitedAt,
-                        Instant respondedAt) {
+                        Instant respondedAt, Instant endedAt) {
         super(id);
         this.coachId = Objects.requireNonNull(coachId, "coachId must not be null");
         this.clientId = Objects.requireNonNull(clientId, "clientId must not be null");
@@ -30,17 +32,21 @@ public final class CoachClient extends AggregateRoot<CoachClientId> {
         if ((status == LinkStatus.PENDING) != (respondedAt == null)) {
             throw new IllegalArgumentException("Only an answered link has an answer time");
         }
+        if ((status == LinkStatus.ENDED) != (endedAt != null)) {
+            throw new IllegalArgumentException("Only an ended link has an end time");
+        }
         this.respondedAt = respondedAt;
+        this.endedAt = endedAt;
     }
 
     /** The coach invites the client; the link waits for the client's answer. */
     public static CoachClient invite(CoachClientId id, CoachId coach, ClientId client, Instant now) {
-        return new CoachClient(id, coach, client, LinkStatus.PENDING, now, null);
+        return new CoachClient(id, coach, client, LinkStatus.PENDING, now, null, null);
     }
 
     public static CoachClient reconstitute(CoachClientId id, CoachId coach, ClientId client, LinkStatus status,
-                                           Instant invitedAt, Instant respondedAt) {
-        return new CoachClient(id, coach, client, status, invitedAt, respondedAt);
+                                           Instant invitedAt, Instant respondedAt, Instant endedAt) {
+        return new CoachClient(id, coach, client, status, invitedAt, respondedAt, endedAt);
     }
 
     /** The invited client accepts: from now on the coach coaches them. */
@@ -60,6 +66,21 @@ public final class CoachClient extends AggregateRoot<CoachClientId> {
         status = answer;
         respondedAt = Objects.requireNonNull(now, "now must not be null");
         return Result.success(this);
+    }
+
+    /** The coach or the client ends the link: from now on the coach sees none of the client's data. */
+    public Result<CoachClient> end(Instant now) {
+        if (!isActive()) {
+            return Result.failure(CoachingErrors.LINK_NOT_ACTIVE);
+        }
+        status = LinkStatus.ENDED;
+        endedAt = Objects.requireNonNull(now, "now must not be null");
+        return Result.success(this);
+    }
+
+    /** Whether this person is one of the two. */
+    public boolean involves(UUID person) {
+        return coachId.value().equals(person) || clientId.value().equals(person);
     }
 
     public boolean isActive() {
@@ -85,6 +106,11 @@ public final class CoachClient extends AggregateRoot<CoachClientId> {
     /** When the client answered; empty while the invitation waits. */
     public Optional<Instant> respondedAt() {
         return Optional.ofNullable(respondedAt);
+    }
+
+    /** When the link was ended; empty unless it was. */
+    public Optional<Instant> endedAt() {
+        return Optional.ofNullable(endedAt);
     }
 
     /** Since when the coach coaches the client (the specification's "Since"); empty unless the link is active. */

@@ -138,6 +138,32 @@ describe('the profile', () => {
     expect(screen.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('ends the coaching, or shows why the backend refuses', async () => {
+    let coach = { id: 'l1', coachId: 'c1', coachEmail: 'maria@example.com', status: 'ACTIVE' }
+    let refuse = true
+    renderApp('/me', clientDay({
+      ...reports,
+      [URL.coaches]: () => ({ status: 200, body: [coach] }),
+      'POST /api/v1/coach-links/l1/end': () => {
+        if (refuse) {
+          return { status: 409, body: { code: 'coaching.link.not-active', detail: 'Only an active coaching link can be ended' } }
+        }
+        coach = { ...coach, status: 'ENDED' }
+        return { status: 200, body: coach }
+      },
+    }))
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'End coaching with maria' }))
+    await user.click(screen.getByRole('button', { name: 'End coaching' }))
+    expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toHaveTextContent('Only an active coaching link can be ended')
+    refuse = false
+    await user.click(screen.getByRole('button', { name: 'End coaching' }))
+
+    await waitFor(() => expect(screen.queryByText('Your coach')).not.toBeInTheDocument())
+    expect(screen.queryByText(/coached by/)).not.toBeInTheDocument()
+  })
+
   it('deletes the account only with the right password, then signs out (FR-30)', async () => {
     const { requests, router } = renderApp('/me', clientDay({
       ...reports,

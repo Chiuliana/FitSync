@@ -94,6 +94,32 @@ class CoachClientApiTest {
     }
 
     @Test
+    void theClientEndsTheCoachingAndTheCoachSeesNothingAnyMore() throws Exception {
+        var maria = register("COACH");
+        var ana = register("CLIENT");
+        var dan = register("CLIENT");
+        var invitation = invite(maria, ana.email()).andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(invitation, "$.id");
+        String progress = COACH_CLIENTS + "/" + JsonPath.read(invitation, "$.clientId") + "/progress";
+        end(ana, id).andExpect(status().isConflict())                             // an invitation is declined, not ended
+                .andExpect(jsonPath("$.code").value("coaching.link.not-active"));
+        answer(ana, id, "accept");
+        mvc.perform(get(progress).header("Authorization", "Bearer " + maria.token())).andExpect(status().isOk());
+
+        end(dan, id).andExpect(status().isNotFound());
+        end(ana, id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ENDED"))
+                .andExpect(jsonPath("$.endedAt").isNotEmpty());
+
+        mvc.perform(get(progress).header("Authorization", "Bearer " + maria.token()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("coaching.client.not-coached"));
+        end(maria, id).andExpect(status().isConflict());                          // already ended
+        invite(maria, ana.email()).andExpect(status().isCreated());               // and may start again
+        mvc.perform(post("/api/v1/coach-links/" + id + "/end")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void eachSideUsesOnlyItsOwnEndpoints() throws Exception {
         var ana = register("CLIENT");
         var maria = register("COACH");
@@ -108,6 +134,11 @@ class CoachClientApiTest {
         return mvc.perform(post(COACH_CLIENTS).header("Authorization", "Bearer " + coach.token())
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"email": "%s"}""".formatted(email)));
+    }
+
+    private ResultActions end(Account account, String id) throws Exception {
+        return mvc.perform(post("/api/v1/coach-links/" + id + "/end")
+                .header("Authorization", "Bearer " + account.token()));
     }
 
     private ResultActions answer(Account client, String id, String answer) throws Exception {
