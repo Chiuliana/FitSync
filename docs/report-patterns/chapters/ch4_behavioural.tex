@@ -176,7 +176,8 @@ public Result<Challenge> start(Challenge challenge, LocalDate today, Instant now
 Etapele avansează fără intervenția utilizatorului: o sarcină programată cere periodic fiecărei provocări scadente să
 înceapă sau să se încheie, iar starea decide. Data curentă vine dintr-un \cod{Clock}, astfel încât testele pot alege
 ziua. Sarcina rulează o dată pe oră, de aceea \cod{Draft} și \cod{Inviting} numără și ele antrenamentele din prima zi,
-efectuate înainte ca provocarea să devină activă.
+efectuate înainte ca provocarea să devină activă. Două acțiuni simultane asupra aceleiași provocări se execută pe rând,
+prin blocarea rândului din baza de date, deci a doua este judecată de starea lăsată de prima.
 
 \pct{Verificare} \cod{ChallengeStateTest} (11 teste) încearcă fiecare acțiune în fiecare stare și confirmă că un refuz
 nu modifică nimic: aceeași stare, aceiași participanți, niciun eveniment.

@@ -50,7 +50,7 @@ class SocialPersonalData implements PersonalData {
         jdbc.sql("DELETE FROM social.privacy_setting WHERE user_id = ?").param(userId).update();
         jdbc.sql("DELETE FROM social.challenge WHERE creator_id = ?").param(userId).update();       // places cascade
         var user = new UserId(userId);
-        for (var challenge : challenges.findByUser(user)) {
+        for (var challenge : challenges.findByUserForChange(user)) {
             challenge.removeDeletedUser(user);
             challenges.save(challenge);
         }

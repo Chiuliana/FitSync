@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Stores challenges and their participants in PostgreSQL, schema {@code social} (FR-22). */
@@ -52,24 +53,28 @@ class JpaChallengeRepository implements ChallengeRepository {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<Challenge> findStartedByUser(UserId user, LocalDate day) {
-        return jpa.findStartedByParticipant(user.value(), day, NOT_OVER).stream()
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Challenge> findForChange(ChallengeId id) {
+        return jpa.findByIdForUpdate(id.value()).map(JpaChallengeRepository::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Challenge> findByUserForChange(UserId user) {
+        return jpa.findByParticipantForUpdate(user.value()).stream().map(JpaChallengeRepository::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Challenge> findStartedByUserForChange(UserId user, LocalDate day) {
+        return jpa.findStartedByParticipantForUpdate(user.value(), day, NOT_OVER).stream()
                 .map(JpaChallengeRepository::toDomain).toList();
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<Challenge> findDueToStart(LocalDate today) {
-        return jpa.findByStatusInAndStartDateLessThanEqual(
-                        List.of(ChallengeStatus.DRAFT.name(), ChallengeStatus.INVITING.name()), today).stream()
-                .map(JpaChallengeRepository::toDomain).toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Challenge> findActive() {
-        return jpa.findByStatus(ChallengeStatus.ACTIVE.name()).stream().map(JpaChallengeRepository::toDomain).toList();
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Challenge> findStartedForChange(LocalDate today) {
+        return jpa.findStartedForUpdate(today, NOT_OVER).stream().map(JpaChallengeRepository::toDomain).toList();
     }
 
     private static Challenge toDomain(ChallengeJpaEntity row) {

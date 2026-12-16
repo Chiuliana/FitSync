@@ -36,20 +36,23 @@ final class InMemoryChallenges implements ChallengeRepository {
     }
 
     @Override
-    public List<Challenge> findStartedByUser(UserId user, LocalDate day) {
+    public Optional<Challenge> findForChange(ChallengeId id) {
+        return findById(id);
+    }
+
+    @Override
+    public List<Challenge> findByUserForChange(UserId user) {
+        return findByUser(user);
+    }
+
+    @Override
+    public List<Challenge> findStartedByUserForChange(UserId user, LocalDate day) {
+        return findStartedForChange(day).stream().filter(c -> c.involves(user)).toList();
+    }
+
+    @Override
+    public List<Challenge> findStartedForChange(LocalDate today) {
         return saved.values().stream().filter(c -> c.status() != ChallengeStatus.FINISHED
-                && c.status() != ChallengeStatus.CANCELLED && !c.startDate().isAfter(day) && c.involves(user)).toList();
-    }
-
-    @Override
-    public List<Challenge> findDueToStart(LocalDate today) {
-        return saved.values().stream()
-                .filter(c -> c.status() == ChallengeStatus.DRAFT || c.status() == ChallengeStatus.INVITING)
-                .filter(c -> !c.startDate().isAfter(today)).toList();
-    }
-
-    @Override
-    public List<Challenge> findActive() {
-        return saved.values().stream().filter(c -> c.status() == ChallengeStatus.ACTIVE).toList();
+                && c.status() != ChallengeStatus.CANCELLED && !c.startDate().isAfter(today)).toList();
     }
 }
