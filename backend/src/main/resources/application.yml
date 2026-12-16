@@ -26,6 +26,22 @@ spring:
     # http://localhost:8025; nothing leaves the laptop. Inside Docker the host is "mailpit" (profile below).
     host: localhost
     port: 1025
+    properties: # in milliseconds; without them a mail server that does not answer is waited for forever
+      "[mail.smtp.connectiontimeout]": 3000
+      "[mail.smtp.timeout]": 3000
+      "[mail.smtp.writetimeout]": 3000
+
+  task:
+    execution:
+      # Background threads: they send the emails (AfterCommitSenderDecorator), so no request waits for the mail server.
+      thread-name-prefix: background-
+      pool:
+        core-size: 2
+        max-size: 2
+        queue-capacity: 1000 # emails waiting at once; above that, one is logged and dropped
+      shutdown:
+        await-termination: true # on shutdown, send what is still waiting...
+        await-termination-period: 8s # ...but stop before Docker's 10 seconds are over
 
   mvc:
     problemdetails:

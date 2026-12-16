@@ -633,12 +633,16 @@ extra:
 - `RetrySenderDecorator`: up to 3 tries, waiting 200 ms and then 400 ms;
 - `RateLimitSenderDecorator`: at most 10 emails per person in any hour; above that, `RATE_LIMITED` (the notification
   is still in the app);
-- `AfterCommitSenderDecorator` (infrastructure, it needs Spring's transactions): sends after the commit; a failure
-  then is logged, never thrown.
+- `AfterCommitSenderDecorator` (infrastructure, it needs Spring's transactions): sends after the commit, on a background
+  thread, so a slow mail server keeps no request waiting; it answers `QUEUED`, and a failure is logged, never thrown.
 
 `EmailSenderCreator` stacks them: `AfterCommit → Logging → RateLimit → Retry → SmtpEmailSender`. The order matters
 and is chosen in one method: a message over the limit is dropped before any try, and the outcome is logged once,
 not once per try. The in-app channel uses only logging.
+
+The background threads are Spring Boot's (`spring.task.execution`: 2 threads, at most 1000 emails waiting), and SMTP
+gives up after 3 seconds of silence (`spring.mail.properties`). The queue is in memory: emails still waiting when the
+application crashes are lost, but the notification is in the app.
 
 **Rejected alternatives:**
 - *Everything inside `SmtpEmailSender`:* one class with four reasons to change, and the extras could not be reused
@@ -676,7 +680,10 @@ Source: [`diagrams/pattern-decorator.puml`](diagrams/pattern-decorator.puml) · 
   failure retried under the hood, then the next message rate-limited without reaching the sender).
 - [`EmailSenderCreatorTest`](../backend/src/test/java/com/fitsync/notification/infrastructure/EmailSenderCreatorTest.java): the real stack; a failed
   try is repeated; too many emails are dropped; **inside a transaction the email waits for the commit**; a rollback
-  sends nothing; a failure after the commit is only logged.
+  sends nothing; a failure after the commit, or a full queue, is only logged.
+- [`SlowMailServerTest`](../backend/src/test/java/com/fitsync/notification/infrastructure/SlowMailServerTest.java): **the request ends while the mail server
+  has not answered yet**.
+- [`SmtpTimeoutTest`](../backend/src/test/java/com/fitsync/notification/infrastructure/SmtpTimeoutTest.java): a mail server that stays silent is given up on.
 
 ---
 

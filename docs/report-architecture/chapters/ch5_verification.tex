@@ -61,7 +61,7 @@ Tabelul~\ref{tbl:results} prezintă rezultatele rulării din 16 decembrie 2026. 
 \begin{tabularx}{\textwidth}{|Y|p{3.6cm}|p{4.2cm}|}
 \hline
 \textbf{Indicator} & \textbf{Țintă} & \textbf{Rezultat} \\ \hline
-Testele serverului & toate trec & 868 din 868 \\ \hline
+Testele serverului & toate trec & 871 din 871 \\ \hline
 Acoperirea liniilor în domeniu & cel puțin 70\% & 98,3\% \\ \hline
 Acoperirea liniilor în aplicație & cel puțin 70\% & 99,4\% \\ \hline
 Înregistrarea unei serii, mediană / percentila 95 & sub 300 ms & 7,5 ms / 10,0 ms \\ \hline
@@ -152,7 +152,7 @@ Analiza critică a arhitecturii evidențiază câteva limitări:
 \begin{itemize}
 \item modulele nu pot fi scalate sau instalate separat;
 \item reacțiile altor module și e-mailurile, executate după confirmare, se pot pierde dacă ascultătorul eșuează sau
-aplicația se oprește exact în acel moment, deoarece nu există un jurnal persistent al mesajelor;
+aplicația se oprește înainte ca ele să se termine, deoarece nu există un jurnal persistent al mesajelor;
 \item limitarea e-mailurilor și sarcina programată presupun o singură copie a serverului;
 \item înregistrarea fără conexiune lipsește, iar tokenurile sunt păstrate în \cod{localStorage};
 \item separarea domeniului de JPA cere scrierea manuală a mapperelor.

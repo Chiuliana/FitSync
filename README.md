@@ -49,7 +49,7 @@ in the project requirements.
 | **Body Metrics** | Body weight with a 7-day moving average, body measurements (waist, chest, arm, thigh) |
 | **Coaching** | Plan templates (weeks → days → exercises), coach–client link by invitation, personalised plan copies per client, review of progression suggestions (approve, modify, block), comments on sessions, client progress |
 | **Social** | Friend requests, blocking, comparison with friends (volume, records, consistency), per-data privacy settings (Private, Coach, Friends, Public), challenges between friends with automatic workout counting |
-| **Notification** | In-app and email notifications for new plans, personal records, suggestions and challenges; emails are logged, retried, rate-limited and sent after commit; preferences per type and channel |
+| **Notification** | In-app and email notifications for new plans, personal records, suggestions and challenges; emails are logged, retried, rate-limited and sent in the background after commit; preferences per type and channel |
 | **Reporting** | Client daily dashboard, weekly and monthly reports, per-client report for coaches, CSV export |
 
 The web app is an installable **PWA**: a mobile layout for clients and a desktop layout for coaches and

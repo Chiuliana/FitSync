@@ -36,6 +36,7 @@ package "notification.infrastructure" {
     + send(message) : Delivery
   }
   class AfterCommitSenderDecorator <<ConcreteDecorator>> {
+    - background : Executor
     + send(message) : Delivery
   }
   class EmailSenderCreator {
@@ -55,7 +56,8 @@ EmailSenderCreator ..> AfterCommitSenderDecorator : builds the stack
 note bottom of EmailSenderCreator
   The stack, from the outside in:
   AfterCommit → Logging → RateLimit → Retry → SmtpEmailSender
-  · AfterCommit: sends only after the transaction commits
+  · AfterCommit: sends only after the transaction commits,
+    on a background thread → QUEUED
   · Logging: one line per message and outcome
   · RateLimit: at most 10 emails per user per hour → RATE_LIMITED
   · Retry: up to 3 tries, waiting 200 ms, then 400 ms

@@ -47,8 +47,8 @@ note right of Email
 end note
 Cmd -> DB : COMMIT (notification)
 deactivate Cmd
-Email -> Mail : afterCommit: "Next target for Bench Press"
-note right of Mail : a mail server that is down\ncannot undo the workout:\nit is already saved
+Email ->> Mail : afterCommit, on a background thread:\n"Next target for Bench Press"
+note right of Mail : a mail server that is down or slow\ncannot undo the workout (already saved)\nor keep Ana waiting
 Ctrl --> Ana : 200 completed workout
 Ana -> NCtrl : GET /api/v1/notifications
 NCtrl --> Ana : [{type: PROGRESSION_SUGGESTION, read: false, ...}]
