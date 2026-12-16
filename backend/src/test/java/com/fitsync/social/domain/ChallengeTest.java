@@ -155,6 +155,17 @@ class ChallengeTest {
     }
 
     @Test
+    void aDeletedUserLosesTheirPlaceButTheCreatorCannotLeave() {
+        var challenge = Challenge.reconstitute(ChallengeId.newId(), ANA, threeInSevenDays, START, NOW,
+                ChallengeStatus.ACTIVE, List.of(ChallengeParticipant.joined(ANA), ChallengeParticipant.joined(DAN)));
+
+        challenge.removeDeletedUser(DAN);
+
+        assertThat(challenge.participants()).extracting(ChallengeParticipant::userId).containsExactly(ANA);
+        assertThatIllegalArgumentException().isThrownBy(() -> challenge.removeDeletedUser(ANA));
+    }
+
+    @Test
     void idsAreValues() {
         var uuid = UUID.randomUUID();
         assertThat(new ChallengeId(uuid)).isEqualTo(new ChallengeId(uuid)).hasToString(uuid.toString());

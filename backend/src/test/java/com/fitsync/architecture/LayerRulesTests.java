@@ -3,6 +3,8 @@ package com.fitsync.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
+import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.PublicEvent;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -39,6 +41,14 @@ class LayerRulesTests {
             .resideInAnyPackage("java..", SHARED_KERNEL)
             .because("domain layers depend on the shared kernel, so Spring must not leak in through it "
                     + "(specification, section 5); only sharedkernel.infrastructure may use Spring");
+
+    /** Events other modules may observe are delivered after the commit, which the router recognises by their type. */
+    @ArchTest
+    static final ArchRule eventsInContractsArePublic = classes()
+            .that().resideInAPackage("com.fitsync.*.contracts..").and().implement(DomainEvent.class)
+            .should().implement(PublicEvent.class)
+            .andShould().beRecords()
+            .because("another module's reaction must not run in the publisher's transaction (ADR 0004)");
 
     /** Rule 1: the domain imports only the JDK, sharedkernel and domain classes. */
     @ArchTest

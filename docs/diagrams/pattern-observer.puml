@@ -10,6 +10,8 @@ package "sharedkernel (framework-free)" as SkApi {
     + occurredOn() : Instant
   }
 
+  interface PublicEvent
+
   interface "DomainEventDispatcher" as Dispatcher <<Subject>> {
     + dispatch(event : DomainEvent)
     + dispatchAll(events : Collection<DomainEvent>)
@@ -48,6 +50,7 @@ DomainEventRouter o--> "*" Handler : notifies matching
 Handler ..> DomainEvent
 Dispatcher ..> DomainEvent
 
+DomainEvent <|-- PublicEvent
 DomainEvent <|.. WorkoutCompleted
 DomainEvent <|.. PersonalRecordAchieved
 DomainEvent <|.. ProgressionSuggested
@@ -61,8 +64,10 @@ note bottom of DomainEventRouter
   Spring injects every DomainEventHandler bean.
   Adding an observer = adding a bean;
   the publisher never changes.
-  Observers run synchronously, inside the
+  Internal events: at once, inside the
   command's transaction.
+  PublicEvents (contracts): after its commit,
+  each observer in its own transaction.
 end note
 
 @enduml

@@ -94,10 +94,11 @@ public interface DomainEventHandler<E extends DomainEvent> {
 // DomainEventRouter
 @EventListener
 void route(DomainEvent event) {
-    for (DomainEventHandler<?> handler : handlers) {
-        if (handler.eventType().isInstance(event)) {
-            deliver(handler, event);
-        }
+    if (event instanceof PublicEvent) {   // pentru alte module
+        afterCommit(() -> observersOf(event)
+                .forEach(handler -> deliverAlone(handler, event)));
+    } else {
+        observersOf(event).forEach(handler -> deliver(handler, event));
     }
 }
 
@@ -113,12 +114,13 @@ events.dispatchAll(session.pullDomainEvents());
 clasei \cod{CompleteWorkoutHandler}. Pentru celelalte module, \cod{PublicWorkoutCompletedPublisher} publică o copie a
 evenimentului în pachetul \cod{contracts}, iar modulul Social o ascultă pentru a număra antrenamentele din provocări.
 
-Observatorii rulează sincron, în aceeași tranzacție. Antrenamentul, recordurile și sugestiile se salvează împreună sau
-deloc. Costul acestei decizii este că o eroare într-un observator anulează întreaga operație, motiv pentru care
-e-mailurile, dependente de un server extern, sunt amânate până după confirmarea tranzacției.
+În interiorul modulului, observatorii rulează în aceeași tranzacție: antrenamentul, recordurile și sugestiile se
+salvează împreună sau deloc. Evenimentele publice (\cod{PublicEvent}) sunt livrate după confirmarea tranzacției, iar
+fiecare observator din alt modul lucrează în tranzacția lui. O eroare acolo este înregistrată în jurnal și nu anulează
+antrenamentul; costul este că reacția pierdută nu se reia automat.
 
-\pct{Verificare} \cod{DomainEventRouterTest} (4 teste) arată că toți observatorii unui tip primesc evenimentul, ceilalți
-nu, iar un eveniment fără observatori este ignorat. \cod{ChallengeFlowApiTest} verifică traversarea granițelor dintre
+\pct{Verificare} \cod{DomainEventRouterTest} (8 teste) arată că toți observatorii unui tip primesc evenimentul, ceilalți
+nu, iar un eveniment public așteaptă confirmarea și dispare la anulare. \cod{ChallengeFlowApiTest} verifică traversarea granițelor dintre
 module.
 
 \section{State}

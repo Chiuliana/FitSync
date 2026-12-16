@@ -39,6 +39,7 @@ class SetDailyTargetHandlerTest {
     private final SetDailyTargetHandler set = new SetDailyTargetHandler(targets,
             client -> Optional.ofNullable(profiles.get(client)), client -> Optional.ofNullable(weights.get(client)),
             CLOCK);
+    private final RecalculateDailyTargetHandler recalculate = new RecalculateDailyTargetHandler(targets, set);
     private final GetDailyTargetHandler get = new GetDailyTargetHandler(targets);
 
     @Test
@@ -92,6 +93,32 @@ class SetDailyTargetHandlerTest {
 
         assertThat(targets.saved).isEmpty();
         assertThat(get.handle(ANA)).isEqualTo(Result.failure(NutritionErrors.TARGET_NOT_SET));
+    }
+
+    @Test
+    void recalculatingKeepsTheFormulaAndTheBodyFatAndFollowsTheNewGoal() {
+        anaWants(Goal.CUT);
+        set.handle(new SetDailyTargetCommand(ANA, "KATCH_MCARDLE", new BigDecimal("25")));
+        anaWants(Goal.BULK);
+
+        assertThat(recalculate.handle(new RecalculateDailyTargetCommand(ANA))).isTrue();
+
+        var target = get.handle(ANA).orElseThrow();
+        assertThat(target.formula()).isEqualTo("KATCH_MCARDLE");
+        assertThat(target.goal()).isEqualTo("BULK");
+        assertThat(target.kcal()).isEqualTo(2288);                   // 2080 × 1.1
+    }
+
+    @Test
+    void recalculatingNeverSetsAFirstTargetAndKeepsTheOldOneWhenItCannot() {
+        anaWants(Goal.CUT);
+        assertThat(recalculate.handle(new RecalculateDailyTargetCommand(ANA))).isFalse();
+        assertThat(targets.saved).isEmpty();
+
+        var before = set.handle(new SetDailyTargetCommand(ANA, null, null)).orElseThrow();
+        weights.clear();
+        assertThat(recalculate.handle(new RecalculateDailyTargetCommand(ANA))).isFalse();
+        assertThat(get.handle(ANA).orElseThrow()).isEqualTo(before);
     }
 
     private void anaWants(Goal goal) {

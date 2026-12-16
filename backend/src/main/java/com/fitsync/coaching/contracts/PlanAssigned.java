@@ -1,6 +1,6 @@
 package com.fitsync.coaching.contracts;
 
-import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.PublicEvent;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -11,7 +11,7 @@ import java.util.UUID;
  * Coaching's domain event, JDK types only. First reader: Notification ("new plan", FR-24).
  */
 public record PlanAssigned(UUID assignmentId, UUID coachId, UUID clientId, LocalDate startDate, Instant occurredOn)
-        implements DomainEvent {
+        implements PublicEvent {
 
     public PlanAssigned {
         Objects.requireNonNull(assignmentId, "assignmentId must not be null");

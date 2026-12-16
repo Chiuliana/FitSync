@@ -98,6 +98,17 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
         return state.recordWorkout(this, user, day);
     }
 
+    /**
+     * {@code user} deleted their account (FR-30), so their place goes, whatever the stage: this is not a move in the
+     * challenge, and no state may refuse it. The creator cannot leave; their challenges are deleted with them.
+     */
+    public void removeDeletedUser(UserId user) {
+        if (creatorId.equals(user)) {
+            throw new IllegalArgumentException("The creator always takes part");
+        }
+        participants.remove(user);
+    }
+
     // ---- used by the states ----
 
     void moveTo(ChallengeState next) {

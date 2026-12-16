@@ -27,7 +27,7 @@ Whole build: 808 backend tests and 99 web tests, 0 failures.
 | 8 | Facade | `DashboardFacadeTest` | 2 |
 | 9 | Decorator | `SenderDecoratorsTest` | 5 |
 | 10 | Strategy | `ProgressionStrategiesTest` | 9 |
-| 11 | Observer | `DomainEventRouterTest` | 4 |
+| 11 | Observer | `DomainEventRouterTest` | 8 |
 | 12 | State | `ChallengeStateTest` | 11 |
 | 13 | Command | `CommandHistoryTest` | 6 |
 | 14 | Chain of Responsibility | `SetValidationRulesTest` | 8 |

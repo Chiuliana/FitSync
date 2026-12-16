@@ -1,6 +1,6 @@
 package com.fitsync.training.contracts;
 
-import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.PublicEvent;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -12,7 +12,7 @@ import java.util.UUID;
  *
  * @param occurredOn when the workout was completed
  */
-public record WorkoutCompleted(UUID sessionId, UUID clientId, Instant occurredOn) implements DomainEvent {
+public record WorkoutCompleted(UUID sessionId, UUID clientId, Instant occurredOn) implements PublicEvent {
 
     public WorkoutCompleted {
         Objects.requireNonNull(sessionId, "sessionId must not be null");

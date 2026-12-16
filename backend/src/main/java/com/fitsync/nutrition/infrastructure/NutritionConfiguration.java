@@ -6,6 +6,7 @@ import com.fitsync.nutrition.application.GetNutritionDayHandler;
 import com.fitsync.nutrition.application.GetRecipeHandler;
 import com.fitsync.nutrition.application.LogMealHandler;
 import com.fitsync.nutrition.application.LogWaterHandler;
+import com.fitsync.nutrition.application.RecalculateDailyTargetHandler;
 import com.fitsync.nutrition.application.SearchFoodsHandler;
 import com.fitsync.nutrition.application.SetDailyTargetHandler;
 import com.fitsync.nutrition.domain.ClientProfiles;
@@ -73,6 +74,12 @@ class NutritionConfiguration {
     SetDailyTargetHandler setDailyTargetHandler(DailyTargetRepository targets, ClientProfiles profiles,
                                                 ClientWeights weights, Clock clock) {
         return new SetDailyTargetHandler(targets, profiles, weights, clock);
+    }
+
+    @Bean
+    RecalculateDailyTargetHandler recalculateDailyTargetHandler(DailyTargetRepository targets,
+                                                                SetDailyTargetHandler setTarget) {
+        return new RecalculateDailyTargetHandler(targets, setTarget);
     }
 
     @Bean

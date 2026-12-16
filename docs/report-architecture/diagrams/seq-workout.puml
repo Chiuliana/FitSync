@@ -14,14 +14,13 @@ Client -> C : finalizează
 C -> D : WorkoutCompleted
 D -> R : handle
 R -> D : PersonalRecord\nAchieved
-D -> N : notificare
-N -> S : deliver
 D -> P : handle
 P -> G : obiectiv, istoric
 G --> P : următoarea țintă
 P -> D : Progression\nSuggested
-D -> N : notificare
+== după commit: antrenamentul este salvat ==
+D -> N : notificare pentru\nfiecare eveniment public
 N -> S : deliver
-note over S : în aplicație: imediat\ne-mail: după commit
+note over S : în aplicație: tranzacție proprie\ne-mail: după commit-ul ei
 C --> Client : antrenament salvat
 @enduml

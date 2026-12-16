@@ -32,9 +32,10 @@ atingerea regulilor, iar un canal nou de notificare nu afectează motorul de pro
 regulilor se află în \cod{ProgressionChain}, ordinea decoratorilor în \cod{EmailSenderCreator}, iar alegerea
 strategiei în fabrica obiectivului.
 
-Toate operațiile asupra bazei de date se execută într-o singură tranzacție. Dacă una dintre ele eșuează, antrenamentul
-rămâne nefinalizat și utilizatorul poate încerca din nou. Singura acțiune care depinde de un sistem extern, e-mailul,
-are loc după confirmare, prin urmare un server de e-mail oprit nu poate anula un antrenament salvat.
+Operațiile din Training se execută într-o singură tranzacție. Dacă una dintre ele eșuează, antrenamentul rămâne
+nefinalizat și utilizatorul poate încerca din nou. Provocările și notificările, aflate în alte module, sunt actualizate
+după confirmare, fiecare în tranzacția ei, iar e-mailul pleacă ultimul. Prin urmare, nici un modul defect, nici un
+server de e-mail oprit nu pot anula un antrenament salvat.
 
 Prețul acestei structuri este numărul mai mare de clase mici. Un cititor care urmărește fluxul trece prin mai multe
 fișiere decât într-o implementare cu o singură metodă lungă. Compromisul este acceptabil aici deoarece fiecare parte
@@ -112,15 +113,15 @@ nu ajunge la original. Tabelul~\ref{tbl:tests} sintetizează dovezile.
   Facade & \cod{DashboardFacadeTest} & 2 & Un apel înlocuiește patru module \\ \hline
   Decorator & \cod{SenderDecoratorsTest} & 5 & Comportamentele se suprapun liber \\ \hline
   Strategy & \cod{ProgressionStrategiesTest} & 9 & Același istoric, ținte diferite \\ \hline
-  Observer & \cod{DomainEventRouterTest} & 4 & Toți observatorii tipului sunt anunțați \\ \hline
+  Observer & \cod{DomainEventRouterTest} & 8 & Toți observatorii tipului sunt anunțați \\ \hline
   State & \cod{ChallengeStateTest} & 11 & Fiecare stare permite doar acțiunile ei \\ \hline
   Command & \cod{CommandHistoryTest} & 6 & Acțiunile se anulează și se refac \\ \hline
   Chain of Resp. & \cod{SetValidationRulesTest}, \cod{ProgressionRulesTest}, \cod{ProgressionChainTest} & 27 & Prima regulă aplicabilă decide \\ \hline
   Template Method & \cod{ReportGeneratorTest} & 4 & Ordinea pașilor este fixă \\ \hline
 \end{longtable}
 
-La rularea din 14 decembrie 2026, toate cele 848 de teste ale serverului au trecut. Ele includ teste unitare, teste de
-integrare cu o bază PostgreSQL reală pornită în Docker și 7 teste de arhitectură. Acoperirea liniilor de cod este de
+La rularea din 16 decembrie 2026, toate cele 860 de teste ale serverului au trecut. Ele includ teste unitare, teste de
+integrare cu o bază PostgreSQL reală pornită în Docker și 8 teste de arhitectură. Acoperirea liniilor de cod este de
 98,3\% în domeniu și de 99,4\% în stratul de aplicație, peste pragul de 70\% impus la compilare. Deoarece șabloanele
 sunt scrise în Java simplu, testele lor nu pornesc nici Spring, nici baza de date.
 

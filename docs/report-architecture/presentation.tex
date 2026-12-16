@@ -102,7 +102,7 @@ Scalare separată & Da & Nu & Nu \\
 \begin{frame}{Evenimentele traversează granițele}
 \centering\includegraphics[width=0.82\linewidth,height=55mm,keepaspectratio]{diagrams/png/seq-events.png}
 \par\vspace{2mm}\small\RaggedRight
-O singură tranzacție pentru tot. Spring este doar transportul, în spatele interfețelor proprii.
+Alt modul reacționează după commit, în tranzacția lui, deci nu poate anula antrenamentul.
 \end{frame}
 
 \begin{frame}{Fiecare modul are propria schemă de date}
@@ -170,7 +170,7 @@ Chain of Resp. & Ordinea regulilor contează & Ordinea este scrisă într-un loc
 \end{itemize}
 \end{column}\hfill
 \begin{column}{0.45\textwidth}
-\vspace{2mm}{\Huge\bfseries 848}\\ teste ale serverului, toate trecute\par\vspace{3mm}
+\vspace{2mm}{\Huge\bfseries 860}\\ teste ale serverului, toate trecute\par\vspace{3mm}
 {\Huge\bfseries 98,3\%}\\ acoperirea liniilor în domeniu\par\vspace{3mm}
 {\Huge\bfseries 7,5 ms}\\ mediana înregistrării unei serii, față de limita de 300 ms, măsurată local
 \end{column}

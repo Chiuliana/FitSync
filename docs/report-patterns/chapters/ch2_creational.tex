@@ -212,8 +212,9 @@ interfață \cod{GoalProfileFactory} în fiecare modul, cum arată figura~\ref{f
 
 \figura{width=0.82\linewidth}{diagrams/png/abstract-factory.png}{fig:abstractfactory}{Diagrama de clase a șablonului Abstract Factory}
 
-Ambele jumătăți sunt alese de același obiectiv, citit din contractul public al modulului Identity, deci se potrivesc
-întotdeauna. Fiecare valoare a enumerării \cod{Goal} își cunoaște fabrica, fără \cod{switch}
+Ambele jumătăți sunt alese de același obiectiv, citit din contractul public al modulului Identity, deci se potrivesc.
+Training îl citește la fiecare antrenament, iar Nutrition își recalculează ținta salvată atunci când Identity anunță un
+obiectiv nou prin evenimentul \cod{GoalChanged}. Fiecare valoare a enumerării \cod{Goal} își cunoaște fabrica, fără \cod{switch}
 (listingul~\ref{lst:abstractfactory}).
 
 \begin{listing}[!htbp]

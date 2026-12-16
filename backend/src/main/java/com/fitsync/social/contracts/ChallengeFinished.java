@@ -1,6 +1,6 @@
 package com.fitsync.social.contracts;
 
-import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.PublicEvent;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -14,7 +14,7 @@ import java.util.UUID;
  * @param achievers    those who reached the goal
  */
 public record ChallengeFinished(UUID challengeId, List<UUID> participants, List<UUID> achievers, Instant occurredOn)
-        implements DomainEvent {
+        implements PublicEvent {
 
     public ChallengeFinished {
         Objects.requireNonNull(challengeId, "challengeId must not be null");

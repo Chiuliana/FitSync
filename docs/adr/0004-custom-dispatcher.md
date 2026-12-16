@@ -31,8 +31,16 @@ driving side) translates the event into a command of its own module.
 - Modules depend only on `sharedkernel` interfaces; the Spring-based classes are internal to `sharedkernel`.
 - An ArchUnit rule (`LayerRulesTests.sharedKernelIsFrameworkFree`) keeps the `sharedkernel` base package framework-free.
 - Each command type has exactly one handler; a duplicate stops the application at startup.
-- Event handlers currently run synchronously in the publisher's thread, and an exception stops later handlers.
-  When persistence arrives, cross-module delivery will move to after the transaction commits, so a failed save
-  never triggers a notification. This change stays inside `sharedkernel.infrastructure`.
+- **Internal events** are delivered at once, in the publisher's transaction: a module's own changes are saved together
+  or not at all, and an exception reaches the publisher.
+- **Public events** (records in `contracts`, marked `PublicEvent`) are delivered after that transaction commits, in the
+  same thread, each observer in a transaction of its own (since 2026-12-16). A failed save never triggers a
+  reaction in another module, and a module that fails to react is logged and never undoes the publisher's work.
+  `LayerRulesTests.eventsInContractsArePublic` keeps every event in `contracts` a `PublicEvent`. The change stayed
+  inside `sharedkernel`: no publisher or observer was rewritten.
+- The price: between modules the data is consistent a moment later, not atomically. A public event whose observer fails,
+  or that is waiting when the application stops, is not delivered again. The Spring Modulith event publication
+  registry would add that behind the same interfaces. An observer also needs a second database connection while
+  the publisher's is being released.
 - Application-layer handlers carry no Spring annotations, so each module registers its handlers as beans
   from its `infrastructure` layer.

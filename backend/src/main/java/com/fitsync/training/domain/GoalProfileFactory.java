@@ -15,7 +15,8 @@ package com.fitsync.training.domain;
  * <b>Two halves of one family.</b> The specification's family is "calorie target + progression strategy", across
  * Nutrition and Training. Modules may not share classes, so each module has its half: Nutrition's
  * {@code GoalProfileFactory} creates the calorie adjustment and the macro split, this one the progression strategies.
- * Both read the same goal from {@code identity.contracts}, so the halves always match.
+ * Both read the same goal from {@code identity.contracts}, and Nutrition works its stored target out again
+ * when the goal changes, so the halves keep matching.
  * <p>
  * <b>Roles:</b> AbstractFactory = this interface; ConcreteFactory = {@link CutProfileFactory},
  * {@link BulkProfileFactory}, {@link MaintainProfileFactory}; AbstractProduct = {@link ProgressionStrategy};

@@ -3,6 +3,7 @@ package com.fitsync.notification.infrastructure;
 import com.fitsync.coaching.contracts.PlanAssigned;
 import com.fitsync.identity.contracts.Accounts;
 import com.fitsync.notification.application.NotifyCommand;
+import com.fitsync.notification.domain.Notification;
 import com.fitsync.notification.domain.NotificationType;
 import com.fitsync.sharedkernel.CommandDispatcher;
 import com.fitsync.sharedkernel.DomainEvent;
@@ -96,7 +97,7 @@ class NotificationListeners {
     }
 
     private void notify(UUID userId, NotificationType type, String title, String body) {
-        commands.dispatch(new NotifyCommand(userId, type, title, body));
+        commands.dispatch(new NotifyCommand(userId, type, shorten(title, Notification.MAX_TITLE), body));
     }
 
     private String emailOf(UUID userId) {
@@ -107,6 +108,11 @@ class NotificationListeners {
     private String exerciseName(UUID exerciseId) {
         return exercises.find(List.of(exerciseId)).stream().findFirst().map(ExerciseSummary::name)
                 .orElse("an exercise");
+    }
+
+    /** A title holds an email or an exercise name, which may be too long for it; the body has the full text. */
+    static String shorten(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max - 1) + "…";
     }
 
     /** {@code 82.50} → "82.5 kg". */

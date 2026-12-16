@@ -1,6 +1,6 @@
 package com.fitsync.training.contracts;
 
-import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.PublicEvent;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
@@ -13,7 +13,7 @@ import java.util.UUID;
  * @param reason why this target, e.g. INCREASE or DELOAD
  */
 public record ProgressionSuggested(UUID suggestionId, UUID clientId, UUID exerciseId, BigDecimal weightKg, int reps,
-                                   String reason, Instant occurredOn) implements DomainEvent {
+                                   String reason, Instant occurredOn) implements PublicEvent {
 
     public ProgressionSuggested {
         Objects.requireNonNull(suggestionId, "suggestionId must not be null");

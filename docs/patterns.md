@@ -287,7 +287,9 @@ along the module boundary, one half in each module:
   exercises, used by `ProgressionSuggestionHandler`. It replaced the week 3 `DefaultProgressionStrategy`.
 
 Both halves are chosen by **the same goal**, read from Identity's public contract (`identity.contracts.Profiles`),
-each through its own port (`ClientProfiles` in Nutrition, `ClientGoals` in Training). So the two halves always match:
+each through its own port (`ClientProfiles` in Nutrition, `ClientGoals` in Training). Training reads the
+goal at every workout, but Nutrition stores its result, so Identity announces another goal (`GoalChanged`) and
+Nutrition works the target out again, with the formula the client chose. So the two halves keep matching:
 a client on a cut gets a cut's deficit *and* a cut's strategy.
 
 **Rejected alternatives:**
@@ -781,8 +783,10 @@ observers react to its event: `PersonalRecordDetector` (FR-08) and `ProgressionS
 added as one class and one bean. In week 6 the first observer **in another module** arrived: Social counts
 challenge workouts (FR-22). Following ADR 0004, Training's `PublicWorkoutCompletedPublisher` (itself an observer)
 publishes a public copy, `training.contracts.WorkoutCompleted`, and Social's `ChallengeWorkoutListener` turns it into
-a Social command; Training was not changed. Observers run synchronously, inside the transaction of the completion, so the
-workout, its records and its suggestions are saved together or not at all.
+a Social command; Training was not changed. Inside a module, observers run in the
+transaction of the completion, so the workout, its records and its suggestions are saved together or not at all.
+**Public events wait for the commit** (`PublicEvent`): each observer in another module then runs in its own
+transaction, and if one fails, it is logged and the workout stays saved.
 
 **Rejected alternatives:**
 - *Direct calls between modules:* simple, but couples every module to every reaction and creates cycles.
@@ -815,7 +819,8 @@ Source: [`diagrams/pattern-observer.puml`](diagrams/pattern-observer.puml) · PN
 ### Tests
 - [`DomainEventRouterTest`](../backend/src/test/java/com/fitsync/sharedkernel/infrastructure/DomainEventRouterTest.java):
   every observer of a type receives the event, observers of other types do not, an event without observers is
-  ignored, an observer of a supertype receives all subtypes. Plain Java, no Spring.
+  ignored, an observer of a supertype receives all subtypes; an internal event is delivered in the publisher's
+  transaction, a public one only after its commit, and an observer that fails stops nobody else. No Spring context.
 - [`DomainEventDispatcherIntegrationTest`](../backend/src/test/java/com/fitsync/sharedkernel/infrastructure/DomainEventDispatcherIntegrationTest.java):
   the full chain inside a Spring context, with observers discovered automatically.
 - [`PersonalRecordDetectorTest`](../backend/src/test/java/com/fitsync/training/application/PersonalRecordDetectorTest.java),

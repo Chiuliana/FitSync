@@ -1,6 +1,6 @@
 package com.fitsync.training.contracts;
 
-import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.PublicEvent;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
@@ -14,7 +14,7 @@ import java.util.UUID;
  * @param achievedKg the new record
  */
 public record PersonalRecordAchieved(UUID clientId, UUID exerciseId, String kind, BigDecimal previousKg,
-                                     BigDecimal achievedKg, Instant occurredOn) implements DomainEvent {
+                                     BigDecimal achievedKg, Instant occurredOn) implements PublicEvent {
 
     public PersonalRecordAchieved {
         Objects.requireNonNull(clientId, "clientId must not be null");

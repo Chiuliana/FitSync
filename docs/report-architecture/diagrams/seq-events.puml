@@ -23,10 +23,11 @@ CD -> C : handle
 C -> ED : WorkoutCompleted\n(intern)
 ED -> P : handle
 P -> ED : contracts.\nWorkoutCompleted
-ED -> L : handle
+CD -> CD : COMMIT\n(Training)
+ED -> L : după commit:\nhandle
 L -> CD : RecordChallenge\nWorkoutCommand
 CD -> R : handle
-CD -> CD : COMMIT
+CD -> CD : COMMIT\n(Social)
 deactivate CD
 CD --> W : Result<WorkoutView>
 W --> Client : 200

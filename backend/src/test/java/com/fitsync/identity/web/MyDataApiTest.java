@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fitsync.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,6 +101,43 @@ class MyDataApiTest {
         assertThat(count("coaching.coach_client", "client_id", client.id())).isZero();
         assertThat(count("metrics.body_weight", "owner_id", client.id())).isEqualTo(1);
         mvc.perform(get("/api/v1/me/data")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aDeletedParticipantLeavesTheChallengeWorkingForTheOthers() throws Exception {
+        var ana = register("CLIENT");
+        var dan = friendOf(ana);
+        var eve = friendOf(ana);
+        var ion = friendOf(ana);
+        String challenge = JsonPath.read(body(send(ana, post("/api/v1/challenges"), """
+                {"workouts": 3, "days": 7, "startDate": "%s"}""".formatted(LocalDate.now().plusDays(3)))
+                .andExpect(status().isCreated())), "$.id");
+        for (var friend : List.of(dan, eve, ion)) {
+            send(ana, post("/api/v1/challenges/" + challenge + "/invitations"), """
+                    {"friendId": "%s"}""".formatted(friend.id())).andExpect(status().isOk());
+        }
+
+        send(dan, post("/api/v1/me/delete"), """
+                {"password": "gym-2026"}""").andExpect(status().isNoContent());
+
+        assertThat(count("social.challenge_participant", "user_id", dan.id())).isZero();
+        assertThat(jdbc.queryForList("""
+                SELECT user_id FROM social.challenge_participant WHERE challenge_id = ? ORDER BY position""",
+                String.class, UUID.fromString(challenge))).containsExactly(ana.id(), eve.id(), ion.id());
+        for (var left : List.of(ana, eve, ion)) {
+            mvc.perform(get("/api/v1/challenges").header("Authorization", "Bearer " + left.token()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].participants.length()").value(3));
+        }
+    }
+
+    private Account friendOf(Account client) throws Exception {
+        var friend = register("CLIENT");
+        String id = JsonPath.read(body(send(client, post("/api/v1/friends"), """
+                {"email": "%s"}""".formatted(friend.email())).andExpect(status().isCreated())), "$.id");
+        send(friend, put("/api/v1/friends/" + id), """
+                {"answer": "ACCEPT"}""").andExpect(status().isOk());
+        return friend;
     }
 
     private int count(String table, String column, String id) {

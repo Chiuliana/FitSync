@@ -12,8 +12,8 @@ import java.util.Optional;
  * with the choices and the body they were worked out from. One per client; setting it again replaces it.
  * <p>
  * The numbers are kept as they were worked out, with what they were based on (the weight, the goal, the formula), so
- * the client sees why the target is what it is. They change when the client sets the target again; following each
- * new weigh-in automatically is a later step (see the README's future work).
+ * the client sees why the target is what it is. They change when the client sets the target again and when their
+ * goal changes; following each new weigh-in automatically is a later step (see the README's future work).
  */
 public final class DailyTarget extends AggregateRoot<ClientId> {
 
