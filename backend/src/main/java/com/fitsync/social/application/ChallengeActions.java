@@ -12,9 +12,9 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * The steps every action on an existing challenge shares (FR-22): load it, check that the user is in it, let the
- * challenge (and so its current state) decide, save, publish what it recorded, and show the result. A challenge the user is not in is "not
- * found", so its id gives nothing away (NFR-02).
+ * The steps every action on an existing challenge shares (FR-22): load it for change (a simultaneous action waits),
+ * check that the user is in it, let the challenge (and so its current state) decide, save, publish what it recorded,
+ * and show the result. A challenge the user is not in is "not found", so its id gives nothing away (NFR-02).
  */
 final class ChallengeActions {
 
@@ -30,7 +30,8 @@ final class ChallengeActions {
 
     Result<ChallengeView> apply(UUID userId, UUID challengeId, Function<Challenge, Result<Challenge>> action) {
         var user = new UserId(userId);
-        var found = challenges.findById(new ChallengeId(challengeId)).filter(challenge -> challenge.involves(user));
+        var found = challenges.findForChange(new ChallengeId(challengeId))
+                .filter(challenge -> challenge.involves(user));
         if (found.isEmpty()) {
             return Result.failure(SocialErrors.CHALLENGE_NOT_FOUND);
         }

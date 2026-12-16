@@ -39,7 +39,7 @@ public final class AdvanceChallengesHandler
         int started = 0;
         int cancelled = 0;
         int finished = 0;
-        for (Challenge challenge : challenges.findDueToStart(today)) {
+        for (Challenge challenge : challenges.findStartedForChange(today)) {
             if (challenge.start(today, now).isSuccess()) {
                 save(challenge);
                 if (challenge.status() == ChallengeStatus.ACTIVE) {
@@ -48,8 +48,6 @@ public final class AdvanceChallengesHandler
                     cancelled++;
                 }
             }
-        }
-        for (Challenge challenge : challenges.findActive()) {
             if (challenge.finish(today, now).isSuccess()) {                 // too early: its state says no
                 save(challenge);
                 finished++;

@@ -862,6 +862,10 @@ example `Inviting.start` → `challenge.moveTo(new Active())`, recording `Challe
 A workout counts for people who joined, between the start and the end date. On the start date the hourly job may not
 have moved the challenge to Active yet, so Draft and Inviting count that day's workouts too.
 
+Two actions on one challenge at the same moment (the job starts it while its creator cancels it) run one after the
+other: `ChallengeRepository.findForChange` locks the row, as for a workout session, so the second one is decided by
+the state the first one left.
+
 The stages move on by themselves: a scheduled job (`ChallengeScheduler`, every hour) sends `AdvanceChallengesCommand`,
 whose handler only asks each due challenge to start or finish; the states decide. "Today" comes from a `Clock`, so
 the tests choose the day. Workouts arrive from Training's public `WorkoutCompleted` event (Observer, pattern 11).
@@ -907,6 +911,8 @@ State diagram (the life cycle): [`diagrams/state-challenge.puml`](diagrams/state
 - [`ChallengeTest`](../backend/src/test/java/com/fitsync/social/domain/ChallengeTest.java): a whole challenge from creation to its results, with
   `ChallengeStarted` and `ChallengeFinished`; called off with fewer than 2 people; workouts outside the dates do not
   count.
+- [`ChallengeConcurrencyTest`](../backend/src/test/java/com/fitsync/social/infrastructure/ChallengeConcurrencyTest.java): a cancelled
+  challenge is not brought back by the job, and one the job has just started can no longer be cancelled.
 - [`ChallengeProgressHandlersTest`](../backend/src/test/java/com/fitsync/social/application/ChallengeProgressHandlersTest.java): with a fixed clock,
   the scheduled run starts, calls off and finishes challenges on the right day; a second run changes nothing.
 - [`ChallengeApiTest`](../backend/src/test/java/com/fitsync/social/web/ChallengeApiTest.java),

@@ -1,6 +1,7 @@
 package com.fitsync.social.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.fitsync.TestcontainersConfiguration;
@@ -18,6 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Challenges against a real PostgreSQL (FR-22). */
 @SpringBootTest
@@ -30,6 +34,9 @@ class JpaChallengeRepositoryTest {
 
     @Autowired
     JpaChallengeRepository challenges;
+
+    @Autowired
+    PlatformTransactionManager transactions;
 
     private final UserId ana = new UserId(UUID.randomUUID());
     private final UserId dan = new UserId(UUID.randomUUID());
@@ -99,15 +106,28 @@ class JpaChallengeRepositoryTest {
                 START.plusDays(1), TODAY, NOW).orElseThrow();
         challenges.save(later);
 
-        assertThat(challenges.findDueToStart(START)).extracting(Challenge::id)
-                .contains(dueDraft.id()).doesNotContain(started.id(), later.id());
-        assertThat(challenges.findActive()).extracting(Challenge::id)
-                .contains(started.id()).doesNotContain(dueDraft.id(), later.id());
-        assertThat(challenges.findStartedByUser(dan, START)).extracting(Challenge::id).containsExactly(started.id());
-        assertThat(challenges.findStartedByUser(dan, START.minusDays(1))).isEmpty();
-        assertThat(challenges.findStartedByUser(ana, START)).extracting(Challenge::id)
-                .containsExactlyInAnyOrder(dueDraft.id(), started.id());                   // the job has not run yet
-        assertThat(challenges.findStartedByUser(eve, START)).isEmpty();
+        var over = newChallenge(ana, NOW);
+        over.cancel(ana).orElseThrow();
+        challenges.save(over);
+
+        new TransactionTemplate(transactions).executeWithoutResult(_ -> {
+            assertThat(challenges.findStartedForChange(START)).extracting(Challenge::id)
+                    .contains(dueDraft.id(), started.id()).doesNotContain(later.id(), over.id());
+            assertThat(challenges.findStartedByUserForChange(dan, START)).extracting(Challenge::id)
+                    .containsExactly(started.id());
+            assertThat(challenges.findStartedByUserForChange(dan, START.minusDays(1))).isEmpty();
+            assertThat(challenges.findStartedByUserForChange(ana, START)).extracting(Challenge::id)
+                    .containsExactlyInAnyOrder(dueDraft.id(), started.id());               // the job has not run yet
+            assertThat(challenges.findStartedByUserForChange(eve, START)).isEmpty();
+            assertThat(challenges.findByUserForChange(ana)).extracting(Challenge::id)
+                    .containsExactlyInAnyOrder(dueDraft.id(), started.id(), later.id(), over.id());
+        });
+    }
+
+    @Test
+    void loadingForChangeNeedsTheTransactionThatWillSave() {
+        assertThatThrownBy(() -> challenges.findForChange(ChallengeId.newId()))
+                .isInstanceOf(IllegalTransactionStateException.class);
     }
 
     private Challenge newChallenge(UserId creator, Instant createdAt) {
