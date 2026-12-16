@@ -48,7 +48,7 @@ Comportamentale (6) & \textbf{Strategy}, \textbf{State}, \textbf{Command}, Obser
 \item soluția simplă are un dezavantaj concret
 \item proprietatea șablonului poate fi demonstrată printr-un test
 \end{itemize}
-\vspace{2mm}Cele nouă șabloane scrise îngroșat sunt prezentate în continuare; toate 15 se află în raport.
+\vspace{2mm}Cele nouă șabloane scrise îngroșat sunt prezentate în detaliu, iar celelalte șase, pe scurt; toate 15 se află în raport.
 \end{frame}
 
 \sablon{Builder: ședința este predată numai completă}{builder.png}%
@@ -105,6 +105,21 @@ Comportamentale (6) & \textbf{Strategy}, \textbf{State}, \textbf{Command}, Obser
 {\cod{training.domain}, \cod{LogCommand} și \cod{CommandHistory}}%
 {\cod{CommandHistoryTest}, 6 teste}
 
+\begin{frame}{Celelalte șase șabloane, pe scurt}
+\footnotesize\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{31mm}Yp{51mm}@{}}
+\toprule
+Șablonul & \textbf{Problema rezolvată} & \textbf{Unde în cod} \\ \midrule
+Factory Method & Fiecare canal de notificare are propriul expeditor & \cod{NotificationSenderCreator} \\
+Adapter & Open Food Facts are alt format decât aplicația & \cod{OpenFoodFactsAdapter} \\
+Facade & Ecranul zilei adună date din mai multe module & \cod{DashboardFacade} \\
+Observer & Finalizarea anunță modulele fără să le cunoască & \cod{DomainEventDispatcher} \\
+Chain of Resp. & Regulile se verifică pe rând, într-o ordine clară & \cod{SetValidationChain}, \cod{ProgressionChain} \\
+Template Method & Rapoartele au aceiași pași, cu detalii diferite & \cod{ReportGenerator} \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
 \begin{frame}{Un singur buton pune în mișcare opt șabloane}
 \begin{columns}[c,onlytextwidth]
 \begin{column}{0.59\textwidth}\centering
@@ -141,9 +156,7 @@ Comportamentale (6) & \textbf{Strategy}, \textbf{State}, \textbf{Command}, Obser
 \cod{cd FitSync}\\
 \cod{docker compose up --build}\par\vspace{3mm}
 Aplicația: \cod{localhost:3000}\\
-Documentația API: \cod{localhost:8080/swagger-ui.html}\par\vspace{4mm}
-\et{Limitări cunoscute}
-Fotografiile, exportul PDF și lucrul fără conexiune nu sunt implementate.
+Documentația API: \cod{localhost:8080/swagger-ui.html}
 \end{column}
 \end{columns}
 \end{frame}
