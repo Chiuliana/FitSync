@@ -68,7 +68,7 @@ class NotificationListenersTest {
         handle(listeners.notifyNewPlan(), new PlanAssigned(UUID.randomUUID(), MARIA, ANA, LocalDate.of(2026, 12, 28), NOW));
 
         assertThat(sent).containsExactly(new NotifyCommand(ANA, NotificationType.NEW_PLAN, "New plan from your coach",
-                "maria@example.com assigned you a new plan, starting on 2026-12-28. Open FitSync to see it."));
+                "maria@example.com assigned you a new plan, starting on 2026-12-28. Open FitSync to see it.", MARIA));
     }
 
     @Test
@@ -98,7 +98,7 @@ class NotificationListenersTest {
         assertThat(sent).containsExactly(new NotifyCommand(DAN, NotificationType.CHALLENGE_INVITATION,
                 "Challenge invitation from ana@example.com",
                 "ana@example.com invited you to a challenge: 12 workouts in 30 days, starting on 2026-12-28. "
-                        + "Join it in FitSync."));
+                        + "Join it in FitSync.", ANA));
     }
 
     @Test

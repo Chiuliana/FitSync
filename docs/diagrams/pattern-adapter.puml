@@ -25,6 +25,9 @@ package "nutrition.application" {
     ~ ASK_EXTERNAL_BELOW = 5
     + handle(query) : Result<List<FoodView>>
   }
+  class ImportFoodsHandler {
+    + handle(command) : List<Food>
+  }
 }
 
 package "nutrition.infrastructure" {
@@ -62,7 +65,9 @@ package "external system" {
 }
 
 SearchFoodsHandler --> FoodCatalog : only when < 5 local results
-SearchFoodsHandler --> FoodRepository : local first; saves external foods once
+SearchFoodsHandler --> FoodRepository : local first (reads only)
+SearchFoodsHandler ..> ImportFoodsHandler : ImportFoodsCommand,\nthrough the dispatcher
+ImportFoodsHandler --> FoodRepository : saves external foods once
 FoodCatalog <|.. OpenFoodFactsAdapter
 OpenFoodFactsAdapter ..> Off : HTTP + JSON
 OpenFoodFactsAdapter ..> SearchResponse

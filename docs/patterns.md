@@ -448,6 +448,12 @@ list; a client who keeps workouts private shares nothing). The levels widen step
 - *Spring Security method annotations (`@PreAuthorize` with a custom expression):* hides the rule in the framework,
   outside the domain, and cannot hide one part of the answer while showing another.
 
+**The coaching screens do not go through the proxy, on purpose.** A coach's progress view and client report
+(`GetClientProgressHandler`, `CoachClientReport`) have another rule, not a forgotten one: the client **accepted** this
+coach, which is the consent to share, and either of them can end the link, which takes it back at once. Both check the
+active link before reading anything. The proxy answers the other question, what people see on a client's *profile*,
+where the levels apply to everyone, the coach included. (See the decision table in `requirements.md`.)
+
 ### Participants
 
 | GoF role | FitSync class |
@@ -510,8 +516,9 @@ request, reads the JSON, and translates each product into a `Food`:
 - products with missing or impossible values are left out.
 
 Any failure (timeout, error, unreadable answer) becomes an empty list, so a search still shows the local results.
-`SearchFoodsHandler` asks the external catalogue only when the local one finds fewer than 5 foods, and saves the
-external foods it uses, so they get a FitSync id and are not saved twice.
+`SearchFoodsHandler` asks the external catalogue only when the local one finds fewer than 5 foods. It only
+reads: the external foods it uses are saved by a command, `ImportFoodsCommand`, so they get a FitSync id and are not
+saved twice. The transaction starts after the external call has ended, so a slow answer holds no database connection.
 
 **Moving to the new endpoint changed only the adapter**, and its test. No use case, controller or other test
 changed, which is exactly what the pattern promises.
@@ -540,7 +547,8 @@ Source: [`diagrams/pattern-adapter.puml`](diagrams/pattern-adapter.puml) · PNG:
 - [`OpenFoodFactsAdapter`](../backend/src/main/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsAdapter.java),
   [`OpenFoodFactsProperties`](../backend/src/main/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsProperties.java),
   [`NutritionConfiguration`](../backend/src/main/java/com/fitsync/nutrition/infrastructure/NutritionConfiguration.java)
-- [`SearchFoodsHandler`](../backend/src/main/java/com/fitsync/nutrition/application/SearchFoodsHandler.java)
+- [`SearchFoodsHandler`](../backend/src/main/java/com/fitsync/nutrition/application/SearchFoodsHandler.java),
+  [`ImportFoodsHandler`](../backend/src/main/java/com/fitsync/nutrition/application/ImportFoodsHandler.java)
 
 ### Tests
 - [`OpenFoodFactsAdapterTest`](../backend/src/test/java/com/fitsync/nutrition/infrastructure/OpenFoodFactsAdapterTest.java): against a fake server,

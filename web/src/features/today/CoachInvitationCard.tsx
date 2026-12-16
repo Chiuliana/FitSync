@@ -22,7 +22,8 @@ export function CoachInvitationCard() {
       <div className="flex flex-1 flex-col gap-[3px]">
         <b className="text-sm">Coach invitation</b>
         <span className="text-[13px] leading-[1.4] text-muted">
-          {coach} ({invitation.coachEmail}) wants to coach you: plans, progress and your suggestions.
+          {coach} ({invitation.coachEmail}) wants to coach you. If you accept, they see your weight, workouts and
+          nutrition, assign your plans and review your suggestions. You can end it at any time on your profile.
         </span>
         {answer.error && <p role="alert" className="text-sm text-danger">{answer.error.message}</p>}
         <span className="mt-1.5 flex gap-2">

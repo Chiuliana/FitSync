@@ -8,7 +8,10 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** GDPR (FR-30): the user's notifications and notification preferences. */
+/**
+ * GDPR (FR-30): the user's notifications and notification preferences. Other people's notifications that contain the
+ * user's email go too: what they announce (the coach's plan, the creator's challenge) is deleted with the account.
+ */
 @Component
 class NotificationPersonalData implements PersonalData {
 
@@ -35,7 +38,8 @@ class NotificationPersonalData implements PersonalData {
 
     @Override
     public void erase(UUID userId) {
-        jdbc.sql("DELETE FROM notification.notification WHERE recipient_id = ?").param(userId).update();
+        jdbc.sql("DELETE FROM notification.notification WHERE recipient_id = ? OR mentioned_user_id = ?")
+                .params(userId, userId).update();
         jdbc.sql("DELETE FROM notification.notification_preference WHERE user_id = ?").param(userId).update();
     }
 }

@@ -45,7 +45,7 @@ class NotificationListeners {
         return listener(PlanAssigned.class, event -> notify(event.clientId(), NotificationType.NEW_PLAN,
                 "New plan from your coach",
                 emailOf(event.coachId()) + " assigned you a new plan, starting on " + event.startDate()
-                        + ". Open FitSync to see it."));
+                        + ". Open FitSync to see it.", event.coachId()));
     }
 
     @Bean
@@ -80,7 +80,7 @@ class NotificationListeners {
             var creator = emailOf(event.creatorId());
             notify(event.invitedId(), NotificationType.CHALLENGE_INVITATION, "Challenge invitation from " + creator,
                     creator + " invited you to a challenge: " + event.workouts() + " workouts in " + event.days()
-                            + " days, starting on " + event.startDate() + ". Join it in FitSync.");
+                            + " days, starting on " + event.startDate() + ". Join it in FitSync.", event.creatorId());
         });
     }
 
@@ -97,7 +97,12 @@ class NotificationListeners {
     }
 
     private void notify(UUID userId, NotificationType type, String title, String body) {
-        commands.dispatch(new NotifyCommand(userId, type, shorten(title, Notification.MAX_TITLE), body));
+        notify(userId, type, title, body, null);
+    }
+
+    /** {@code mentioned}: the person whose email the text contains. */
+    private void notify(UUID userId, NotificationType type, String title, String body, UUID mentioned) {
+        commands.dispatch(new NotifyCommand(userId, type, shorten(title, Notification.MAX_TITLE), body, mentioned));
     }
 
     private String emailOf(UUID userId) {

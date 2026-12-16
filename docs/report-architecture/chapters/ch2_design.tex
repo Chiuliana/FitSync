@@ -209,7 +209,8 @@ Deoarece nginx servește atât fișierele, cât și API-ul, browserul vede o sin
 CORS. Serverul așteaptă ca baza de date să accepte conexiuni înainte de a porni, iar migrările rulează automat. La prima
 pornire sunt încărcate datele demonstrative.
 
-Serverul nu păstrează sesiuni în memorie: identitatea utilizatorului vine din token la fiecare cerere. Aceasta ar
+Serverul nu păstrează sesiuni în memorie: identitatea utilizatorului vine din token la fiecare cerere, iar
+starea contului, din baza de date. Aceasta ar
 permite, în principiu, mai multe copii ale aplicației. Două elemente ar trebui însă adaptate înainte: limitarea
 e-mailurilor, ținută în memorie, și sarcina programată a provocărilor, care ar rula în fiecare copie. Pentru un
 singur server, ambele soluții sunt corecte și mai simple.

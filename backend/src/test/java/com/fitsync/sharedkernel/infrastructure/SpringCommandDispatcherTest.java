@@ -2,10 +2,12 @@ package com.fitsync.sharedkernel.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitsync.sharedkernel.Command;
 import com.fitsync.sharedkernel.CommandHandler;
 import com.fitsync.sharedkernel.Result;
+import java.sql.SQLException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.TransactionStatus;
@@ -126,6 +128,49 @@ class SpringCommandDispatcherTest {
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(transactions.lastStatus.isRollbackOnly()).isTrue();
+    }
+
+    @Test
+    void runsTheCommandOnceMoreWhenASimultaneousOneStoredTheSameThingFirst() {
+        var handler = new FailingHandler(new SQLException("duplicate key", "23505"), 1);
+
+        assertThat(dispatcherWith(handler).dispatch(new AddSet(8))).isEqualTo("stored at run 2");
+    }
+
+    @Test
+    void givesUpAfterTheSecondRunAndNeverRepeatsOtherFailures() {
+        var duplicates = new FailingHandler(new SQLException("duplicate key", "23505"), 5);
+        assertThatThrownBy(() -> dispatcherWith(duplicates).dispatch(new AddSet(8))).hasRootCauseMessage("duplicate key");
+        assertThat(duplicates.runs).isEqualTo(2);
+
+        var broken = new FailingHandler(new SQLException("value too long", "22001"), 5);
+        assertThatThrownBy(() -> dispatcherWith(broken).dispatch(new AddSet(8))).hasRootCauseMessage("value too long");
+        assertThat(broken.runs).isEqualTo(1);
+    }
+
+    /** Fails with the given database error the first {@code failures} times. */
+    private static final class FailingHandler implements CommandHandler<AddSet, String> {
+        private final SQLException error;
+        private final int failures;
+        private int runs;
+
+        FailingHandler(SQLException error, int failures) {
+            this.error = error;
+            this.failures = failures;
+        }
+
+        @Override
+        public Class<AddSet> commandType() {
+            return AddSet.class;
+        }
+
+        @Override
+        public String handle(AddSet command) {
+            if (++runs <= failures) {
+                throw new IllegalStateException(error);
+            }
+            return "stored at run " + runs;
+        }
     }
 
     @Test

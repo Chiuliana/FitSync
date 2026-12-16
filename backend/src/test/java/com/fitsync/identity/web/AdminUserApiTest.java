@@ -72,6 +72,27 @@ class AdminUserApiTest {
     }
 
     @Test
+    void aTokenStopsWorkingAtOnceWhenTheAccountIsSuspendedOrItsRoleChanges() throws Exception {
+        String adminToken = token(admin().email());
+        var dan = register("CLIENT");
+        String asClient = token(dan.email());
+        friends(asClient).andExpect(status().isOk());
+
+        change(adminToken, dan.id(), """
+                {"status": "SUSPENDED"}""").andExpect(status().isOk());
+        friends(asClient).andExpect(status().isUnauthorized());
+        change(adminToken, dan.id(), """
+                {"status": "ACTIVE"}""").andExpect(status().isOk());
+        friends(asClient).andExpect(status().isOk());
+
+        change(adminToken, dan.id(), """
+                {"role": "COACH"}""").andExpect(status().isOk());
+        friends(asClient).andExpect(status().isUnauthorized());                       // it still says CLIENT
+        mvc.perform(get("/api/v1/coach/clients").header("Authorization", "Bearer " + token(dan.email())))
+                .andExpect(status().isOk());                                          // a new one says COACH
+    }
+
+    @Test
     void refusesSelfChangesUnknownValuesUnknownUsersAndNonAdministrators() throws Exception {
         var admin = admin();
         String adminToken = token(admin.email());
@@ -87,6 +108,10 @@ class AdminUserApiTest {
                 {"role": "COACH"}""").andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + token(dan.email())))
                 .andExpect(status().isForbidden());
+    }
+
+    private ResultActions friends(String token) throws Exception {
+        return mvc.perform(get("/api/v1/friends").header("Authorization", "Bearer " + token));
     }
 
     private Account admin() {
