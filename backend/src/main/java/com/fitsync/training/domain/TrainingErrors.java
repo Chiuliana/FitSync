@@ -37,6 +37,10 @@ public final class TrainingErrors {
             new DomainError("training.set.warmup-too-heavy",
                     "A warm-up set must be lighter than the heaviest working set of the exercise");
 
+    public static final DomainError SET_LIGHTER_THAN_WARMUP =
+            new DomainError("training.set.lighter-than-warmup",
+                    "A warm-up set of this exercise is as heavy as this working set or heavier; correct the warm-up first");
+
     public static final DomainError SET_REPS_INVALID =
             new DomainError("training.set.reps.invalid", "Reps must be a whole number from 1 to " + Reps.MAX);
 

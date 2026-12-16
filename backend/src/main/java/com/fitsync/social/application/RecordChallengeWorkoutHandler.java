@@ -7,8 +7,8 @@ import java.time.Clock;
 import java.time.LocalDate;
 
 /**
- * FR-22: counts a completed workout in each active challenge of the client. Whether it counts is each challenge's
- * decision: only while it is active (State pattern), only for someone who joined, and only between its dates.
+ * FR-22: counts a completed workout in each challenge of the client that has started. Whether it counts is each
+ * challenge's decision: not once it is over (State pattern), only for someone who joined, only between its dates.
  */
 public final class RecordChallengeWorkoutHandler implements CommandHandler<RecordChallengeWorkoutCommand, Integer> {
 
@@ -31,7 +31,7 @@ public final class RecordChallengeWorkoutHandler implements CommandHandler<Recor
         var user = new UserId(command.userId());
         var day = LocalDate.ofInstant(command.completedAt(), clock.getZone());
         int counted = 0;
-        for (var challenge : challenges.findActiveByUser(user)) {
+        for (var challenge : challenges.findStartedByUser(user, day)) {
             if (challenge.recordWorkout(user, day)) {
                 challenges.save(challenge);
                 counted++;

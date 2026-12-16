@@ -92,12 +92,15 @@ class ChallengeStateTest {
 
     @ParameterizedTest
     @EnumSource(ChallengeStatus.class)
-    void workoutsCountOnlyWhileActive(ChallengeStatus status) {
+    void workoutsCountFromTheStartDateUntilTheChallengeIsOver(ChallengeStatus status) {
         var challenge = in(status);
+        // On the start date the job may not have run yet, so a draft or an inviting challenge counts too.
+        boolean over = status == ChallengeStatus.FINISHED || status == ChallengeStatus.CANCELLED;
 
-        assertThat(challenge.recordWorkout(ANA, START)).isEqualTo(status == ChallengeStatus.ACTIVE);  // Ana is in every stage
-        assertThat(challenge.participant(ANA).orElseThrow().workouts())
-                .isEqualTo(status == ChallengeStatus.ACTIVE ? 1 : 0);
+        assertThat(challenge.recordWorkout(ANA, START.minusDays(1))).isFalse();
+        assertThat(challenge.recordWorkout(ANA, START)).isEqualTo(!over);             // Ana is in every stage
+        assertThat(challenge.recordWorkout(EVE, START)).isFalse();                    // Eve has not joined
+        assertThat(challenge.participant(ANA).orElseThrow().workouts()).isEqualTo(over ? 0 : 1);
     }
 
     /** A challenge in the given stage: Ana created it, Dan joined, Eve is invited (not in a draft: nobody is). */

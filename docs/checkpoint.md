@@ -21,7 +21,7 @@ Whole build: 808 backend tests and 99 web tests, 0 failures.
 | 2 | Prototype | `PlanTemplatePrototypeTest` | 4 |
 | 3 | Factory Method | `NotificationSenderCreatorTest` | 3 |
 | 4 | Abstract Factory | `ProfileClientGoalsTest` | 2 |
-| 5 | Composite | `RecipeTest` | 12 |
+| 5 | Composite | `RecipeTest` | 13 |
 | 6 | Proxy (protection) | `PrivacyProgressProxyTest` | 9 |
 | 7 | Adapter | `OpenFoodFactsAdapterTest` | 9 |
 | 8 | Facade | `DashboardFacadeTest` | 2 |
@@ -30,7 +30,7 @@ Whole build: 808 backend tests and 99 web tests, 0 failures.
 | 11 | Observer | `DomainEventRouterTest` | 8 |
 | 12 | State | `ChallengeStateTest` | 11 |
 | 13 | Command | `CommandHistoryTest` | 6 |
-| 14 | Chain of Responsibility | `SetValidationRulesTest` | 8 |
+| 14 | Chain of Responsibility | `SetValidationRulesTest` | 10 |
 | 15 | Template Method | `ReportGeneratorTest` | 4 |
 
 ## Decisions recorded at the checkpoint

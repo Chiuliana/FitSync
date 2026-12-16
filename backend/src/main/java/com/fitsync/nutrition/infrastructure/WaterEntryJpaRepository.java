@@ -9,4 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface WaterEntryJpaRepository extends JpaRepository<WaterEntryJpaEntity, UUID> {
 
     List<WaterEntryJpaEntity> findByOwnerIdAndLogDateOrderByLoggedAtAsc(UUID ownerId, LocalDate logDate);
+
+    List<WaterEntryJpaEntity> findByOwnerIdAndLogDateBetweenOrderByLoggedAtAsc(UUID ownerId, LocalDate from, LocalDate to);
 }

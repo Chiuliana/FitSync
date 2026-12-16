@@ -222,6 +222,20 @@ class NutritionLogHandlersTest {
         assertThat(logMeal.handle(command)).isEqualTo(Result.failure(error));
     }
 
+    @Test
+    void severalDaysAreTheSameAsEachDayAloneEmptyOnesIncluded() {
+        logWater.handle(new LogWaterCommand(ANA, TODAY.minusDays(2), 250));
+        logWater.handle(new LogWaterCommand(ANA, TODAY, 500));
+
+        var days = getDay.handle(new GetNutritionDaysQuery(ANA, TODAY.minusDays(2), TODAY));
+
+        assertThat(days).extracting(NutritionDayView::date)
+                .containsExactly(TODAY.minusDays(2), TODAY.minusDays(1), TODAY);
+        assertThat(days).extracting(NutritionDayView::waterMl).containsExactly(250, 0, 500);
+        assertThat(days).allSatisfy(day ->
+                assertThat(day).isEqualTo(getDay.handle(new GetNutritionDayQuery(ANA, day.date()))));
+    }
+
     private static LogMealCommand food(String type, UUID foodId, String grams) {
         return new LogMealCommand(ANA, TODAY, type, foodId, null, grams == null ? null : new BigDecimal(grams), null);
     }
@@ -242,6 +256,12 @@ class NutritionLogHandlersTest {
         public List<MealEntry> findByOwnerAndDate(ClientId owner, LogDate date) {
             return stored.stream().filter(e -> e.ownerId().equals(owner) && e.date().equals(date)).toList();
         }
+
+        @Override
+        public List<MealEntry> findByOwnerBetween(ClientId owner, LogDate from, LogDate to) {
+            return stored.stream().filter(e -> e.ownerId().equals(owner) && !e.date().value().isBefore(from.value())
+                    && !e.date().value().isAfter(to.value())).toList();
+        }
     }
 
     private static final class InMemoryWater implements WaterEntryRepository {
@@ -255,6 +275,12 @@ class NutritionLogHandlersTest {
         @Override
         public List<WaterEntry> findByOwnerAndDate(ClientId owner, LogDate date) {
             return stored.stream().filter(e -> e.ownerId().equals(owner) && e.date().equals(date)).toList();
+        }
+
+        @Override
+        public List<WaterEntry> findByOwnerBetween(ClientId owner, LogDate from, LogDate to) {
+            return stored.stream().filter(e -> e.ownerId().equals(owner) && !e.date().value().isBefore(from.value())
+                    && !e.date().value().isAfter(to.value())).toList();
         }
     }
 

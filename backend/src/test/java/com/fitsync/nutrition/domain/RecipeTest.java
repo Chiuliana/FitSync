@@ -49,6 +49,17 @@ class RecipeTest {
     }
 
     @Test
+    void aRecipeMayNotWeighMoreThanAnAmountCan() {
+        var batch = recipe("Batch", new FoodPortion(OATS, Grams.of("6000")));
+
+        assertThat(batch.add(new FoodPortion(MILK, Grams.of("4000.01"))))
+                .isEqualTo(Result.failure(NutritionErrors.RECIPE_TOO_HEAVY));
+        assertThat(batch.weight()).isEqualTo(Grams.of("6000"));                      // a refusal changes nothing
+        assertThat(batch.add(new FoodPortion(MILK, Grams.of("4000"))).isSuccess()).isTrue();
+        assertThat(batch.weight()).isEqualTo(Grams.of("10000"));
+    }
+
+    @Test
     void aSubRecipeIsAddedUpThroughItsOwnParts() {
         var bowl = Recipe.create(RecipeId.newId(), ANA, "Protein breakfast bowl");
         bowl.add(new RecipePortion(porridge(), Grams.of("180")));    // half of the 360 g porridge

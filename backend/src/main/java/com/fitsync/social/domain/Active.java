@@ -5,8 +5,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * <b>State pattern – a Concrete State.</b> Under way: the only stage in which workouts count. Nobody can be invited,
- * join or call it off any more; it ends when its end date has passed.
+ * <b>State pattern – a Concrete State.</b> Under way: workouts count, and nobody can be invited, join or
+ * call it off any more; it ends when its end date has passed.
  */
 final class Active implements ChallengeState {
 
@@ -18,12 +18,7 @@ final class Active implements ChallengeState {
     /** Counts a workout of someone who joined, done between the start and the end date (both included). */
     @Override
     public boolean recordWorkout(Challenge challenge, UserId user, LocalDate day) {
-        if (day.isBefore(challenge.startDate()) || day.isAfter(challenge.endDate())) {
-            return false;
-        }
-        var participant = challenge.participant(user).filter(ChallengeParticipant::hasJoined);
-        participant.ifPresent(ChallengeParticipant::countWorkout);
-        return participant.isPresent();
+        return challenge.countWorkout(user, day);
     }
 
     @Override

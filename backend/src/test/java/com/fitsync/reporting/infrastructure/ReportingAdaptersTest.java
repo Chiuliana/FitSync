@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitsync.identity.contracts.ClientProfile;
 import com.fitsync.metrics.contracts.BodyWeightPoint;
 import com.fitsync.nutrition.contracts.NutritionDaySummary;
+import com.fitsync.nutrition.contracts.NutritionDays;
+import com.fitsync.reporting.domain.NutritionDay;
 import com.fitsync.reporting.domain.Period;
 import com.fitsync.reporting.domain.UserId;
 import com.fitsync.reporting.domain.WorkoutDone;
@@ -46,9 +48,18 @@ class ReportingAdaptersTest {
     void theOtherModulesAreTranslatedFieldByField() {
         var weights = new ReportingWeightLog((client, from, to) -> List.of(
                 new BodyWeightPoint(from, new BigDecimal("80.0"), new BigDecimal("80.4"))));
-        var nutrition = new ReportingNutritionLog((client, date) -> new NutritionDaySummary(date, 2,
-                new BigDecimal("1500"), new BigDecimal("100"), new BigDecimal("150"), new BigDecimal("50"), 1200,
-                2000, 2500));
+        var nutrition = new ReportingNutritionLog(new NutritionDays() {
+            @Override
+            public NutritionDaySummary day(UUID client, LocalDate date) {
+                return new NutritionDaySummary(date, 2, new BigDecimal("1500"), new BigDecimal("100"),
+                        new BigDecimal("150"), new BigDecimal("50"), 1200, 2000, 2500);
+            }
+
+            @Override
+            public List<NutritionDaySummary> days(UUID client, LocalDate from, LocalDate to) {
+                return List.of(day(client, from), day(client, to));
+            }
+        });
         var goals = new ReportingGoalLookup(user -> user.equals(ANA) ? Optional.of(new ClientProfile(ANA,
                 LocalDate.parse("1995-05-05"), "FEMALE", 168, "MODERATE", "CUT")) : Optional.empty());
         var coaching = new ReportingCoachRelation((coach, client) -> coach.equals(ANA));
@@ -59,6 +70,8 @@ class ReportingAdaptersTest {
         assertThat(day.meals()).isEqualTo(2);
         assertThat(day.targetKcal()).isEqualTo(2000);
         assertThat(day.targetWaterMl()).isEqualTo(2500);
+        assertThat(nutrition.daysIn(CLIENT, DEC_21_TO_22)).extracting(NutritionDay::date)
+                .containsExactly(DEC_21_TO_22.from(), DEC_21_TO_22.to());
         assertThat(goals.goalOf(CLIENT)).hasValue("CUT");
         assertThat(goals.goalOf(new UserId(UUID.randomUUID()))).isEmpty();
         assertThat(coaching.isActiveCoachOf(CLIENT, new UserId(UUID.randomUUID()))).isTrue();

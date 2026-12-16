@@ -46,6 +46,14 @@ class JpaMealEntryRepository implements MealEntryRepository {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<MealEntry> findByOwnerBetween(ClientId owner, LogDate from, LogDate to) {
+        return jpa.findByOwnerIdAndLogDateBetweenOrderByLoggedAtAsc(owner.value(), from.value(), to.value()).stream()
+                .map(JpaMealEntryRepository::toDomain)
+                .toList();
+    }
+
     private static MealEntry toDomain(MealEntryJpaEntity row) {
         return MealEntry.reconstitute(new MealEntryId(row.getId()), new ClientId(row.getOwnerId()),
                 new LogDate(row.getLogDate()), MealType.valueOf(row.getMealType()),

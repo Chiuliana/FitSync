@@ -52,7 +52,7 @@ public abstract class ReportGenerator {
     /** Step 3, the same for every report: one read per module for the whole period. */
     private ClientHistory read(UserId client, Period period) {
         return new ClientHistory(period, workouts.completedIn(client, period), weights.weighInsIn(client, period),
-                period.days().stream().map(day -> nutrition.day(client, day)).toList());
+                nutrition.daysIn(client, period));
     }
 
     /** WEEKLY, MONTHLY or COACH_CLIENT. */

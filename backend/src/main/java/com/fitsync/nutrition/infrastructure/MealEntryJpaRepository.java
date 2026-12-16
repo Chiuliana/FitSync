@@ -9,4 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface MealEntryJpaRepository extends JpaRepository<MealEntryJpaEntity, UUID> {
 
     List<MealEntryJpaEntity> findByOwnerIdAndLogDateOrderByLoggedAtAsc(UUID ownerId, LocalDate logDate);
+
+    List<MealEntryJpaEntity> findByOwnerIdAndLogDateBetweenOrderByLoggedAtAsc(UUID ownerId, LocalDate from, LocalDate to);
 }

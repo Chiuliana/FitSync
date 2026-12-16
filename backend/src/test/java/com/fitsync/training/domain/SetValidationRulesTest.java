@@ -64,11 +64,27 @@ class SetValidationRulesTest {
     }
 
     @Test
-    void warmupsBeforeAnyWorkingSetAndWorkingSetsAlwaysPass() {
+    void theOrderOfTheSetsDoesNotMatter() {
         var rule = new WarmupLighterRule();
 
-        assertThat(rule.check(warmup("60"), context(BENCH, warmup("40")))).isEmpty();
-        assertThat(rule.check(working("60"), context(BENCH, working("100")))).isEmpty();
+        assertThat(rule.check(working("60"), context(BENCH, warmup("100")))).isPresent();
+        assertThat(rule.check(working("100"), context(BENCH, warmup("100")))).isPresent();
+        assertThat(rule.check(working("100"), context(BENCH, warmup("60"), warmup("80")))).isEmpty();
+        // a lighter back-off set is fine: the heaviest working set is still above the warm-up
+        assertThat(rule.check(working("60"), context(BENCH, warmup("80"), working("100")))).isEmpty();
+    }
+
+    @Test
+    void warmupsBeforeAnyWorkingSetPass() {
+        assertThat(new WarmupLighterRule().check(warmup("60"), context(BENCH, warmup("40")))).isEmpty();
+    }
+
+    @Test
+    void aBodyweightWarmupWithoutAddedWeightAlwaysPasses() {
+        var rule = new WarmupLighterRule();
+
+        assertThat(rule.check(working("0"), context(PULL_UP, warmup("0")))).isEmpty();
+        assertThat(rule.check(warmup("0"), context(PULL_UP, working("0")))).isEmpty();
     }
 
     // --- SetValidationContext

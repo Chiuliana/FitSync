@@ -103,8 +103,11 @@ class JpaChallengeRepositoryTest {
                 .contains(dueDraft.id()).doesNotContain(started.id(), later.id());
         assertThat(challenges.findActive()).extracting(Challenge::id)
                 .contains(started.id()).doesNotContain(dueDraft.id(), later.id());
-        assertThat(challenges.findActiveByUser(dan)).extracting(Challenge::id).containsExactly(started.id());
-        assertThat(challenges.findActiveByUser(eve)).isEmpty();
+        assertThat(challenges.findStartedByUser(dan, START)).extracting(Challenge::id).containsExactly(started.id());
+        assertThat(challenges.findStartedByUser(dan, START.minusDays(1))).isEmpty();
+        assertThat(challenges.findStartedByUser(ana, START)).extracting(Challenge::id)
+                .containsExactlyInAnyOrder(dueDraft.id(), started.id());                   // the job has not run yet
+        assertThat(challenges.findStartedByUser(eve, START)).isEmpty();
     }
 
     private Challenge newChallenge(UserId creator, Instant createdAt) {
