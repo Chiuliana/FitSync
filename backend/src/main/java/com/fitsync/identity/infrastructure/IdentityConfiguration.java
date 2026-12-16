@@ -60,8 +60,8 @@ class IdentityConfiguration {
     }
 
     @Bean
-    UpdateProfileHandler updateProfileHandler(ProfileRepository profiles, Clock clock) {
-        return new UpdateProfileHandler(profiles, clock);
+    UpdateProfileHandler updateProfileHandler(ProfileRepository profiles, DomainEventDispatcher events, Clock clock) {
+        return new UpdateProfileHandler(profiles, events, clock);
     }
 
     @Bean

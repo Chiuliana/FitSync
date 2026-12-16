@@ -1,6 +1,7 @@
 package com.fitsync.identity.domain;
 
 import com.fitsync.sharedkernel.AggregateRoot;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
 
@@ -31,6 +32,19 @@ public final class Profile extends AggregateRoot<UserId> {
     public static Profile of(UserId userId, BirthDate birthDate, Sex sex, Height height,
                              ActivityLevel activityLevel, Goal goal) {
         return new Profile(userId, birthDate, sex, height, activityLevel, goal);
+    }
+
+    /**
+     * The profile that replaces this one when the user fills it in again. Records {@link GoalChanged} when the goal is
+     * another one, because other modules keep results worked out from it.
+     */
+    public Profile replaceWith(BirthDate birthDate, Sex sex, Height height, ActivityLevel activityLevel, Goal goal,
+                               Instant now) {
+        var replacement = new Profile(id(), birthDate, sex, height, activityLevel, goal);
+        if (goal != this.goal) {
+            replacement.registerEvent(new GoalChanged(id(), goal, now));
+        }
+        return replacement;
     }
 
     public UserId userId() {

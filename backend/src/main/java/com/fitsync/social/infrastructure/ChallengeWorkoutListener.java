@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Listens to Training's public {@code WorkoutCompleted} (an observer, pattern 11) and turns it into a Social command
- * (ADR 0004), so challenge workouts are counted without Training knowing that Social exists. It runs in the same
- * transaction as the completion.
+ * (ADR 0004), so challenge workouts are counted without Training knowing that Social exists. It runs
+ * after the completion is saved, in its own transaction.
  */
 @Component
 class ChallengeWorkoutListener implements DomainEventHandler<WorkoutCompleted> {

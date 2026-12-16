@@ -73,6 +73,22 @@ class NotificationApiTest {
     }
 
     @Test
+    void anInviterWithAVeryLongEmailGetsAShortenedTitle() throws Exception {
+        var ana = register("a".repeat(60) + "@" + "long-domain.".repeat(6) + UUID.randomUUID() + ".com");
+        var dan = friendOf(ana);
+        String challenge = JsonPath.read(body(send(ana, "/api/v1/challenges", """
+                {"workouts": 12, "days": 30, "startDate": "%s"}""".formatted(LocalDate.now(ZoneOffset.UTC).plusDays(3)))),
+                "$.id");
+
+        send(ana, "/api/v1/challenges/" + challenge + "/invitations", """
+                {"friendId": "%s"}""".formatted(dan.id())).andExpect(status().isOk());
+
+        String title = JsonPath.read(body(mvc.perform(get(NOTIFICATIONS)
+                .header("Authorization", "Bearer " + dan.token()))), "$[0].title");
+        assertThat(title).startsWith("Challenge invitation from aaa").endsWith("…").hasSize(120);
+    }
+
+    @Test
     void onlyTheRecipientMarksANotificationRead() throws Exception {
         var ana = register();
         var dan = friendOf(ana);
@@ -161,7 +177,10 @@ class NotificationApiTest {
     }
 
     private Account register() throws Exception {
-        String email = "user-" + UUID.randomUUID() + "@example.com";
+        return register("user-" + UUID.randomUUID() + "@example.com");
+    }
+
+    private Account register(String email) throws Exception {
         String credentials = """
                 {"email": "%s", "password": "gym-2026", "role": "CLIENT"}""".formatted(email);
         String id = JsonPath.read(body(mvc.perform(post("/api/v1/auth/register")

@@ -7,15 +7,16 @@ granițele, ce rezultate au dat testele și măsurătorile, cum poate fi demonst
 \section{Verificarea automată a arhitecturii}
 
 Regulile din capitolul~\ref{ch:design} sunt scrise ca teste obișnuite, care rulează la fiecare compilare și la fiecare
-modificare trimisă în repository. Există șapte asemenea teste, împărțite în două clase.
+modificare trimisă în repository. Există opt asemenea teste, împărțite în două clase.
 
 \cod{ModularityTests} folosește Spring Modulith. Primul test verifică faptul că niciun modul nu folosește pachetele
 interne ale altuia și că nu există cicluri. Al doilea confirmă lista exactă a modulelor, astfel încât o greșeală de
 scriere în numele unui pachet nu poate crea un modul nou. Al treilea generează diagrame direct din cod.
 
-\cod{LayerRulesTests} folosește ArchUnit \cite{archunit} pentru straturile din interiorul modulelor. Cele patru reguli
+\cod{LayerRulesTests} folosește ArchUnit \cite{archunit} pentru straturile din interiorul modulelor. Cele cinci reguli
 stabilesc că nucleul comun nu conține framework, că domeniul depinde doar de JDK și de nucleul comun, că aplicația
-depinde doar de domeniu și că dependențele sunt orientate spre interior. Listingul~\ref{lst:archunit} prezintă regula
+depinde doar de domeniu, că dependențele sunt orientate spre interior și că evenimentele din \cod{contracts} sunt
+marcate ca publice. Listingul~\ref{lst:archunit} prezintă regula
 domeniului.
 
 \begin{listing}[!htbp]
@@ -53,14 +54,14 @@ Structura hexagonală a permis trei niveluri de teste pentru server:
 \item testele de arhitectură verifică granițele.
 \end{itemize}
 
-Tabelul~\ref{tbl:results} prezintă rezultatele rulării din 14 decembrie 2026.
+Tabelul~\ref{tbl:results} prezintă rezultatele rulării din 16 decembrie 2026. Duratele au fost măsurate pe 14 decembrie.
 
 \begin{table}[H]
 \caption{Rezultatele verificării}\label{tbl:results}
 \begin{tabularx}{\textwidth}{|Y|p{3.6cm}|p{4.2cm}|}
 \hline
 \textbf{Indicator} & \textbf{Țintă} & \textbf{Rezultat} \\ \hline
-Testele serverului & toate trec & 848 din 848 \\ \hline
+Testele serverului & toate trec & 860 din 860 \\ \hline
 Acoperirea liniilor în domeniu & cel puțin 70\% & 98,3\% \\ \hline
 Acoperirea liniilor în aplicație & cel puțin 70\% & 99,4\% \\ \hline
 Înregistrarea unei serii, mediană / percentila 95 & sub 300 ms & 7,5 ms / 10,0 ms \\ \hline
@@ -71,7 +72,7 @@ Tabloul de bord, mediană / percentila 95 & sub 500 ms & 9,2 ms / 14,1 ms \\ \hl
 Duratele au fost măsurate prin nginx, cu 200 de cereri consecutive de fiecare tip, pe un calculator Apple M1 Pro, cu
 toate containerele pe aceeași mașină. Ele nu includ întârzierea unei rețele reale și nici utilizatori simultani, deci
 confirmă că arhitectura nu introduce un cost propriu semnificativ, nu că sistemul suportă un anumit trafic. Finalizarea
-unui antrenament, care traversează mai multe module într-o singură tranzacție, a durat 93 ms la o măsurare unică.
+unui antrenament, care traversează mai multe module, a durat 93 ms la o măsurare unică.
 
 Interfața web are 175 de teste, care trec în orice zi a săptămânii. Lunea, unul dintre ele este omis intenționat,
 deoarece verifică afișarea unei zile anterioare din aceeași săptămână.
@@ -150,9 +151,8 @@ din directorul \cod{web}, cu \cod{npm install} și \cod{npm test}.
 Analiza critică a arhitecturii evidențiază câteva limitări:
 \begin{itemize}
 \item modulele nu pot fi scalate sau instalate separat;
-\item ascultătorii sincroni leagă reușita operației inițiale de reușita tuturor reacțiilor;
-\item e-mailurile trimise după confirmare se pot pierde dacă aplicația se oprește exact în acel moment, deoarece nu
-există un jurnal persistent al mesajelor;
+\item reacțiile altor module și e-mailurile, executate după confirmare, se pot pierde dacă ascultătorul eșuează sau
+aplicația se oprește exact în acel moment, deoarece nu există un jurnal persistent al mesajelor;
 \item limitarea e-mailurilor și sarcina programată presupun o singură copie a serverului;
 \item înregistrarea fără conexiune lipsește, iar tokenurile sunt păstrate în \cod{localStorage};
 \item separarea domeniului de JPA cere scrierea manuală a mapperelor.

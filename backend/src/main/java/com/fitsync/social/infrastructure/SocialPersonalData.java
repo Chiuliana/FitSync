@@ -1,6 +1,8 @@
 package com.fitsync.social.infrastructure;
 
 import com.fitsync.sharedkernel.PersonalData;
+import com.fitsync.social.domain.ChallengeRepository;
+import com.fitsync.social.domain.UserId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,15 +12,18 @@ import org.springframework.stereotype.Component;
 
 /**
  * GDPR (FR-30): friendships, blocks, privacy settings and challenges. Challenges the user created are deleted; in
- * other people's challenges only the user's place goes.
+ * other people's challenges only the user's place goes, through the {@code Challenge} aggregate, which keeps the
+ * remaining participants in order.
  */
 @Component
 class SocialPersonalData implements PersonalData {
 
     private final JdbcClient jdbc;
+    private final ChallengeRepository challenges;
 
-    SocialPersonalData(JdbcClient jdbc) {
+    SocialPersonalData(JdbcClient jdbc, ChallengeRepository challenges) {
         this.jdbc = jdbc;
+        this.challenges = challenges;
     }
 
     @Override
@@ -44,7 +49,11 @@ class SocialPersonalData implements PersonalData {
         jdbc.sql("DELETE FROM social.user_block WHERE blocker_id = ? OR blocked_id = ?").params(userId, userId).update();
         jdbc.sql("DELETE FROM social.privacy_setting WHERE user_id = ?").param(userId).update();
         jdbc.sql("DELETE FROM social.challenge WHERE creator_id = ?").param(userId).update();       // places cascade
-        jdbc.sql("DELETE FROM social.challenge_participant WHERE user_id = ?").param(userId).update();
+        var user = new UserId(userId);
+        for (var challenge : challenges.findByUser(user)) {
+            challenge.removeDeletedUser(user);
+            challenges.save(challenge);
+        }
     }
 
     private List<Map<String, Object>> rows(String sql, UUID userId) {

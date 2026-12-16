@@ -90,6 +90,25 @@ class DailyTargetApiTest {
     }
 
     @Test
+    void aNewGoalRecalculatesTheTargetWithTheFormulaTheClientChose() throws Exception {
+        String ana = logIn("CLIENT");
+        fillInProfile(ana, "CUT");
+        logWeight(ana, "60");
+        setTarget(ana, """
+                {"formula": "KATCH_MCARDLE", "bodyFatPercent": 25}""")
+                .andExpect(jsonPath("$.kcal").value(1664));                   // 2080 × 0.8
+
+        fillInProfile(ana, "BULK");
+
+        mvc.perform(get(TARGET).header("Authorization", "Bearer " + ana))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.goal").value("BULK"))
+                .andExpect(jsonPath("$.formula").value("KATCH_MCARDLE"))
+                .andExpect(jsonPath("$.bodyFatPercent").value(25.0))
+                .andExpect(jsonPath("$.kcal").value(2288));                   // 2080 × 1.1
+    }
+
+    @Test
     void theDayShowsWhatIsLeftOfTheTarget() throws Exception {
         String ana = logIn("CLIENT");
         fillInProfile(ana, "MAINTAIN");

@@ -30,8 +30,8 @@ bine înțeles \cite{fowler2015}. Monolitul pe straturi, cu controlere, servicii
 rapid la început, dar orice serviciu poate apela orice repository. Cuplarea crește fără ca cineva să observe.
 
 A fost ales \textbf{monolitul modular}: o singură aplicație Spring Boot, împărțită în module care comunică numai prin
-contracte publice. Un antrenament finalizat poate salva recordurile, sugestiile și progresul provocărilor într-o
-singură tranzacție, iar întregul sistem pornește cu o comandă. Figura~\ref{fig:components} prezintă rezultatul.
+contracte publice. Un antrenament finalizat, recordurile și sugestiile se salvează într-o singură
+tranzacție locală, celelalte module reacționează imediat după ea, iar întregul sistem pornește cu o comandă. Figura~\ref{fig:components} prezintă rezultatul.
 
 \figura{width=0.92\linewidth}{diagrams/png/components.png}{fig:components}{Componentele sistemului FitSync}
 
@@ -142,12 +142,13 @@ framework-ul în domeniu și în stratul de aplicație. O bibliotecă de tip med
 ascuns șabloanele Command și Observer. Soluția aleasă definește interfețe proprii în \cod{sharedkernel} și folosește
 Spring doar ca transport, în spatele lor. Costul este de aproximativ o sută de linii de cod propriu, acoperite de teste.
 
-Evenimentele sunt livrate \textbf{sincron, în aceeași tranzacție}. Consecința este consistența imediată: după răspunsul
-serverului, recordurile, sugestiile și provocările sunt deja actualizate, iar o eroare anulează totul. Dezavantajul este
-că un ascultător lent sau defect afectează operația inițială. Din acest motiv, singurul efect asupra unui sistem extern
-lent, trimiterea e-mailurilor, are loc după confirmarea tranzacției. Dacă un modul ar fi extras într-un serviciu
-separat, transportul ar fi înlocuit cu un broker de mesaje, iar consistența ar deveni întârziată; contractele ar rămâne
-aceleași.
+Livrarea depinde de tipul evenimentului. \textbf{Evenimentele interne} sunt livrate sincron, în aceeași tranzacție:
+antrenamentul, recordurile și sugestiile se salvează împreună sau deloc. \textbf{Evenimentele publice}, marcate prin
+interfața \cod{PublicEvent}, sunt livrate numai după confirmarea tranzacției, iar fiecare ascultător lucrează în
+propria tranzacție. Un modul defect nu poate anula astfel operația altui modul: eroarea este înregistrată în jurnal, iar
+antrenamentul rămâne salvat. Prețul este că reacția pierdută nu se reia automat. Livrarea are loc înainte de răspunsul
+serverului, deci clientul vede provocările deja actualizate. Dacă un modul ar fi extras într-un serviciu separat,
+transportul ar fi înlocuit cu un broker de mesaje, iar contractele ar rămâne aceleași.
 
 \section{Arhitectura datelor}
 

@@ -1,6 +1,6 @@
 package com.fitsync.social.contracts;
 
-import com.fitsync.sharedkernel.DomainEvent;
+import com.fitsync.sharedkernel.PublicEvent;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -11,7 +11,7 @@ import java.util.UUID;
  * domain event, JDK types only. First reader: Notification ("challenge invitation", FR-24).
  */
 public record ChallengeInvited(UUID challengeId, UUID creatorId, UUID invitedId, int workouts, int days,
-                               LocalDate startDate, Instant occurredOn) implements DomainEvent {
+                               LocalDate startDate, Instant occurredOn) implements PublicEvent {
 
     public ChallengeInvited {
         Objects.requireNonNull(challengeId, "challengeId must not be null");
