@@ -76,6 +76,8 @@ class MyDataApiTest {
                 {"password": "gym-2026"}""").andExpect(status().isNoContent());
 
         assertThat(count("identity.user_account", "id", ana.id())).isZero();
+        mvc.perform(get("/api/v1/friends").header("Authorization", "Bearer " + ana.token()))
+                .andExpect(status().isUnauthorized());                                  // her token went with her
         assertThat(count("metrics.body_weight", "owner_id", ana.id())).isZero();
         assertThat(count("nutrition.water_entry", "owner_id", ana.id())).isZero();
         assertThat(count("social.privacy_setting", "user_id", ana.id())).isZero();
@@ -101,6 +103,23 @@ class MyDataApiTest {
         assertThat(count("coaching.coach_client", "client_id", client.id())).isZero();
         assertThat(count("metrics.body_weight", "owner_id", client.id())).isEqualTo(1);
         mvc.perform(get("/api/v1/me/data")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aDeletedUsersEmailDisappearsFromOtherPeoplesNotifications() throws Exception {
+        var ana = register("CLIENT");
+        var dan = friendOf(ana);
+        String challenge = JsonPath.read(body(send(ana, post("/api/v1/challenges"), """
+                {"workouts": 3, "days": 7, "startDate": "%s"}""".formatted(LocalDate.now().plusDays(3)))), "$.id");
+        send(ana, post("/api/v1/challenges/" + challenge + "/invitations"), """
+                {"friendId": "%s"}""".formatted(dan.id())).andExpect(status().isOk());
+        assertThat(count("notification.notification", "recipient_id", dan.id())).isEqualTo(1);
+
+        send(ana, post("/api/v1/me/delete"), """
+                {"password": "gym-2026"}""").andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notification.notification WHERE title || body LIKE ?",
+                Integer.class, "%" + ana.email() + "%")).isZero();
     }
 
     @Test

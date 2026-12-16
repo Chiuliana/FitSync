@@ -42,7 +42,8 @@ export function PrivacyPage() {
         <h1 className="font-display flex-1 text-2xl font-bold">Privacy</h1>
       </header>
       <p className="text-sm leading-normal text-muted">
-        Choose who sees each type of data. Your coach always sees what you share with “Coach” or wider.
+        Choose who sees each type of data on your profile. A coach you accepted sees your progress in their coaching screens
+        whatever you choose here, until one of you ends the coaching.
       </p>
       {privacy.isError && <p role="alert" className="text-danger">{privacy.error.message}</p>}
       {change.error && <p role="alert" className="text-sm text-danger">{change.error.message}</p>}

@@ -4,11 +4,10 @@ import com.fitsync.nutrition.domain.Food;
 import com.fitsync.nutrition.domain.FoodCatalog;
 import com.fitsync.nutrition.domain.FoodRepository;
 import com.fitsync.nutrition.domain.FoodSearch;
+import com.fitsync.sharedkernel.CommandDispatcher;
 import com.fitsync.sharedkernel.Result;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Finds foods by name (FR-10): first in FitSync's own catalogue, then, when that finds only a few, in the external
@@ -17,10 +16,10 @@ import java.util.Map;
  * The external database is asked only when the local catalogue finds fewer than {@value #ASK_EXTERNAL_BELOW} foods:
  * Open Food Facts allows about 10 searches a minute, and most searches for everyday foods are answered locally.
  * <p>
- * External results are <b>saved</b> in the local catalogue before they are returned. The client gets a FitSync id it
- * can log a meal with, the values stay the same even if the external product changes later, and the next search for
- * the same food is answered locally, without another external call. A product already saved (same external id) is
- * not saved twice.
+ * This handler only reads. External results are <b>saved</b> by a command of their own, {@link ImportFoodsCommand}, so
+ * the write goes through the dispatcher like every other one, in a short transaction that does not include the call to
+ * the external database. The client gets a FitSync id it can log a meal with, the values stay the same even if the
+ * external product changes later, and the next search for the same food is answered locally.
  */
 public final class SearchFoodsHandler {
 
@@ -32,10 +31,12 @@ public final class SearchFoodsHandler {
 
     private final FoodRepository foods;
     private final FoodCatalog external;
+    private final CommandDispatcher commands;
 
-    public SearchFoodsHandler(FoodRepository foods, FoodCatalog external) {
+    public SearchFoodsHandler(FoodRepository foods, FoodCatalog external, CommandDispatcher commands) {
         this.foods = foods;
         this.external = external;
+        this.commands = commands;
     }
 
     public Result<List<FoodView>> handle(SearchFoodsQuery query) {
@@ -48,25 +49,12 @@ public final class SearchFoodsHandler {
             return local;
         }
         List<Food> found = external.search(search, MAX_RESULTS - local.size());
-        Map<String, Food> savedByExternalId = new HashMap<>();
-        foods.findByExternalIds(found.stream().map(SearchFoodsHandler::externalIdOf).toList())
-                .forEach(food -> savedByExternalId.put(externalIdOf(food), food));
-
-        List<Food> results = new ArrayList<>(local);
-        for (Food food : found) {
-            Food stored = savedByExternalId.computeIfAbsent(externalIdOf(food), externalId -> {
-                foods.add(food);
-                return food;
-            });
-            if (!results.contains(stored)) {    // entities are equal when their ids are equal
-                results.add(stored);
-            }
+        if (found.isEmpty()) {
+            return local;
         }
-        return results;
-    }
-
-    private static String externalIdOf(Food food) {
-        return food.externalId().orElseThrow(
-                () -> new IllegalStateException("A food from the external catalogue has no external id: " + food.id()));
+        List<Food> stored = commands.dispatch(new ImportFoodsCommand(found));
+        return Stream.concat(local.stream(), stored.stream())
+                .distinct()                                 // entities are equal when their ids are equal
+                .toList();
     }
 }

@@ -110,6 +110,10 @@ Răspunsul este fie \cod{Visible}, fie \cod{Hidden}, astfel încât „ascuns”
 antrenamente partajează o listă goală, iar unul care le ține private nu partajează nimic. Nivelurile se lărgesc treptat,
 iar orice tip de date începe cu \cod{PRIVATE}.
 
+Ecranele antrenorului nu trec prin proxy, iar aceasta este o decizie, nu o omisiune. Clientul a acceptat invitația
+antrenorului, deci și-a dat acordul, pe care îl poate retrage oricând prin încheierea colaborării. Acele ecrane verifică
+legătura activă înainte de orice citire. Nivelurile de vizibilitate stabilesc ce se vede în profilul clientului.
+
 Comportamentul este vizibil în aplicație. În datele demonstrative, Ana își partajează antrenamentele cu prietenii, dar
 nu și greutatea. Cererea făcută de prietenul ei Dan returnează lista antrenamentelor și valoarea
 \cod{visible: false} pentru greutate.
@@ -167,8 +171,9 @@ class OpenFoodFactsAdapter implements FoodCatalog {
 \end{listing}
 
 Produsele cu date lipsă sau imposibile sunt eliminate, iar orice eroare de rețea devine o listă goală.
-\cod{SearchFoodsHandler} întreabă catalogul extern doar dacă cel local găsește mai puțin de cinci alimente și salvează
-alimentele externe folosite, pentru a nu le cere din nou.
+\cod{SearchFoodsHandler} întreabă catalogul extern doar dacă cel local găsește mai puțin de cinci alimente. El
+numai citește; alimentele externe sunt salvate printr-o comandă separată, \cod{ImportFoodsCommand}, pentru a nu fi
+cerute din nou.
 
 Utilitatea șablonului a fost confirmată în timpul dezvoltării. Vechea adresă de căutare a serviciului răspundea
 frecvent cu eroarea 503, iar proiectul a trecut la un alt serviciu de căutare, cu alt format. S-au modificat numai

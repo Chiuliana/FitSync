@@ -1,6 +1,7 @@
 package com.fitsync.identity.infrastructure;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.fitsync.identity.domain.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -26,7 +27,8 @@ import org.springframework.security.web.SecurityFilterChain;
  *   <li>Open to everyone: registration, login, the health check and the API documentation (NFR-11). The
  *       documentation lists the endpoints, never data; each endpoint still needs its token.</li>
  *   <li>Everything else needs a valid access token in the {@code Authorization: Bearer ...} header:
- *       correct signature, not expired, issued by FitSync. Otherwise the answer is 401.</li>
+ *       correct signature, not expired, issued by FitSync, and the account is still active with the same
+ *       role. Otherwise the answer is 401.</li>
  *   <li>Stateless: no server session; every request carries its own token.</li>
  *   <li>CSRF protection is off because no cookie authenticates the user: a browser never attaches the
  *       {@code Authorization} header by itself, so another site cannot make it send one.</li>
@@ -70,12 +72,18 @@ class SecurityConfiguration {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(JwtProperties properties) {
+    JwtDecoder jwtDecoder(JwtProperties properties, UserRepository users) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(properties.secretKey())
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        // Checks the expiry (with 60 s tolerance for clock differences) and that FitSync issued the token.
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer()));
+        // Checks the expiry (with 60 s tolerance for clock differences) and that FitSync issued the token; only then
+        // that the account is still the one the token describes.
+        var issued = JwtValidators.createDefaultWithIssuer(properties.issuer());
+        var current = new CurrentAccountValidator(users);
+        decoder.setJwtValidator(token -> {
+            var result = issued.validate(token);
+            return result.hasErrors() ? result : current.validate(token);
+        });
         return decoder;
     }
 

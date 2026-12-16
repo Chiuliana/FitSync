@@ -33,8 +33,8 @@ Două facilități moderne ale limbajului au influențat vizibil codul. Înregis
 comenzile și evenimentele. Interfețele \cod{sealed} închid ierarhiile: compilatorul știe că un \cod{Result} este fie
 \cod{Success}, fie \cod{Failure} și semnalează orice caz uitat.
 
-Codul principal al serverului are aproximativ 26~000 de linii Java, iar testele aproximativ 19~400. API-ul expune 77 de
-operații pe 63 de adrese, descrise automat în format OpenAPI. Din această descriere este generată pagina
+Codul principal al serverului are aproximativ 27~000 de linii Java, iar testele aproximativ 19~600. API-ul expune 78 de
+operații pe 64 de adrese, descrise automat în format OpenAPI. Din această descriere este generată pagina
 interactivă Swagger, astfel încât documentația nu poate rămâne în urma codului.
 
 Biblioteca Lombok și bibliotecile de mapare automată nu au fost folosite. Constructorii și maparea scrise manual înseamnă
@@ -73,6 +73,10 @@ Dispecerul are trei responsabilități. Alege singurul handler al comenzii; dac�
 pornească. Deschide tranzacția, astfel încât handlerele nu au nevoie de adnotări Spring. Anulează modificările atât la o
 excepție, cât și la un rezultat de tip \cod{Failure}.
 
+Dispecerul rezolvă și cererile identice sosite simultan, de exemplu două înregistrări cu aceeași adresă. Constrângerea
+de unicitate din baza de date o respinge pe a doua, iar comanda ei este rulată încă o dată. La a doua rulare, handlerul
+găsește datele deja salvate și dă răspunsul obișnuit, nu o eroare de server.
+
 Erorile așteptate nu sunt excepții. O parolă greșită sau o provocare închisă sunt situații normale, descrise printr-un
 \cod{DomainError} cu un cod stabil. Stratul web le traduce în răspunsuri HTTP cu un format unic, iar interfața
 folosește codul pentru a afișa mesajul potrivit. Excepțiile rămân rezervate defectelor din program.
@@ -101,7 +105,8 @@ dorește să plece.
 \cite{rfc7519} valabil 15 minute și un token de reînnoire valabil șapte zile. Cel de-al doilea poate fi folosit o
 singură dată: fiecare reînnoire îl înlocuiește, iar refolosirea unuia vechi revocă întreaga familie de tokenuri. Rotația
 este recomandată pentru clienții publici, cum este o aplicație din browser \cite{rfc9700}. În baza de date se află doar
-rezumatul SHA-256 al tokenului.
+rezumatul SHA-256 al tokenului. La fiecare cerere se verifică și contul: dacă a fost șters, suspendat sau și-a schimbat
+rolul, tokenul nu mai este acceptat, chiar dacă nu a expirat. Costul este o citire după cheia primară.
 
 \pct{Autorizarea} Fiecare operație este protejată după rol, iar identificatorul utilizatorului se ia întotdeauna din
 token, niciodată din cerere. Când un client cere antrenamentul altcuiva, răspunsul este „inexistent”, nu „interzis”,

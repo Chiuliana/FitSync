@@ -22,7 +22,9 @@ import java.net.http.HttpClient;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import com.fitsync.nutrition.application.ImportFoodsHandler;
 import com.fitsync.nutrition.application.SaveFoodHandler;
+import com.fitsync.sharedkernel.CommandDispatcher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -38,8 +40,14 @@ import org.springframework.web.client.RestClient;
 class NutritionConfiguration {
 
     @Bean
-    SearchFoodsHandler searchFoodsHandler(FoodRepository foods, FoodCatalog externalCatalog) {
-        return new SearchFoodsHandler(foods, externalCatalog);
+    SearchFoodsHandler searchFoodsHandler(FoodRepository foods, FoodCatalog externalCatalog,
+                                          CommandDispatcher commands) {
+        return new SearchFoodsHandler(foods, externalCatalog, commands);
+    }
+
+    @Bean
+    ImportFoodsHandler importFoodsHandler(FoodRepository foods) {
+        return new ImportFoodsHandler(foods);
     }
 
     @Bean

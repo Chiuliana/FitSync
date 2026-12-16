@@ -340,22 +340,23 @@ UNION ALL SELECT md5('demo-challenge-open')::uuid, 1, 'a0000000-0000-0000-0000-0
 -- ---------------------------------------------------------------------------------------------------------------
 -- Notification: what Ana's events would have produced (the same titles as NotificationListeners)
 -- ---------------------------------------------------------------------------------------------------------------
-INSERT INTO notification.notification (id, recipient_id, type, title, body, created_at, read_at)
+INSERT INTO notification.notification (id, recipient_id, type, title, body, created_at, read_at,
+                                       mentioned_user_id)
 SELECT md5('demo-notification-plan')::uuid, 'a0000000-0000-0000-0000-000000000002'::uuid, 'NEW_PLAN',
        'New plan from your coach',
        'maria@fitsync.test assigned you a new plan, starting on ' || (current_date - 35) || '. Open FitSync to see it.',
-       now() - interval '35 days', now() - interval '35 days' + interval '2 hours'
+       now() - interval '35 days', now() - interval '35 days' + interval '2 hours', 'a0000000-0000-0000-0000-000000000001'::uuid
 UNION ALL
 SELECT md5('demo-notification-finished')::uuid, 'a0000000-0000-0000-0000-000000000002', 'CHALLENGE_FINISHED',
        'Your challenge has finished',
        'Your challenge has ended. You did not reach the goal this time; maybe next one!',
-       now() - interval '31 days', now() - interval '31 days' + interval '5 hours'
+       now() - interval '31 days', now() - interval '31 days' + interval '5 hours', NULL
 UNION ALL
 SELECT md5('demo-notification-record')::uuid, 'a0000000-0000-0000-0000-000000000002', 'PERSONAL_RECORD',
        'New personal record: Barbell Bench Press',
        'You lifted ' || r.value_kg || ' kg on Barbell Bench Press, beating your record of ' || (r.value_kg - 2.5)
            || ' kg. Well done!',
-       r.achieved_at + interval '1 second', NULL
+       r.achieved_at + interval '1 second', NULL, NULL
 FROM training.personal_record r
 WHERE r.client_id = 'a0000000-0000-0000-0000-000000000002'
   AND r.exercise_id = 'e0000000-0000-0000-0000-000000000002'
@@ -365,7 +366,7 @@ SELECT md5('demo-notification-invitation')::uuid, 'a0000000-0000-0000-0000-00000
        'Challenge invitation from dan@fitsync.test',
        'dan@fitsync.test invited you to a challenge: 8 workouts in 14 days, starting on ' || (current_date + 3)
            || '. Join it in FitSync.',
-       now() - interval '1 day', NULL;
+       now() - interval '1 day', NULL, 'a0000000-0000-0000-0000-000000000003';
 
 -- Ana does not want progression suggestions by email (Phase 2, FR-25): only the switches that are off are stored.
 INSERT INTO notification.notification_preference (user_id, type, channel) VALUES

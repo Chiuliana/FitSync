@@ -12,7 +12,8 @@ import java.util.List;
 
 /**
  * Changes an account's role or status (FR-29). Administrators cannot change their own account, so the system always
- * keeps at least the administrator who is acting. A suspended account cannot sign in or renew its session.
+ * keeps at least the administrator who is acting. A suspended account cannot sign in or renew its session,
+ * and the tokens it already has stop working at once; a changed role asks for a new token in the same way.
  */
 public final class AdministerUserHandler implements CommandHandler<AdministerUserCommand, Result<AdminUserView>> {
 

@@ -37,7 +37,8 @@ public final class NotifyHandler implements CommandHandler<NotifyCommand, UUID> 
     public UUID handle(NotifyCommand command) {
         var recipient = new UserId(command.userId());
         var message = new Message(NotificationId.newId(), recipient, recipients.emailOf(recipient).orElse(null),
-                command.type(), command.title(), command.body());
+                command.type(), command.title(), command.body(),
+                command.mentionedUserId() == null ? null : new UserId(command.mentionedUserId()));
         var wanted = preferences.findFor(recipient).channelsFor(command.type());
         for (NotificationSenderCreator channel : channels) {
             if (wanted.contains(channel.channel())) {

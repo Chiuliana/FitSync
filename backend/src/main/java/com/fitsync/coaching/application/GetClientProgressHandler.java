@@ -25,6 +25,10 @@ import java.util.UUID;
  * FR-18: the coach's view of one client's progress, put together from three modules through their contracts:
  * workouts (Training), body weight (Body Metrics) and suggestions waiting for review (Training). Only the client's
  * active coach may read it.
+ * <p>
+ * The client's privacy levels (Social's {@code PrivacyProgressProxy}) are <b>not</b> asked, on purpose: accepting the
+ * coach's invitation is the consent to share with that coach, and ending the link takes it back at once. The levels
+ * decide what everybody else sees. Here the link is the access check, and it comes before anything is read.
  */
 public final class GetClientProgressHandler {
 

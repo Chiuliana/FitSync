@@ -9,6 +9,8 @@ import com.fitsync.nutrition.domain.FoodRepository;
 import com.fitsync.nutrition.domain.FoodSearch;
 import com.fitsync.nutrition.domain.Macros;
 import com.fitsync.nutrition.domain.NutritionErrors;
+import com.fitsync.sharedkernel.Command;
+import com.fitsync.sharedkernel.CommandDispatcher;
 import com.fitsync.sharedkernel.Result;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -26,7 +28,16 @@ class SearchFoodsHandlerTest {
 
     private final InMemoryFoodRepository foods = new InMemoryFoodRepository();
     private final FakeFoodCatalog external = new FakeFoodCatalog();
-    private final SearchFoodsHandler handler = new SearchFoodsHandler(foods, external);
+    private final List<Command<?>> dispatched = new ArrayList<>();
+    private final CommandDispatcher commands = new CommandDispatcher() {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <R> R dispatch(Command<R> command) {
+            dispatched.add(command);
+            return (R) new ImportFoodsHandler(foods).handle((ImportFoodsCommand) command);
+        }
+    };
+    private final SearchFoodsHandler handler = new SearchFoodsHandler(foods, external, commands);
 
     @Test
     void returnsTheFoundFoodsWithTheirValuesPer100g() {
@@ -53,6 +64,7 @@ class SearchFoodsHandlerTest {
 
         assertThat(handler.handle(new SearchFoodsQuery("rice")).orElseThrow()).hasSize(5);
         assertThat(external.searches).isEmpty();
+        assertThat(dispatched).isEmpty();                                 // only read
     }
 
     @Test
@@ -65,6 +77,7 @@ class SearchFoodsHandlerTest {
 
         assertThat(result).extracting(FoodView::name).containsExactly("Oats, rolled", "Skyr (Arla)");
         assertThat(external.limits).containsExactly(SearchFoodsHandler.MAX_RESULTS - 1);   // only the free places
+        assertThat(dispatched).containsExactly(new ImportFoodsCommand(List.of(skyr)));        // written by a command
         assertThat(foods.added).containsExactly(skyr);                    // now part of the local catalogue
     }
 

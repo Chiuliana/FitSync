@@ -27,6 +27,9 @@ class NotificationJpaEntity {
     @Column(nullable = false, length = 1000)
     private String body;
 
+    @Column(name = "mentioned_user_id")
+    private UUID mentionedUserId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -37,13 +40,14 @@ class NotificationJpaEntity {
     protected NotificationJpaEntity() {
     }
 
-    NotificationJpaEntity(UUID id, UUID recipientId, String type, String title, String body, Instant createdAt,
-                          Instant readAt) {
+    NotificationJpaEntity(UUID id, UUID recipientId, String type, String title, String body, UUID mentionedUserId,
+                          Instant createdAt, Instant readAt) {
         this.id = id;
         this.recipientId = recipientId;
         this.type = type;
         this.title = title;
         this.body = body;
+        this.mentionedUserId = mentionedUserId;
         this.createdAt = createdAt;
         this.readAt = readAt;
     }
@@ -66,6 +70,10 @@ class NotificationJpaEntity {
 
     String getBody() {
         return body;
+    }
+
+    UUID getMentionedUserId() {
+        return mentionedUserId;
     }
 
     Instant getCreatedAt() {

@@ -25,7 +25,8 @@ class JpaNotificationRepository implements NotificationRepository {
     @Transactional
     public void save(Notification notification) {
         jpa.save(new NotificationJpaEntity(notification.id().value(), notification.recipientId().value(),
-                notification.type().name(), notification.title(), notification.body(), notification.createdAt(),
+                notification.type().name(), notification.title(), notification.body(),
+                notification.mentioned().map(UserId::value).orElse(null), notification.createdAt(),
                 notification.readAt().orElse(null)));
     }
 
@@ -44,7 +45,8 @@ class JpaNotificationRepository implements NotificationRepository {
 
     private static Notification toDomain(NotificationJpaEntity row) {
         return Notification.reconstitute(new NotificationId(row.getId()), new UserId(row.getRecipientId()),
-                NotificationType.valueOf(row.getType()), row.getTitle(), row.getBody(), row.getCreatedAt(),
+                NotificationType.valueOf(row.getType()), row.getTitle(), row.getBody(),
+                row.getMentionedUserId() == null ? null : new UserId(row.getMentionedUserId()), row.getCreatedAt(),
                 row.getReadAt());
     }
 }

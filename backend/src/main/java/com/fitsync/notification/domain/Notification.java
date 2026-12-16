@@ -19,29 +19,37 @@ public final class Notification extends AggregateRoot<NotificationId> {
     private final NotificationType type;
     private final String title;
     private final String body;
+    private final UserId mentioned;
     private final Instant createdAt;
     private Instant readAt;
 
     private Notification(NotificationId id, UserId recipientId, NotificationType type, String title, String body,
-                         Instant createdAt, Instant readAt) {
+                         UserId mentioned, Instant createdAt, Instant readAt) {
         super(id);
         this.recipientId = Objects.requireNonNull(recipientId, "recipientId must not be null");
         this.type = Objects.requireNonNull(type, "type must not be null");
         this.title = requireText(title, MAX_TITLE, "title");
         this.body = requireText(body, MAX_BODY, "body");
+        this.mentioned = mentioned;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
         this.readAt = readAt;
     }
 
-    /** A new, unread notification. */
+    /** A new, unread notification whose text names nobody. */
     public static Notification create(NotificationId id, UserId recipient, NotificationType type, String title,
                                       String body, Instant now) {
-        return new Notification(id, recipient, type, title, body, now, null);
+        return create(id, recipient, type, title, body, null, now);
+    }
+
+    /** A new, unread notification; {@code mentioned} is the person whose email its text contains, or null. */
+    public static Notification create(NotificationId id, UserId recipient, NotificationType type, String title,
+                                      String body, UserId mentioned, Instant now) {
+        return new Notification(id, recipient, type, title, body, mentioned, now, null);
     }
 
     public static Notification reconstitute(NotificationId id, UserId recipient, NotificationType type, String title,
-                                            String body, Instant createdAt, Instant readAt) {
-        return new Notification(id, recipient, type, title, body, createdAt, readAt);
+                                            String body, UserId mentioned, Instant createdAt, Instant readAt) {
+        return new Notification(id, recipient, type, title, body, mentioned, createdAt, readAt);
     }
 
     /** The recipient has seen it. Marking it again keeps the first time. */
@@ -73,6 +81,11 @@ public final class Notification extends AggregateRoot<NotificationId> {
 
     public String body() {
         return body;
+    }
+
+    /** The person whose email the text contains: when they delete their account, this notification goes too. */
+    public Optional<UserId> mentioned() {
+        return Optional.ofNullable(mentioned);
     }
 
     public Instant createdAt() {

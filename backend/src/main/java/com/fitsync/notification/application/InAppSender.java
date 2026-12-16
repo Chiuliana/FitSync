@@ -21,7 +21,7 @@ final class InAppSender implements NotificationSender {
     @Override
     public Delivery send(Message message) {
         notifications.save(Notification.create(message.id(), message.recipient(), message.type(), message.title(),
-                message.body(), clock.instant()));
+                message.body(), message.mentioned(), clock.instant()));
         return Delivery.SENT;
     }
 }

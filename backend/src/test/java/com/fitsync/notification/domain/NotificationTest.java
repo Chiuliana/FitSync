@@ -49,7 +49,7 @@ class NotificationTest {
                 Notification.create(id, ANA, NotificationType.NEW_PLAN, "x".repeat(121), "body", NOW));
         assertThatIllegalArgumentException().isThrownBy(() ->
                 Notification.create(id, ANA, NotificationType.NEW_PLAN, "title", "x".repeat(1001), NOW));
-        assertThat(Notification.reconstitute(id, ANA, NotificationType.NEW_PLAN, "t", "b", NOW, NOW).isRead())
+        assertThat(Notification.reconstitute(id, ANA, NotificationType.NEW_PLAN, "t", "b", null, NOW, NOW).isRead())
                 .isTrue();
     }
 
