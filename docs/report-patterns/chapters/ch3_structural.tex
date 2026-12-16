@@ -256,7 +256,7 @@ protected NotificationSender createSender() {
     sender = new RateLimitSenderDecorator(sender, properties.rateLimitPerHour(),
             Duration.ofHours(1), clock);
     sender = new LoggingSenderDecorator(sender, Channel.EMAIL);
-    return new AfterCommitSenderDecorator(sender);
+    return new AfterCommitSenderDecorator(sender, background);
 }
 \end{minted}
 \caption{Asamblarea decoratorilor pentru canalul de e-mail}
@@ -267,8 +267,10 @@ Ordinea are consecințe practice. Un mesaj peste limită este oprit înaintea or
 jurnalizat o singură dată, nu la fiecare încercare. Configurația implicită permite trei încercări, cu pauze de 200 și
 400 ms, și cel mult zece e-mailuri pe oră pentru o persoană; peste limită, notificarea rămâne disponibilă în
 aplicație. \cod{AfterCommitSenderDecorator} este singurul aflat în stratul \cod{infrastructure}, deoarece are nevoie de
-mecanismul de tranzacții din Spring. Canalul din aplicație folosește numai decoratorul de jurnalizare, ceea ce arată
+mecanismul de tranzacții din Spring. După confirmare, el predă mesajul unui fir de execuție din fundal, astfel încât un
+server de e-mail lent nu întârzie răspunsul primit de utilizator. Canalul din aplicație folosește numai decoratorul de jurnalizare, ceea ce arată
 că același comportament poate fi reutilizat în altă combinație.
 
 \pct{Verificare} \cod{SenderDecoratorsTest} (5 teste) verifică fiecare decorator separat și stiva lor, cu un ceas
-controlat de test. \cod{EmailSenderCreatorTest} confirmă că o tranzacție anulată nu trimite nimic.
+controlat de test. \cod{EmailSenderCreatorTest} confirmă că o tranzacție anulată nu trimite nimic, iar
+\cod{SlowMailServerTest}, că cererea se încheie fără să aștepte serverul de e-mail.

@@ -15,6 +15,8 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.MailSender;
@@ -53,7 +55,7 @@ class EmailSenderCreatorTest {
     private final List<Duration> waits = new ArrayList<>();
     private final EmailSenderCreator creator = new EmailSenderCreator(mail,
             new NotificationProperties("FitSync <noreply@fitsync.local>", 3, Duration.ofMillis(200), 2), CLOCK,
-            waits::add);
+            waits::add, Runnable::run);
 
     @Test
     void sendsAPlainTextEmail() {
@@ -97,7 +99,7 @@ class EmailSenderCreatorTest {
     void insideATransactionTheEmailWaitsForTheCommit() {
         TransactionSynchronizationManager.initSynchronization();
         try {
-            assertThat(creator.deliver(message("ana@example.com"))).isEqualTo(Delivery.SENT);
+            assertThat(creator.deliver(message("ana@example.com"))).isEqualTo(Delivery.QUEUED);
             assertThat(sent).isEmpty();                                           // not yet
 
             TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
@@ -125,6 +127,35 @@ class EmailSenderCreatorTest {
             creator.deliver(message("ana@example.com"));
             TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
             assertThat(sent).isEmpty();                                           // no exception reached us
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void theEmailIsHandedToTheBackgroundAndAFullQueueIsOnlyLogged() {
+        var background = new ArrayList<Runnable>();
+        deliverAndCommit(creatorWith(background::add));
+        assertThat(sent).isEmpty();                                               // the request is over, the email waits
+        background.forEach(Runnable::run);
+        assertThat(sent).hasSize(1);
+
+        deliverAndCommit(creatorWith(_ -> {
+            throw new RejectedExecutionException("queue full");
+        }));
+        assertThat(sent).hasSize(1);                                              // no exception reached us
+    }
+
+    private EmailSenderCreator creatorWith(Executor background) {
+        return new EmailSenderCreator(mail, new NotificationProperties("FitSync <noreply@fitsync.local>", 3,
+                Duration.ofMillis(200), 2), CLOCK, waits::add, background);
+    }
+
+    private static void deliverAndCommit(EmailSenderCreator creator) {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            creator.deliver(message("ana@example.com"));
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }

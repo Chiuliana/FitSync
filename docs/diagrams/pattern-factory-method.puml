@@ -29,6 +29,7 @@ package "notification.domain" {
   interface NotificationPreferenceRepository <<port>>
   enum Delivery {
     SENT
+    QUEUED
     RATE_LIMITED
     NO_ADDRESS
   }
