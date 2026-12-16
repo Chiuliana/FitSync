@@ -6,7 +6,7 @@ import java.util.Optional;
 /** Port: where coach–client links are kept. Implemented in {@code coaching.infrastructure}. */
 public interface CoachClientRepository {
 
-    /** Inserts a new link or saves the answer to an existing one. */
+    /** Inserts a new link or saves the answer to, or the end of, an existing one. */
     void save(CoachClient link);
 
     Optional<CoachClient> findById(CoachClientId id);

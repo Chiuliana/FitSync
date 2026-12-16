@@ -11,7 +11,7 @@ import type { ClientProgress } from './types'
 /**
  * The coach's first screen (ui-design canvas: CoachClients; FR-17, FR-18): four numbers on top, the progression
  * suggestions to review, and the clients with their latest progress. The search filters the clients by email.
- * Everything comes from the Coaching endpoints; declined invitations are not shown.
+ * Everything comes from the Coaching endpoints; declined invitations and ended links are not shown.
  */
 export function CoachHomePage() {
   const { session } = useAuth()
@@ -19,7 +19,7 @@ export function CoachHomePage() {
   const [search, setSearch] = useState('')
   const links = useCoachLinks()
   const queue = useSuggestionQueue()
-  const shown = (links.data ?? []).filter((link) => link.status !== 'DECLINED')
+  const shown = (links.data ?? []).filter((link) => link.status === 'ACTIVE' || link.status === 'PENDING')
   const active = shown.filter((link) => link.status === 'ACTIVE')
   const pendingInvitations = shown.length - active.length
   const progressQueries = useClientProgress(active.map((link) => link.clientId))

@@ -208,6 +208,7 @@ Every client and coach artboard has its screen. The rules followed:
 - **ExerciseHistory:** the three tiles of the artboard (Max weight, Est. 1RM, Best volume) and the chart's three
   measures are now all real.
 - **LogBodyMetrics / BodyMetrics:** measurements (waist, chest, arm, thigh) are logged and shown; photos stay Media.
+- **Profile, CoachClients:** "End" coaching with a confirmation dialog, for the client and the coach (not on the canvas).
 - **Profile:** notification switches per type and channel, Export my data, Delete account (password dialog).
 - **FriendProfile / Social:** Block (confirmation dialog), the Blocked list on Privacy; the comparison's PRs and
   Consistency tabs.

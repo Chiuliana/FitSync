@@ -62,10 +62,29 @@ class CoachClientTest {
     }
 
     @Test
+    void onlyAnActiveLinkCanBeEndedAndOnlyOnce() {
+        var link = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+        assertThat(link.end(TUESDAY)).isEqualTo(Result.failure(CoachingErrors.LINK_NOT_ACTIVE));   // still an invitation
+        link.accept(MONDAY);
+
+        assertThat(link.end(TUESDAY)).isEqualTo(Result.success(link));
+
+        assertThat(link.status()).isEqualTo(LinkStatus.ENDED);
+        assertThat(link.status().isLive()).isFalse();
+        assertThat(link.isActive()).isFalse();
+        assertThat(link.endedAt()).hasValue(TUESDAY);
+        assertThat(link.respondedAt()).hasValue(MONDAY);                                          // history stays
+        assertThat(link.since()).isEmpty();
+        assertThat(link.end(TUESDAY)).isEqualTo(Result.failure(CoachingErrors.LINK_NOT_ACTIVE));
+        assertThatIllegalArgumentException().isThrownBy(() -> CoachClient.reconstitute(CoachClientId.newId(), MARIA,
+                ANA, LinkStatus.ENDED, MONDAY, MONDAY, null));
+    }
+
+    @Test
     void onlyAnAnsweredLinkHasAnAnswerTime() {
         assertThatIllegalArgumentException().isThrownBy(() -> CoachClient.reconstitute(CoachClientId.newId(), MARIA,
-                ANA, LinkStatus.PENDING, MONDAY, TUESDAY));
+                ANA, LinkStatus.PENDING, MONDAY, TUESDAY, null));
         assertThatIllegalArgumentException().isThrownBy(() -> CoachClient.reconstitute(CoachClientId.newId(), MARIA,
-                ANA, LinkStatus.ACTIVE, MONDAY, null));
+                ANA, LinkStatus.ACTIVE, MONDAY, null, null));
     }
 }

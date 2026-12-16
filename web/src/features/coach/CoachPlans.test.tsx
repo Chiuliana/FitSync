@@ -14,7 +14,7 @@ const DAN = 'client-dan'
 const TODAY = localToday()
 const LINKS: CoachLink[] = [
   { id: 'l1', coachId: 'c1', coachEmail: 'irina@example.com', clientId: DAN, clientEmail: 'dan@example.com',
-    status: 'ACTIVE', invitedAt: '2026-11-01T10:00:00Z', respondedAt: '2026-11-02T10:00:00Z' },
+    status: 'ACTIVE', invitedAt: '2026-11-01T10:00:00Z', respondedAt: '2026-11-02T10:00:00Z', endedAt: null },
 ]
 const EXERCISES = [
   { id: 'ex-bench', name: 'Barbell Bench Press', muscleGroup: 'CHEST', equipment: 'BARBELL', type: 'COMPOUND', weightStepKg: 2.5 },

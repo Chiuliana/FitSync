@@ -64,6 +64,25 @@ class JpaCoachClientRepositoryTest {
     }
 
     @Test
+    void anEndedLinkStaysAsHistoryAndMakesRoomForAnotherCoach() {
+        var ended = CoachClient.invite(CoachClientId.newId(), maria, ana, MONDAY);
+        ended.accept(MONDAY);
+        links.save(ended);
+        ended.end(TUESDAY);
+        links.save(ended);
+
+        var found = links.findById(ended.id()).orElseThrow();
+        assertThat(found.status()).isEqualTo(LinkStatus.ENDED);
+        assertThat(found.endedAt()).hasValue(TUESDAY);
+        assertThat(links.findActiveByClient(ana)).isEmpty();
+        assertThat(links.findLive(maria, ana)).isEmpty();
+        var next = CoachClient.invite(CoachClientId.newId(), ioan, ana, TUESDAY);
+        next.accept(TUESDAY);
+        links.save(next);
+        assertThat(links.findActiveByClient(ana)).hasValue(next);
+    }
+
+    @Test
     void theDatabaseKeepsOneCoachPerClient() {
         var first = CoachClient.invite(CoachClientId.newId(), maria, ana, MONDAY);
         first.accept(TUESDAY);

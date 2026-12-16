@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { daysAgo } from '../../shared/dates'
+import { EndCoachingButton } from './EndCoachingButton'
 import { InviteClientForm } from './InviteClientForm'
 import type { ClientProgress, CoachLink } from './types'
 
@@ -14,7 +15,7 @@ interface ClientsCardProps {
 
 /**
  * "Clients" (ui-design canvas: CoachClients; FR-17): a row per client with the last workout, the workouts of the last
- * seven days and the 7-day average weight, and the invitations still waiting for an answer. The button opens the
+ * seven days, the 7-day average weight and a button that ends the coaching, and the invitations still waiting for an answer. The button opens the
  * invite form. The design's plan and adherence columns are left out: the backend does not give them to a coach.
  */
 export function ClientsCard({ links, progress, today }: ClientsCardProps) {
@@ -39,7 +40,8 @@ export function ClientsCard({ links, progress, today }: ClientsCardProps) {
                 <th className="px-3 font-medium">Client</th>
                 <th className="font-medium">Last workout</th>
                 <th className="font-medium">Last 7 days</th>
-                <th className="pr-3 font-medium">Weight · 7-day avg</th>
+                <th className="font-medium">Weight · 7-day avg</th>
+                <th className="pr-3"><span className="sr-only">End coaching</span></th>
               </tr>
             </thead>
             <tbody>
@@ -59,7 +61,7 @@ export function ClientsCard({ links, progress, today }: ClientsCardProps) {
                       <span className="text-xs text-muted">{link.clientEmail}</span>
                     </td>
                     {link.status === 'PENDING' ? (
-                      <td colSpan={3} className="rounded-r-[18px] pr-3">
+                      <td colSpan={4} className="rounded-r-[18px] pr-3">
                         <span className="inline-flex h-[26px] items-center rounded-full bg-line px-2.5 text-xs font-semibold">
                           Invited · waiting for an answer
                         </span>
@@ -74,8 +76,10 @@ export function ClientsCard({ links, progress, today }: ClientsCardProps) {
                             </span>
                           )}
                         </td>
-                        <td className="rounded-r-[18px] pr-3">
-                          {client?.bodyWeight ? `${client.bodyWeight.average7dKg} kg` : client ? '–' : ''}
+                        <td>{client?.bodyWeight ? `${client.bodyWeight.average7dKg} kg` : client ? '–' : ''}</td>
+                        <td className="rounded-r-[18px] pr-3 text-right">
+                          <EndCoachingButton linkId={link.id} name={link.clientEmail.split('@')[0]}
+                            consequence="You no longer see their progress, review their suggestions or assign plans. They keep their current plan." />
                         </td>
                       </>
                     )}

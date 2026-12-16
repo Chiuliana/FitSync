@@ -1,6 +1,6 @@
 /** The shapes of the Coaching answers, as the backend sends them (FR-17, FR-18). */
 
-export type LinkStatus = 'PENDING' | 'ACTIVE' | 'DECLINED'
+export type LinkStatus = 'PENDING' | 'ACTIVE' | 'DECLINED' | 'ENDED'
 
 /** A coach–client link: `GET /api/v1/coach/clients` (the coach's side) and `GET /api/v1/me/coaches` (the client's). */
 export interface CoachLink {
@@ -13,6 +13,8 @@ export interface CoachLink {
   invitedAt: string
   /** When the client accepted or declined; null while pending. */
   respondedAt: string | null
+  /** When the coach or the client ended the coaching; null unless they did. */
+  endedAt: string | null
 }
 
 /** `GET /api/v1/coach/clients/{clientId}/progress`: what the coach sees of one client. */

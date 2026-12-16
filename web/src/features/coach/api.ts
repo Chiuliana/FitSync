@@ -34,6 +34,21 @@ export function useInviteClient() {
   })
 }
 
+/** Ends the coaching, from either side (FR-17): the coach's lists and the client's coach are read again. */
+export function useEndCoaching() {
+  const { api } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (linkId: string) => api<CoachLink>(`/api/v1/coach-links/${linkId}/end`, { method: 'POST' }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: COACH_LINKS_KEY }),
+        queryClient.invalidateQueries({ queryKey: SUGGESTION_QUEUE_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['my-coaches'] }),
+      ]),
+  })
+}
+
 /** What waits for the coach's review, the oldest first (FR-18). */
 export function useSuggestionQueue() {
   const { api } = useAuth()

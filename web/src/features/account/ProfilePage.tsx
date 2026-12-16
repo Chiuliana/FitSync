@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { ClientLayout } from '../../app/ClientLayout'
 import { useAuth } from '../../shared/auth/AuthContext'
 import { addDays, localToday, shortDay } from '../../shared/dates'
+import { EndCoachingButton } from '../coach/EndCoachingButton'
 import { useMyCoaches } from '../today/api'
 import { useExportCsv, useProfile, useReport } from './api'
 import { AccountActions } from './AccountActions'
@@ -14,7 +15,7 @@ const ACTIVITY_LABELS: Record<ActivityLevel, string> = {
 }
 
 /**
- * Profile (ui-design canvas: Profile; FR-03, FR-27, FR-28): who the client is, their reports with CSV export, the
+ * Profile (ui-design canvas: Profile; FR-03, FR-27, FR-28): who the client is, their coach (FR-17), their reports with CSV export, the
  * notification channels (FR-25), privacy, and the GDPR account actions (FR-30). PDF export (FR-28) is future work
  * and is shown as such.
  */
@@ -54,6 +55,17 @@ export function ProfilePage() {
           <Fact value={String(profile.data.heightCm)} unit="cm" />
           <Fact value={ACTIVITY_LABELS[profile.data.activityLevel]} unit="activity" />
           <Fact value={GOAL_LABELS[profile.data.goal]} unit="goal" highlight />
+        </section>
+      )}
+
+      {coach && (
+        <section aria-labelledby="coach-title" className="flex items-center gap-3 rounded-3xl bg-surface p-3.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 id="coach-title" className="text-[15px] font-semibold">Your coach</h2>
+            <span className="truncate text-xs text-muted">{coach.coachEmail}</span>
+          </div>
+          <EndCoachingButton linkId={coach.id} name={coach.coachEmail.split('@')[0]}
+            consequence="They no longer see your progress or review your suggestions. You keep your current plan." />
         </section>
       )}
 

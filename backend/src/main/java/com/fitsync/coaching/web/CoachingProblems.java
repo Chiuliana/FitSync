@@ -1,5 +1,7 @@
 package com.fitsync.coaching.web;
 
+import static java.util.Map.entry;
+
 import com.fitsync.sharedkernel.DomainError;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -12,18 +14,19 @@ import org.springframework.http.ResponseEntity;
  */
 final class CoachingProblems {
 
-    private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.of(
-            "coaching.link.not-found", HttpStatus.NOT_FOUND,
-            "coaching.template.not-found", HttpStatus.NOT_FOUND,
-            "coaching.assignment.not-found", HttpStatus.NOT_FOUND,
-            "coaching.client.not-coached", HttpStatus.NOT_FOUND,
-            "coaching.workout.not-found", HttpStatus.NOT_FOUND,
-            "training.suggestion.unknown", HttpStatus.NOT_FOUND,             // Training's code, kept by the adapter
-            "training.suggestion.already-reviewed", HttpStatus.CONFLICT,
+    private static final Map<String, HttpStatus> STATUS_BY_CODE = Map.ofEntries(
+            entry("coaching.link.not-found", HttpStatus.NOT_FOUND),
+            entry("coaching.template.not-found", HttpStatus.NOT_FOUND),
+            entry("coaching.assignment.not-found", HttpStatus.NOT_FOUND),
+            entry("coaching.client.not-coached", HttpStatus.NOT_FOUND),
+            entry("coaching.workout.not-found", HttpStatus.NOT_FOUND),
+            entry("training.suggestion.unknown", HttpStatus.NOT_FOUND),             // Training's code, kept by the adapter
+            entry("training.suggestion.already-reviewed", HttpStatus.CONFLICT),
             // the request is fine, but the links as they stand do not allow it
-            "coaching.link.exists", HttpStatus.CONFLICT,
-            "coaching.link.answered", HttpStatus.CONFLICT,
-            "coaching.link.client-has-coach", HttpStatus.CONFLICT);
+            entry("coaching.link.exists", HttpStatus.CONFLICT),
+            entry("coaching.link.answered", HttpStatus.CONFLICT),
+            entry("coaching.link.not-active", HttpStatus.CONFLICT),
+            entry("coaching.link.client-has-coach", HttpStatus.CONFLICT));
 
     /** A bad request (400) unless listed in {@code STATUS_BY_CODE}. */
     static ResponseEntity<ProblemDetail> toResponse(DomainError error) {

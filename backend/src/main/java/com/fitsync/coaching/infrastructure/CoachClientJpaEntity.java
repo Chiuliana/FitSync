@@ -30,17 +30,22 @@ class CoachClientJpaEntity {
     @Column(name = "responded_at")
     private Instant respondedAt;
 
+    @Column(name = "ended_at")
+    private Instant endedAt;
+
     /** Required by JPA. */
     protected CoachClientJpaEntity() {
     }
 
-    CoachClientJpaEntity(UUID id, UUID coachId, UUID clientId, String status, Instant invitedAt, Instant respondedAt) {
+    CoachClientJpaEntity(UUID id, UUID coachId, UUID clientId, String status, Instant invitedAt, Instant respondedAt,
+                         Instant endedAt) {
         this.id = id;
         this.coachId = coachId;
         this.clientId = clientId;
         this.status = status;
         this.invitedAt = invitedAt;
         this.respondedAt = respondedAt;
+        this.endedAt = endedAt;
     }
 
     UUID getId() {
@@ -65,5 +70,9 @@ class CoachClientJpaEntity {
 
     Instant getRespondedAt() {
         return respondedAt;
+    }
+
+    Instant getEndedAt() {
+        return endedAt;
     }
 }
