@@ -30,8 +30,20 @@ class JpaWaterEntryRepository implements WaterEntryRepository {
     @Transactional(readOnly = true)
     public List<WaterEntry> findByOwnerAndDate(ClientId owner, LogDate date) {
         return jpa.findByOwnerIdAndLogDateOrderByLoggedAtAsc(owner.value(), date.value()).stream()
-                .map(row -> WaterEntry.reconstitute(new WaterEntryId(row.getId()), new ClientId(row.getOwnerId()),
-                        new LogDate(row.getLogDate()), row.getMl(), row.getLoggedAt()))
+                .map(JpaWaterEntryRepository::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<WaterEntry> findByOwnerBetween(ClientId owner, LogDate from, LogDate to) {
+        return jpa.findByOwnerIdAndLogDateBetweenOrderByLoggedAtAsc(owner.value(), from.value(), to.value()).stream()
+                .map(JpaWaterEntryRepository::toDomain)
+                .toList();
+    }
+
+    private static WaterEntry toDomain(WaterEntryJpaEntity row) {
+        return WaterEntry.reconstitute(new WaterEntryId(row.getId()), new ClientId(row.getOwnerId()),
+                new LogDate(row.getLogDate()), row.getMl(), row.getLoggedAt());
     }
 }

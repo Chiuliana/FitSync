@@ -400,7 +400,7 @@ Source: [`diagrams/pattern-composite.puml`](diagrams/pattern-composite.puml) · 
 ### Tests
 - [`RecipeTest`](../backend/src/test/java/com/fitsync/nutrition/domain/RecipeTest.java): a recipe is the sum of its parts, **a sub-recipe is added up
   through its own parts, at any depth**, foods and recipes are treated the same way, a recipe cannot contain itself
-  (directly or through a sub-recipe), the same sub-recipe twice is not a cycle, the 50-item limit.
+  (directly or through a sub-recipe), the same sub-recipe twice is not a cycle, the 50-item and 10 kg limits.
 - [`RecipeHandlersTest`](../backend/src/test/java/com/fitsync/nutrition/application/RecipeHandlersTest.java),
   [`JpaRecipeRepositoryTest`](../backend/src/test/java/com/fitsync/nutrition/infrastructure/JpaRecipeRepositoryTest.java),
   [`RecipeApiTest`](../backend/src/test/java/com/fitsync/nutrition/web/RecipeApiTest.java): a nested recipe is created over HTTP, saved and loaded back
@@ -840,7 +840,7 @@ automatic completion)
 ### Problem
 A challenge ("12 workouts in 30 days") goes through stages: set up, invitations out, under way, over, or called
 off. **The same action has a different meaning in each stage:** a friend may join only while invitations are open; a
-workout counts only while the challenge is under way; nothing may change once it is over. With a status field, every
+workout counts until the challenge is over; nothing may change once it is over. With a status field, every
 method of `Challenge` would start with a `switch` on it, and the rules of one stage would be spread over six methods.
 Adding a stage, or changing one, would mean editing all of them.
 
@@ -855,9 +855,12 @@ example `Inviting.start` → `challenge.moveTo(new Active())`, recording `Challe
   invited, it is called off.
 - **Inviting:** the creator invites more friends, invited friends join; at the start date it becomes Active with
   at least 2 joined, otherwise it is called off.
-- **Active:** the only stage where workouts count (for people who joined, between the dates); after the end date it
-  finishes and records `ChallengeFinished` with those who reached the goal.
+- **Active:** nobody can be invited, join or call it off any more; after the end date it finishes and records
+  `ChallengeFinished` with those who reached the goal.
 - **Finished, Cancelled:** every action is refused.
+
+A workout counts for people who joined, between the start and the end date. On the start date the hourly job may not
+have moved the challenge to Active yet, so Draft and Inviting count that day's workouts too.
 
 The stages move on by themselves: a scheduled job (`ChallengeScheduler`, every hour) sends `AdvanceChallengesCommand`,
 whose handler only asks each due challenge to start or finish; the states decide. "Today" comes from a `Clock`, so
@@ -975,7 +978,8 @@ Source: [`diagrams/pattern-command.puml`](diagrams/pattern-command.puml) · PNG:
 Two places in Training must apply an ordered list of rules, where the order matters:
 
 1. **Validating a logged set:** an external-weight exercise needs a weight greater than zero; the weight must be a
-   multiple of the exercise's step; a warm-up must be lighter than the heaviest working set. The client should see
+   multiple of the exercise's step; a warm-up must be lighter than the heaviest working set, whichever is
+   logged first. The client should see
    the *first* problem.
 2. **Choosing the next target** (specification, section 7): deload after 3 stalled sessions, else keep the weight if
    the last session was too hard, else increase after two good sessions, else hold. The *first* rule that applies

@@ -21,6 +21,10 @@ public final class NutritionErrors {
             new DomainError("nutrition.recipe.too-many-items",
                     "A recipe can have at most " + Recipe.MAX_ITEMS + " ingredients");
 
+    public static final DomainError RECIPE_TOO_HEAVY =
+            new DomainError("nutrition.recipe.too-heavy",
+                    "A recipe can weigh at most " + Grams.MAX + " g in total; split it into smaller recipes");
+
     public static final DomainError RECIPE_NAME_INVALID =
             new DomainError("nutrition.recipe.name.invalid",
                     "A recipe needs a name of 1 to " + Recipe.MAX_NAME_LENGTH + " characters");

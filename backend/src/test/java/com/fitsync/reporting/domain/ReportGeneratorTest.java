@@ -87,7 +87,7 @@ class ReportGeneratorTest {
         assertThat(result.period()).isEqualTo(new Period(WEDNESDAY, WEDNESDAY.plusDays(1)));
         assertThat(result.rows()).extracting(ReportRow::label).containsExactly("2026-12-23", "2026-12-24");
         assertThat(result.notes()).containsExactly("a note");
-        assertThat(modules.reads).isEqualTo(4);                    // workouts, weigh-ins, and one per nutrition day
+        assertThat(modules.reads).isEqualTo(3);                    // one per module, however many days
     }
 
     @Test

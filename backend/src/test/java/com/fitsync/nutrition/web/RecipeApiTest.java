@@ -120,6 +120,10 @@ class RecipeApiTest {
                 {"name": "Too much", "items": [{"foodId": "%s", "grams": 15000}]}""".formatted(OATS))
                 .andExpect(jsonPath("$.code").value("nutrition.grams.invalid"));
         create(token, """
+                {"name": "Too heavy", "items": [{"foodId": "%s", "grams": 6000}, {"foodId": "%s", "grams": 5000}]}"""
+                .formatted(OATS, OATS))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("nutrition.recipe.too-heavy"));
+        create(token, """
                 {"name": "Unknown", "items": [{"foodId": "%s", "grams": 40}]}""".formatted(UUID.randomUUID()))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("nutrition.food.not-found"));
         mvc.perform(get("/api/v1/recipes/" + UUID.randomUUID()).header("Authorization", "Bearer " + token))

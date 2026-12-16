@@ -19,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class JpaChallengeRepository implements ChallengeRepository {
 
+    private static final List<String> NOT_OVER = List.of(ChallengeStatus.DRAFT.name(), ChallengeStatus.INVITING.name(),
+            ChallengeStatus.ACTIVE.name());
+
     private final ChallengeJpaRepository jpa;
 
     JpaChallengeRepository(ChallengeJpaRepository jpa) {
@@ -50,8 +53,8 @@ class JpaChallengeRepository implements ChallengeRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Challenge> findActiveByUser(UserId user) {
-        return jpa.findByParticipantAndStatus(user.value(), ChallengeStatus.ACTIVE.name()).stream()
+    public List<Challenge> findStartedByUser(UserId user, LocalDate day) {
+        return jpa.findStartedByParticipant(user.value(), day, NOT_OVER).stream()
                 .map(JpaChallengeRepository::toDomain).toList();
     }
 

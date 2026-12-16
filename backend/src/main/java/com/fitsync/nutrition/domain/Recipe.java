@@ -60,7 +60,8 @@ public final class Recipe extends AggregateRoot<RecipeId> implements NutritionIt
 
     /**
      * Adds a part: a {@link FoodPortion} or a {@link RecipePortion}. Fails when the part would make the recipe contain
-     * itself, or when the recipe is full.
+     * itself, when the recipe is full, or when it would weigh more than {@link Grams} allows, so {@link #weight()} always
+     * has an answer.
      */
     public Result<Recipe> add(NutritionItem item) {
         Objects.requireNonNull(item, "item must not be null");
@@ -69,6 +70,9 @@ public final class Recipe extends AggregateRoot<RecipeId> implements NutritionIt
         }
         if (item instanceof RecipePortion portion && portion.recipe().containsOrIs(id())) {
             return Result.failure(NutritionErrors.RECIPE_CONTAINS_ITSELF);
+        }
+        if (totalGrams().add(item.weight().value()).compareTo(BigDecimal.valueOf(Grams.MAX)) > 0) {
+            return Result.failure(NutritionErrors.RECIPE_TOO_HEAVY);
         }
         items.add(item);
         return Result.success(this);
@@ -92,7 +96,11 @@ public final class Recipe extends AggregateRoot<RecipeId> implements NutritionIt
         if (items.isEmpty()) {
             throw new IllegalStateException("The empty recipe " + id() + " has no weight");
         }
-        return new Grams(items.stream().map(item -> item.weight().value()).reduce(BigDecimal.ZERO, BigDecimal::add));
+        return new Grams(totalGrams());
+    }
+
+    private BigDecimal totalGrams() {
+        return items.stream().map(item -> item.weight().value()).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** The recipe's values per 100 g, so a meal can use any amount of it like a food (step 5). */

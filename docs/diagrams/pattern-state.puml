@@ -33,11 +33,13 @@ package "social.domain" {
 
   class Draft <<ConcreteState>> {
     invite → Inviting
+    recordWorkout (start date, before the job)
     cancel → Cancelled
     start → Cancelled (nobody invited)
   }
   class Inviting <<ConcreteState>> {
     invite, join
+    recordWorkout (start date, before the job)
     cancel → Cancelled
     start → Active (≥ 2 joined)
     start → Cancelled (fewer)

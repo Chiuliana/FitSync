@@ -6,7 +6,7 @@ import java.time.LocalDate;
 
 /**
  * <b>State pattern – a Concrete State.</b> Invitations are out: the creator may invite more friends, and invited
- * friends may join. Workouts do not count yet.
+ * friends may join.
  */
 final class Inviting implements ChallengeState {
 
@@ -55,5 +55,11 @@ final class Inviting implements ChallengeState {
         challenge.moveTo(new Active());
         challenge.record(new ChallengeStarted(challenge.id(), joined, challenge.startDate(), challenge.endDate(), now));
         return Result.success(challenge);
+    }
+
+    /** On the start date the scheduled job may not have started the challenge yet; that day's workouts count too. */
+    @Override
+    public boolean recordWorkout(Challenge challenge, UserId user, LocalDate day) {
+        return challenge.countWorkout(user, day);
     }
 }

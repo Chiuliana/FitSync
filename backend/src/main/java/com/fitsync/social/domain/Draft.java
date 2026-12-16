@@ -34,4 +34,10 @@ final class Draft implements ChallengeState {
         challenge.moveTo(new Cancelled());
         return Result.success(challenge);
     }
+
+    /** On the start date the scheduled job may not have started the challenge yet; that day's workouts count too. */
+    @Override
+    public boolean recordWorkout(Challenge challenge, UserId user, LocalDate day) {
+        return challenge.countWorkout(user, day);
+    }
 }

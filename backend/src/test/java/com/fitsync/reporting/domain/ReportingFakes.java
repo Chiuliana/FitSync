@@ -35,16 +35,29 @@ public final class ReportingFakes {
         return weighIns.stream().filter(weighIn -> period.contains(weighIn.date())).toList();
     };
 
-    public final NutritionLog nutritionLog = (client, date) -> {
-        reads++;
-        return days.getOrDefault(date, new NutritionDay(date, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                BigDecimal.ZERO, 0, targetKcal, targetWaterMl));
+    public final NutritionLog nutritionLog = new NutritionLog() {
+        @Override
+        public NutritionDay day(UserId client, LocalDate date) {
+            reads++;
+            return dayOrZeros(date);
+        }
+
+        @Override
+        public List<NutritionDay> daysIn(UserId client, Period period) {
+            reads++;
+            return period.days().stream().map(ReportingFakes.this::dayOrZeros).toList();
+        }
     };
 
     public final GoalLookup goalLookup = client -> Optional.ofNullable(goal);
 
     /** Coaches in {@code coachedBy} coach every client. */
     public final CoachRelation coachRelation = (coach, client) -> coachedBy.contains(coach);
+
+    private NutritionDay dayOrZeros(LocalDate date) {
+        return days.getOrDefault(date, new NutritionDay(date, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, 0, targetKcal, targetWaterMl));
+    }
 
     public void workout(String day, int sets, String volumeKg) {
         workouts.add(new WorkoutDone(LocalDate.parse(day), sets, new BigDecimal(volumeKg)));

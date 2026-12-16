@@ -9,4 +9,7 @@ public interface WaterEntryRepository {
 
     /** The client's entries for one day, in the order they were logged. */
     List<WaterEntry> findByOwnerAndDate(ClientId owner, LogDate date);
+
+    /** The client's entries from {@code from} to {@code to}, both included, in the order they were logged. */
+    List<WaterEntry> findByOwnerBetween(ClientId owner, LogDate from, LogDate to);
 }

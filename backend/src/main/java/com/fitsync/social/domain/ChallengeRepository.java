@@ -15,8 +15,12 @@ public interface ChallengeRepository {
     /** The challenges the user was invited to or joined, whatever their stage, the latest created first. */
     List<Challenge> findByUser(UserId user);
 
-    /** The active challenges the user joined or was invited to: where a new workout of theirs may count. */
-    List<Challenge> findActiveByUser(UserId user);
+    /**
+     * The challenges the user joined or was invited to that have started by {@code day} and are not over: where a
+     * workout of theirs may count. Goes by the start date, not by the stage, because the job that starts challenges
+     * runs only once an hour.
+     */
+    List<Challenge> findStartedByUser(UserId user, LocalDate day);
 
     /** The draft and inviting challenges whose start date is {@code today} or earlier: due to start. */
     List<Challenge> findDueToStart(LocalDate today);

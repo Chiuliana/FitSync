@@ -17,7 +17,7 @@ import java.util.Optional;
  * which holds that stage's rules and moves the challenge on.
  * <p>
  * The creator takes part from the start; they invite friends, who join while invitations are open. Workouts count
- * only while the challenge is active, from the start date to the end date (both included).
+ * from the start date to the end date (both included), until the challenge is over.
  */
 public final class Challenge extends AggregateRoot<ChallengeId> {
 
@@ -141,6 +141,16 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
         }
         moveTo(new Cancelled());
         return Result.success(this);
+    }
+
+    /** Counts a workout of someone who joined, done between the start and the end date (both included). */
+    boolean countWorkout(UserId user, LocalDate day) {
+        if (day.isBefore(startDate) || day.isAfter(endDate())) {
+            return false;
+        }
+        var joined = participant(user).filter(ChallengeParticipant::hasJoined);
+        joined.ifPresent(ChallengeParticipant::countWorkout);
+        return joined.isPresent();
     }
 
     Optional<ChallengeParticipant> participant(UserId user) {

@@ -61,6 +61,8 @@ class JpaMealAndWaterRepositoryTest {
 
         var day = meals.findByOwnerAndDate(owner, DAY);
 
+        assertThat(meals.findByOwnerBetween(owner, DAY, new LogDate(DAY.value().plusDays(1)))).hasSize(3);
+        assertThat(meals.findByOwnerBetween(owner, DAY, DAY)).isEqualTo(day);
         assertThat(day).extracting(MealEntry::name).containsExactly("Oats, rolled", "Restaurant pasta");
         assertThat(day.getFirst()).satisfies(found -> {
             assertThat(found.id()).isEqualTo(oats.id());
@@ -80,6 +82,8 @@ class JpaMealAndWaterRepositoryTest {
         water.add(WaterEntry.log(WaterEntryId.newId(), owner, DAY, 250, MORNING).orElseThrow());
 
         assertThat(water.findByOwnerAndDate(owner, DAY)).extracting(WaterEntry::ml).containsExactly(250, 500);
+        assertThat(water.findByOwnerBetween(owner, new LogDate(DAY.value().minusDays(1)), DAY))
+                .extracting(WaterEntry::ml).containsExactly(250, 500);
         assertThat(water.findByOwnerAndDate(owner, new LogDate(DAY.value().minusDays(1)))).isEmpty();
     }
 

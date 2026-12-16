@@ -40,10 +40,10 @@ class ChallengeProgressHandlersTest {
     private final DomainEventDispatcher events = published::add;
 
     @Test
-    void aWorkoutCountsInEveryActiveChallengeOfTheClient() {
+    void aWorkoutCountsInEveryChallengeOfTheClientThatIsNotOver() {
         var withDan = store(ChallengeStatus.ACTIVE, ANA, DAN);
         var withEve = store(ChallengeStatus.ACTIVE, ANA, EVE);
-        var notStarted = store(ChallengeStatus.INVITING, ANA, DAN);
+        var over = store(ChallengeStatus.FINISHED, ANA, DAN);
         var record = new RecordChallengeWorkoutHandler(challenges, clockAt("2026-12-22T09:00:00Z"));
 
         int counted = record.handle(new RecordChallengeWorkoutCommand(ANA.value(), Instant.parse("2026-12-22T18:30:00Z")));
@@ -51,9 +51,22 @@ class ChallengeProgressHandlersTest {
         assertThat(counted).isEqualTo(2);
         assertThat(workoutsOf(withDan, ANA)).isEqualTo(1);
         assertThat(workoutsOf(withEve, ANA)).isEqualTo(1);
-        assertThat(workoutsOf(notStarted, ANA)).isZero();
+        assertThat(workoutsOf(over, ANA)).isZero();
         assertThat(challenges.saves).isEqualTo(2);
         assertThat(record.commandType()).isEqualTo(RecordChallengeWorkoutCommand.class);
+    }
+
+    @Test
+    void aWorkoutDoneOnTheFirstDayBeforeTheJobRunsIsKept() {
+        var challenge = store(ChallengeStatus.INVITING, ANA, DAN);
+        var record = new RecordChallengeWorkoutHandler(challenges, clockAt("2026-12-21T10:50:00Z"));
+
+        assertThat(record.handle(new RecordChallengeWorkoutCommand(DAN.value(), Instant.parse("2026-12-21T10:50:00Z"))))
+                .isEqualTo(1);
+        advanceOn("2026-12-21T11:05:00Z");
+
+        assertThat(statusOf(challenge)).isEqualTo(ChallengeStatus.ACTIVE);
+        assertThat(workoutsOf(challenge, DAN)).isEqualTo(1);
     }
 
     @Test

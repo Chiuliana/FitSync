@@ -21,15 +21,16 @@ Finished --> [*]
 Cancelled --> [*]
 
 state Draft : only the creator is in
-state Inviting : friends join; workouts do not count yet
-state Active : the only stage where workouts count;\nno invite, join or cancel
+state Inviting : friends join
+state Active : workouts count;\nno invite, join or cancel
 state Finished : results final; every action refused
 state Cancelled : every action refused
 
 note bottom of Active
   "start date reached" and "end date passed" are checked by the
   scheduled job (ChallengeScheduler, every hour at minute 5),
-  with "today" from the Clock.
+  with "today" from the Clock. Until it runs on the start
+  date, Draft and Inviting count that day's workouts too.
 end note
 
 @enduml

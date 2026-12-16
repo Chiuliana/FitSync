@@ -19,10 +19,11 @@ interface ChallengeJpaRepository extends JpaRepository<ChallengeJpaEntity, UUID>
 
     @Query("""
             SELECT c FROM ChallengeJpaEntity c
-            WHERE c.status = :status
+            WHERE c.status IN :statuses AND c.startDate <= :day
               AND EXISTS (SELECT 1 FROM ChallengeJpaEntity c2 JOIN c2.participants p
                           WHERE c2 = c AND p.userId = :user)""")
-    List<ChallengeJpaEntity> findByParticipantAndStatus(@Param("user") UUID user, @Param("status") String status);
+    List<ChallengeJpaEntity> findStartedByParticipant(@Param("user") UUID user, @Param("day") LocalDate day,
+                                                      @Param("statuses") Collection<String> statuses);
 
     List<ChallengeJpaEntity> findByStatusInAndStartDateLessThanEqual(Collection<String> statuses, LocalDate date);
 

@@ -127,7 +127,7 @@ module.
 
 \pct{Problema rezolvată} O provocare, de exemplu „12 antrenamente în 30 de zile”, trece prin etape: pregătire,
 invitații, desfășurare, încheiere sau anulare. Aceeași acțiune are alt înțeles în fiecare etapă. Un prieten se poate
-înscrie doar cât timp invitațiile sunt deschise, iar un antrenament se numără doar în timpul desfășurării. Cu un simplu
+înscrie doar cât timp invitațiile sunt deschise, iar un antrenament nu se mai numără după încheiere. Cu un simplu
 câmp de stare, fiecare metodă a clasei \cod{Challenge} ar începe cu un \cod{switch}, iar regulile unei etape ar fi
 împrăștiate în șase metode.
 
@@ -175,7 +175,8 @@ public Result<Challenge> start(Challenge challenge, LocalDate today, Instant now
 
 Etapele avansează fără intervenția utilizatorului: o sarcină programată cere periodic fiecărei provocări scadente să
 înceapă sau să se încheie, iar starea decide. Data curentă vine dintr-un \cod{Clock}, astfel încât testele pot alege
-ziua.
+ziua. Sarcina rulează o dată pe oră, de aceea \cod{Draft} și \cod{Inviting} numără și ele antrenamentele din prima zi,
+efectuate înainte ca provocarea să devină activă.
 
 \pct{Verificare} \cod{ChallengeStateTest} (11 teste) încearcă fiecare acțiune în fiecare stare și confirmă că un refuz
 nu modifică nimic: aceeași stare, aceiași participanți, niciun eveniment.
@@ -288,7 +289,7 @@ Listingul~\ref{lst:chain} arată că ordinea, adică însăși regula de busines
 verigă răspunde întotdeauna, deci lanțul se încheie mereu cu o țintă. \cod{IncreaseRule} este singura care apelează
 strategia de progresie: lanțul și strategia variază independent.
 
-\pct{Verificare} \cod{SetValidationRulesTest} (8 teste) și \cod{ProgressionRulesTest} (13 teste) verifică fiecare regulă
+\pct{Verificare} \cod{SetValidationRulesTest} (10 teste) și \cod{ProgressionRulesTest} (13 teste) verifică fiecare regulă
 separat, cu istorice construite manual. \cod{ProgressionChainTest} (6 teste) arată că, atunci când două reguli se pot
 aplica, câștigă cea aflată mai sus în lanț.
 

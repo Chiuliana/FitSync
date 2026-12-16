@@ -53,14 +53,14 @@ class ChallengeFlowApiTest {
                 {"friendId": "%s"}""".formatted(dan.id())).andExpect(status().isOk());
         send(dan, "/api/v1/challenges/" + id + "/join", null).andExpect(status().isOk());
 
-        completeBenchWorkout(dan);                                                  // not started yet: no count
+        completeBenchWorkout(dan);                                  // the first day, before the hourly job: it counts
         challengeOf(dan, id).andExpect(jsonPath("$[0].status").value("INVITING"))
-                .andExpect(jsonPath("$[0].participants[1].workouts").value(0));
+                .andExpect(jsonPath("$[0].participants[1].workouts").value(1));
 
         commands.dispatch(new AdvanceChallengesCommand());                          // what the job does each hour
-        challengeOf(dan, id).andExpect(jsonPath("$[0].status").value("ACTIVE"));
+        challengeOf(dan, id).andExpect(jsonPath("$[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$[0].participants[1].workouts").value(1));     // kept
 
-        completeBenchWorkout(dan);
         completeBenchWorkout(dan);
         completeBenchWorkout(ana);
         challengeOf(ana, id)

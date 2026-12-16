@@ -20,7 +20,7 @@ ascultă;
 \item \textbf{Abstract Factory} oferă strategiile potrivite obiectivului clientului;
 \item \textbf{Chain of Responsibility} decide dacă greutatea scade, rămâne sau crește;
 \item \textbf{Strategy} calculează valoarea creșterii;
-\item \textbf{State} permite numărarea antrenamentului doar în provocările active;
+\item \textbf{State} permite numărarea antrenamentului doar în provocările care nu s-au încheiat;
 \item \textbf{Factory Method} produce expeditorul fiecărui canal de notificare;
 \item \textbf{Decorator} adaugă la e-mail jurnalizarea, limitarea, reîncercarea și amânarea până după confirmarea
 tranzacției.
@@ -107,7 +107,7 @@ nu ajunge la original. Tabelul~\ref{tbl:tests} sintetizează dovezile.
   Prototype & \cod{PlanTemplatePrototypeTest} & 4 & Copia este independentă de original \\ \hline
   Factory Method & \cod{NotificationSenderCreatorTest} & 3 & Subclasa alege produsul, apelantul nu îl cunoaște \\ \hline
   Abstract Factory & \cod{GoalProfileFactoryTest} (Nutrition, Training) & 14 & Produsele provin din aceeași familie \\ \hline
-  Composite & \cod{RecipeTest} & 12 & Însumarea funcționează la orice adâncime \\ \hline
+  Composite & \cod{RecipeTest} & 13 & Însumarea funcționează la orice adâncime \\ \hline
   Proxy & \cod{PrivacyProgressProxyTest} & 9 & Datele ascunse nu sunt citite \\ \hline
   Adapter & \cod{OpenFoodFactsAdapterTest} & 9 & Formatul extern este tradus în domeniu \\ \hline
   Facade & \cod{DashboardFacadeTest} & 2 & Un apel înlocuiește patru module \\ \hline
@@ -116,11 +116,11 @@ nu ajunge la original. Tabelul~\ref{tbl:tests} sintetizează dovezile.
   Observer & \cod{DomainEventRouterTest} & 8 & Toți observatorii tipului sunt anunțați \\ \hline
   State & \cod{ChallengeStateTest} & 11 & Fiecare stare permite doar acțiunile ei \\ \hline
   Command & \cod{CommandHistoryTest} & 6 & Acțiunile se anulează și se refac \\ \hline
-  Chain of Resp. & \cod{SetValidationRulesTest}, \cod{ProgressionRulesTest}, \cod{ProgressionChainTest} & 27 & Prima regulă aplicabilă decide \\ \hline
+  Chain of Resp. & \cod{SetValidationRulesTest}, \cod{ProgressionRulesTest}, \cod{ProgressionChainTest} & 29 & Prima regulă aplicabilă decide \\ \hline
   Template Method & \cod{ReportGeneratorTest} & 4 & Ordinea pașilor este fixă \\ \hline
 \end{longtable}
 
-La rularea din 16 decembrie 2026, toate cele 860 de teste ale serverului au trecut. Ele includ teste unitare, teste de
+La rularea din 16 decembrie 2026, toate cele 865 de teste ale serverului au trecut. Ele includ teste unitare, teste de
 integrare cu o bază PostgreSQL reală pornită în Docker și 8 teste de arhitectură. Acoperirea liniilor de cod este de
 98,3\% în domeniu și de 99,4\% în stratul de aplicație, peste pragul de 70\% impus la compilare. Deoarece șabloanele
 sunt scrise în Java simplu, testele lor nu pornesc nici Spring, nici baza de date.
