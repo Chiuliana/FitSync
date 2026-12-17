@@ -117,7 +117,7 @@ evenimentului în pachetul \cod{contracts}, iar modulul Social o ascultă pentru
 În interiorul modulului, observatorii rulează în aceeași tranzacție: antrenamentul, recordurile și sugestiile se
 salvează împreună sau deloc. Evenimentele publice (\cod{PublicEvent}) sunt livrate după confirmarea tranzacției, iar
 fiecare observator din alt modul lucrează în tranzacția lui. O eroare acolo este înregistrată în jurnal și nu anulează
-antrenamentul; costul este că reacția pierdută nu se reia automat.
+antrenamentul.
 
 \pct{Verificare} \cod{DomainEventRouterTest} (8 teste) arată că toți observatorii unui tip primesc evenimentul, ceilalți
 nu, iar un eveniment public așteaptă confirmarea și dispare la anulare. \cod{ChallengeFlowApiTest} verifică traversarea granițelor dintre

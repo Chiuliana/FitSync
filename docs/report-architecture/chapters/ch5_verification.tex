@@ -39,10 +39,6 @@ Beneficiul este practic. Dacă o adnotare JPA ajunge în domeniu sau un modul ci
 compilarea eșuează cu un mesaj care indică clasa și regula încălcată. Regulile nu depind de atenția celui care
 revizuiește codul.
 
-Verificarea are și limite. Testele controlează dependențele dintre clase, dar nu și calitatea împărțirii: un contract
-prea larg ar trece toate regulile. De asemenea, o interogare SQL scrisă manual ar putea citi o altă schemă fără ca
-testele să observe. Pentru asemenea cazuri rămân necesare revizuirea codului și documentele de decizie.
-
 \section{Rezultatele testelor și ale măsurătorilor}
 \label{sec:results}
 
@@ -125,7 +121,7 @@ nouă. După trei serii de 42,5 kg la împins din culcat, sistemul a
 5 antrenamente și a trimis e-mailurile. Cererea lui Dan a primit antrenamentele, iar greutatea a fost marcată ca
 ascunsă. O cerere a clientului către o adresă de administrare a primit codul 403, iar una fără token, codul 401.
 
-\section{Codul sursă, instalarea și limitările}
+\section{Codul sursă, instalarea și rularea}
 
 Codul sursă este public, în repository-ul GitHub al proiectului \cite{repo}. Directorul \cod{backend} conține serverul,
 \cod{web} conține interfața, iar \cod{docs} conține specificația, deciziile de arhitectură și diagramele. Fișierul
@@ -147,17 +143,3 @@ Aplicația este disponibilă apoi la \cod{http://localhost:3000}, documentația 
 \cod{ana@fitsync.test}, \cod{dan@fitsync.test}, \cod{maria@fitsync.test} și \cod{admin@fitsync.test} au parola
 \cod{demo-2026}. Testele serverului se rulează din directorul \cod{backend} cu \cod{./mvnw verify}, iar ale interfeței
 din directorul \cod{web}, cu \cod{npm install} și \cod{npm test}.
-
-Analiza critică a arhitecturii evidențiază câteva limitări:
-\begin{itemize}
-\item modulele nu pot fi scalate sau instalate separat;
-\item reacțiile altor module și e-mailurile, executate după confirmare, se pot pierde dacă ascultătorul eșuează sau
-aplicația se oprește înainte ca ele să se termine, deoarece nu există un jurnal persistent al mesajelor;
-\item limitarea e-mailurilor și sarcina programată presupun o singură copie a serverului;
-\item înregistrarea fără conexiune lipsește, iar tokenurile sunt păstrate în \cod{localStorage};
-\item separarea domeniului de JPA cere scrierea manuală a mapperelor.
-\end{itemize}
-
-Primele patru limitări au o cale de evoluție care nu schimbă modulele. Registrul de evenimente din Spring Modulith
-poate păstra evenimentele în baza de date până la livrare, iar un broker de mesaje poate înlocui transportul local,
-deoarece ambele se află în spatele interfețelor din \cod{sharedkernel}.

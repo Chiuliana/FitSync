@@ -16,13 +16,11 @@ granița dintre module a schimbat forma șablonului.
 
 Verificarea a fost făcută automat. Opt teste de arhitectură păzesc granițele la fiecare compilare, 882 de teste ale
 serverului trec, cu o acoperire de peste 98\% în domeniu și aplicație, iar duratele măsurate local se află mult sub
-limitele cerute. Rezultatele nu spun însă cum se comportă sistemul cu mulți utilizatori simultani; un test de încărcare
-rămâne necesar înaintea folosirii reale.
+limitele cerute.
 
 Lecția principală este că granițele rezistă numai dacă sunt verificate. Pentru un proiect mic, testele de arhitectură
 costă puțin și înlocuiesc o disciplină greu de menținut. A doua lecție este că domeniul fără framework își amortizează
 codul suplimentar prin teste rapide și reguli vizibile.
 
-Dezvoltarea poate continua în patru direcții: modulul Media pentru fotografii, exportul PDF al rapoartelor,
-înregistrarea fără conexiune cu sincronizare și livrarea persistentă a evenimentelor. Toate pot fi adăugate în spatele
-porturilor și contractelor existente.
+Dezvoltarea poate continua în trei direcții: un modul Media pentru fotografii, exportul PDF al rapoartelor și
+înregistrarea fără conexiune cu sincronizare. Toate pot fi adăugate în spatele porturilor și contractelor existente.

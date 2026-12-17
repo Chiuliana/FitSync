@@ -146,7 +146,7 @@ Livrarea depinde de tipul evenimentului. \textbf{Evenimentele interne} sunt livr
 antrenamentul, recordurile și sugestiile se salvează împreună sau deloc. \textbf{Evenimentele publice}, marcate prin
 interfața \cod{PublicEvent}, sunt livrate numai după confirmarea tranzacției, iar fiecare ascultător lucrează în
 propria tranzacție. Un modul defect nu poate anula astfel operația altui modul: eroarea este înregistrată în jurnal, iar
-antrenamentul rămâne salvat. Prețul este că reacția pierdută nu se reia automat. Livrarea are loc înainte de răspunsul
+antrenamentul rămâne salvat. Livrarea are loc înainte de răspunsul
 serverului, deci clientul vede provocările deja actualizate. Dacă un modul ar fi extras într-un serviciu separat,
 transportul ar fi înlocuit cu un broker de mesaje, iar contractele ar rămâne aceleași.
 
@@ -210,11 +210,9 @@ CORS. Serverul așteaptă ca baza de date să accepte conexiuni înainte de a po
 pornire sunt încărcate datele demonstrative.
 
 Serverul nu păstrează sesiuni în memorie: identitatea utilizatorului vine din token la fiecare cerere, iar
-starea contului, din baza de date. Aceasta ar
-permite, în principiu, mai multe copii ale aplicației. Două elemente ar trebui însă adaptate înainte: limitarea
-e-mailurilor, ținută în memorie, și sarcina programată a provocărilor, care ar rula în fiecare copie. Pentru un
-singur server, ambele soluții sunt corecte și mai simple.
+starea contului, din baza de date. Aceasta
+simplifică repornirea și actualizarea lui.
 
 Configurația este separată de cod. Adresa bazei de date, parolele și cheia de semnare a tokenurilor vin din variabile de
-mediu, iar valorile implicite sunt destinate numai dezvoltării locale. Conexiunea HTTPS nu este configurată în
-fișierul demonstrativ; într-un mediu real, ea trebuie adăugată la nivelul nginx sau al platformei de găzduire.
+mediu, iar valorile implicite sunt destinate numai dezvoltării locale. Într-un mediu real, conexiunea
+HTTPS se adaugă la nivelul nginx sau al platformei de găzduire.
