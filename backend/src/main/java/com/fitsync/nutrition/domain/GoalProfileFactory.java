@@ -16,11 +16,12 @@ package com.fitsync.nutrition.domain;
  * Nutrition and Training. Modules may not share classes, so each module has its half: this one creates the calorie
  * products, Training's {@code GoalProfileFactory} the progression strategies. Both read the same goal from
  * {@code identity.contracts}. Training reads it at every workout; Nutrition stores its result, so it works the target
- * out again when Identity announces another goal ({@code GoalChanged}), and the halves keep matching.
+ * out again when Identity announces another goal ({@code GoalChanged}), and the halves keep matching;
+ * {@code GoalFamiliesTests} fails the build when a goal is missing from one of them.
  * <p>
  * <b>Roles:</b> AbstractFactory = this interface; ConcreteFactory = {@link CutProfileFactory},
- * {@link BulkProfileFactory}, {@link MaintainProfileFactory}; products = {@link CalorieAdjustment},
- * {@link MacroSplit}; Client = {@link NutritionTarget#calculate}.
+ * {@link BulkProfileFactory}, {@link MaintainProfileFactory}; Products = {@link CalorieAdjustment},
+ * {@link MacroSplit} (values that differ by their numbers, so they need no subclasses); Client = {@link NutritionTarget#calculate}.
  */
 public interface GoalProfileFactory {
 

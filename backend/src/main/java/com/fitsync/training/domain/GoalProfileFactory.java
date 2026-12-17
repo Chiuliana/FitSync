@@ -12,11 +12,16 @@ package com.fitsync.training.domain;
  * <b>The solution.</b> One factory per goal creates the whole family, and the code that needs a strategy receives a
  * factory: it can only get matching products. A new goal is a new factory, and no caller changes.
  * <p>
+ * <b>What varies.</b> The compound strategy is different under every goal. Isolation lifts progress by double
+ * progression under all of them, as the specification's table says: small muscles cannot take a bigger step in a bulk
+ * either. The family still names both products, so a goal can change either one in a single place.
+ * <p>
  * <b>Two halves of one family.</b> The specification's family is "calorie target + progression strategy", across
  * Nutrition and Training. Modules may not share classes, so each module has its half: Nutrition's
  * {@code GoalProfileFactory} creates the calorie adjustment and the macro split, this one the progression strategies.
  * Both read the same goal from {@code identity.contracts}, and Nutrition works its stored target out again
- * when the goal changes, so the halves keep matching.
+ * when the goal changes, so the halves keep matching; {@code GoalFamiliesTests} fails the build when a goal is
+ * missing from one of them.
  * <p>
  * <b>Roles:</b> AbstractFactory = this interface; ConcreteFactory = {@link CutProfileFactory},
  * {@link BulkProfileFactory}, {@link MaintainProfileFactory}; AbstractProduct = {@link ProgressionStrategy};

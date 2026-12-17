@@ -60,7 +60,8 @@ permite combinații greșite. Abstract Factory oferă întreaga familie de regul
 \cod{sharedkernel} ar fi adus acolo reguli de business. Soluția are două jumătăți: câte o interfață
 \cod{GoalProfileFactory} în Training și în Nutrition, alese de același obiectiv, citit din \cod{identity.contracts}
 (figura~\ref{fig:abstractfactory}). La schimbarea obiectivului, evenimentul public \cod{GoalChanged} determină
-recalcularea țintei păstrate în Nutrition, astfel încât jumătățile rămân potrivite. Este exemplul cel mai clar în care arhitectura a modificat forma clasică a unui șablon.
+recalcularea țintei păstrate în Nutrition, astfel încât jumătățile rămân potrivite, iar
+\cod{GoalFamiliesTests} verifică automat că fiecare obiectiv există în ambele module. Este exemplul cel mai clar în care arhitectura a modificat forma clasică a unui șablon.
 
 \figura{width=0.8\linewidth}{diagrams/png/abstract-factory.png}{fig:abstractfactory}{Diagrama de clase a șablonului Abstract Factory}
 

@@ -19,6 +19,11 @@ package "social.domain" {
     - mayView(owner, type : DataType) : boolean
   }
 
+  class ProgressReaders {
+    - real : ProgressReader
+    + forViewer(viewer : UserId) : ProgressReader
+  }
+
   interface "ProgressPart<T>" as ProgressPart <<sealed>>
   class "Visible<T>" as Visible {
     value : T
@@ -83,7 +88,9 @@ DefaultProgressReader ..> BodyWeights
 DefaultProgressReader ..> Workouts
 DefaultProgressReader ..> PersonalRecords : standing records\nper workout (FR-21)
 RelationshipResolver ..> BlockRepository : a block in either\ndirection → STRANGER
-GetUserProgressHandler ..> PrivacyProgressProxy : creates one per viewer,\nthen asks it as a ProgressReader
+GetUserProgressHandler ..> ProgressReaders : forViewer(viewer)
+GetUserProgressHandler ..> ProgressReader : asks
+ProgressReaders ..> PrivacyProgressProxy : creates one per viewer
 
 note right of PrivacyProgressProxy
   For each part: allowed if

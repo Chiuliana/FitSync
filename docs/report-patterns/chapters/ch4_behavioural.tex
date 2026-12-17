@@ -207,23 +207,23 @@ folosește două stive (listingul~\ref{lst:command}).
 \begin{minted}{java}
 public record RemoveSetLogCommand(SessionExerciseId exercise, SetEntry set,
                                   int position) implements LogCommand {
-    public void execute(WorkoutSession session) {
-        session.exerciseToChange(exercise).removeSet(set.id());
+    public void execute(ExercisesToChange session) {
+        session.exercise(exercise).removeSet(set.id());
     }
-    public void undo(WorkoutSession session) {
-        session.exerciseToChange(exercise).insertSet(position, set);
+    public void undo(ExercisesToChange session) {
+        session.exercise(exercise).insertSet(position, set);
     }
 }
 
 // CommandHistory
 void perform(LogCommand command, WorkoutSession session) {
-    command.execute(session);
+    command.execute(session::exerciseToChange);
     done.push(command);
     undone.clear();              // o acțiune nouă închide ramura redo
 }
 LogCommand undo(WorkoutSession session) {
     var command = done.pop();
-    command.undo(session);
+    command.undo(session::exerciseToChange);
     undone.push(command);
     return command;
 }
@@ -232,12 +232,15 @@ LogCommand undo(WorkoutSession session) {
 \label{lst:command}
 \end{listing}
 
+Numai invocatorul poate rula o comandă: tipul \cod{ExercisesToChange}, cerut de \cod{execute} și \cod{undo}, este vizibil
+doar în pachetul domeniului, deci un apel din alt strat nu se compilează.
+
 Deoarece comenzile sunt date simple, istoricul este salvat în tabelul \cod{log_command} și refăcut prin builder la
 următoarea cerere. Sufixul \cod{LogCommand} le deosebește de comenzile cazurilor de utilizare, precum
 \cod{AddSetCommand}, care sunt cereri către sistem și nu pot fi anulate. În interfață, șablonul corespunde butoanelor
 „Undo” și „Redo” din ecranul antrenamentului activ.
 
-\pct{Verificare} \cod{CommandHistoryTest} (6 teste) verifică cele două stive. \cod{WorkoutSessionUndoRedoTest} confirmă
+\pct{Verificare} \cod{CommandHistoryTest} (7 teste) verifică cele două stive. \cod{WorkoutSessionUndoRedoTest} confirmă
 că o serie ștearsă revine în aceeași poziție, iar \cod{UndoRedoApiTest} repetă scenariul prin cereri HTTP separate.
 
 \section{Chain of Responsibility}

@@ -11,7 +11,8 @@ import java.util.Optional;
  * {@link ProgressPart.Hidden} and the real reader is never called, so data the viewer may not see is not even loaded.
  * <p>
  * Why a Proxy: the privacy check stays in one place, in front of the data, instead of being repeated in every place
- * that reads progress; the real reader stays a plain data fetcher that knows nothing about privacy.
+ * that reads progress; the real reader stays a plain data fetcher that knows nothing about privacy. Only
+ * {@link ProgressReaders} creates it.
  */
 public final class PrivacyProgressProxy implements ProgressReader {
 
@@ -24,7 +25,7 @@ public final class PrivacyProgressProxy implements ProgressReader {
      * @param real   the reader that fetches the data
      * @param viewer the signed-in user who asks
      */
-    public PrivacyProgressProxy(ProgressReader real, UserId viewer, PrivacySettingsRepository settings,
+    PrivacyProgressProxy(ProgressReader real, UserId viewer, PrivacySettingsRepository settings,
                                 RelationshipResolver relationships) {
         this.real = Objects.requireNonNull(real, "real must not be null");
         this.viewer = Objects.requireNonNull(viewer, "viewer must not be null");

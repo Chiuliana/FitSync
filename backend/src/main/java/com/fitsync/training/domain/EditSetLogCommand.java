@@ -24,12 +24,12 @@ public record EditSetLogCommand(SessionExerciseId exercise, SetEntry before, Set
     }
 
     @Override
-    public void execute(WorkoutSession session) {
-        session.exerciseToChange(exercise).replaceSet(after);
+    public void execute(ExercisesToChange session) {
+        session.exercise(exercise).replaceSet(after);
     }
 
     @Override
-    public void undo(WorkoutSession session) {
-        session.exerciseToChange(exercise).replaceSet(before);
+    public void undo(ExercisesToChange session) {
+        session.exercise(exercise).replaceSet(before);
     }
 }

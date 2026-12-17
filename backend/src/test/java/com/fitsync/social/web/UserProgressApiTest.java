@@ -1,5 +1,6 @@
 package com.fitsync.social.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -7,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fitsync.TestcontainersConfiguration;
+import com.fitsync.social.domain.ProgressReader;
+import com.fitsync.social.domain.ProgressReaders;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -15,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +39,16 @@ class UserProgressApiTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    ApplicationContext context;
+
     record Account(String id, String email, String token) {
+    }
+
+    @Test
+    void theApplicationOffersNoReaderWithoutThePrivacyProxy() {
+        assertThat(context.getBeanNamesForType(ProgressReader.class)).isEmpty();
+        assertThat(context.getBeanNamesForType(ProgressReaders.class)).hasSize(1);
     }
 
     @Test

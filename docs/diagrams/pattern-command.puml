@@ -7,8 +7,8 @@ hide empty members
 
 package "training.domain" {
   interface LogCommand <<Command, sealed>> {
-    + execute(session : WorkoutSession)
-    + undo(session : WorkoutSession)
+    + execute(session : ExercisesToChange)
+    + undo(session : ExercisesToChange)
   }
 
   class AddSetLogCommand <<ConcreteCommand, record>> {
@@ -45,6 +45,10 @@ package "training.domain" {
     + redo() : Result<LogCommand>
   }
 
+  interface ExercisesToChange <<package-private>> {
+    ~ exercise(id) : SessionExercise
+  }
+
   class SessionExercise <<Receiver>> {
     ~ addSet(set)
     ~ insertSet(position, set)
@@ -68,6 +72,8 @@ WorkoutSession ..> RemoveSetLogCommand : creates
 AddSetLogCommand ..> SessionExercise : acts on
 EditSetLogCommand ..> SessionExercise : acts on
 RemoveSetLogCommand ..> SessionExercise : acts on
+LogCommand ..> ExercisesToChange : needs one to run
+ExercisesToChange ..> SessionExercise
 LogCommandRow ..> LogCommand : persists both stacks\n(table log_command, V4)
 
 note bottom of CommandHistory

@@ -1,5 +1,6 @@
 package com.fitsync.social.infrastructure;
 
+import com.fitsync.metrics.contracts.BodyWeights;
 import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.social.application.AdvanceChallengesHandler;
 import com.fitsync.social.application.AnswerFriendRequestHandler;
@@ -18,9 +19,11 @@ import com.fitsync.social.domain.ChallengeRepository;
 import com.fitsync.social.domain.CoachDirectory;
 import com.fitsync.social.domain.FriendshipRepository;
 import com.fitsync.social.domain.PrivacySettingsRepository;
-import com.fitsync.social.domain.ProgressReader;
+import com.fitsync.social.domain.ProgressReaders;
 import com.fitsync.social.domain.RelationshipResolver;
 import com.fitsync.social.domain.UserDirectory;
+import com.fitsync.training.contracts.PersonalRecords;
+import com.fitsync.training.contracts.Workouts;
 import java.time.Clock;
 import com.fitsync.social.application.BlockUserHandler;
 import com.fitsync.social.application.GetBlocksHandler;
@@ -71,11 +74,17 @@ class SocialConfiguration {
         return new RelationshipResolver(friendships, coaches, blocks);
     }
 
-    /** {@code realReader} is the only {@link ProgressReader} bean: the {@code DefaultProgressReader}. */
+    /** The real reader is created here and is not a bean, so nobody can ask Spring for progress without the proxy. */
     @Bean
-    GetUserProgressHandler getUserProgressHandler(ProgressReader realReader, PrivacySettingsRepository settings,
-                                                  RelationshipResolver relationships) {
-        return new GetUserProgressHandler(realReader, settings, relationships);
+    ProgressReaders progressReaders(BodyWeights bodyWeights, Workouts workouts, PersonalRecords records, Clock clock,
+                                    PrivacySettingsRepository settings, RelationshipResolver relationships) {
+        return new ProgressReaders(new DefaultProgressReader(bodyWeights, workouts, records, clock), settings,
+                relationships);
+    }
+
+    @Bean
+    GetUserProgressHandler getUserProgressHandler(ProgressReaders readers) {
+        return new GetUserProgressHandler(readers);
     }
 
     /** Challenges (FR-22). */

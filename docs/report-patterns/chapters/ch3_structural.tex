@@ -82,7 +82,8 @@ subiectul real, iar \cod{PrivacyProgressProxy} este proxy-ul.
 
 \figura{width=0.8\linewidth}{diagrams/png/proxy.png}{fig:proxy}{Diagrama de clase a șablonului Proxy}
 
-Proxy-ul este creat pentru un anumit vizitator. Pentru fiecare tip de date află nivelul ales de proprietar și relația
+Proxy-ul este creat de \cod{ProgressReaders} pentru un anumit vizitator. Cititorul real nu este disponibil în altă parte,
+deci cine cere un \cod{ProgressReader} primește întotdeauna proxy-ul. Pentru fiecare tip de date află nivelul ales de proprietar și relația
 dintre cele două persoane, apoi decide (listingul~\ref{lst:proxy}).
 
 \begin{listing}[!htbp]

@@ -12,8 +12,9 @@ import org.springframework.stereotype.Component;
  * translates the goal's name into Training's own {@link Goal} (FR-03, FR-09). This is the only Training class that
  * knows Identity, and it knows only Identity's {@code contracts}.
  * <p>
- * A client without a profile, or with a goal name Training does not know (one added to Identity later), gets
- * {@link Goal#DEFAULT}: a suggestion with the maintenance family is better than no suggestion.
+ * A client without a profile gets {@link Goal#DEFAULT}: a suggestion with the maintenance family is better than no
+ * suggestion. A goal Training does not know cannot reach this class: {@code GoalFamiliesTests} compares the goals of
+ * the modules at every build.
  */
 @Component
 class ProfileClientGoals implements ClientGoals {

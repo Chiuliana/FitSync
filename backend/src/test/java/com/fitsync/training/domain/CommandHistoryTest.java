@@ -3,6 +3,7 @@ package com.fitsync.training.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.lang.reflect.Modifier;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,6 +102,18 @@ class CommandHistoryTest {
         assertThat(sets().getFirst().weight()).isEqualTo(Weight.of("100"));
         history.undo(session);
         assertThat(sets()).isEmpty();
+    }
+
+    @Test
+    void onlyThisPackageCanRunACommand() {
+        // The commands are public, to be saved; what they run on is not, so other layers cannot execute or undo one.
+        for (var type : LogCommand.class.getPermittedSubclasses()) {
+            assertThat(type.getDeclaredMethods())
+                    .filteredOn(method -> method.getName().equals("execute") || method.getName().equals("undo"))
+                    .hasSize(2)
+                    .allSatisfy(method -> assertThat(Modifier.isPublic(method.getParameterTypes()[0].getModifiers()))
+                            .isFalse());
+        }
     }
 
     private java.util.List<SetEntry> sets() {

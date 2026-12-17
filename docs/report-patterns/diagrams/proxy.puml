@@ -5,6 +5,9 @@ interface ProgressReader <<Subject>> {
   + latestWeight(owner) : ProgressPart
   + recentWorkouts(owner) : ProgressPart
 }
+class ProgressReaders {
+  + forViewer(viewer) : ProgressReader
+}
 class PrivacyProgressProxy <<Proxy>> {
   - real : ProgressReader
   - viewer : UserId
@@ -24,6 +27,8 @@ class RelationshipResolver {
 }
 interface "contractele Training\nși Body Metrics" as M
 GetUserProgressHandler .right.> ProgressReader
+GetUserProgressHandler ..> ProgressReaders
+ProgressReaders ..> PrivacyProgressProxy : creează
 ProgressReader <|.. PrivacyProgressProxy
 ProgressReader <|.. DefaultProgressReader
 PrivacyProgressProxy -right-> DefaultProgressReader : doar dacă\neste permis
