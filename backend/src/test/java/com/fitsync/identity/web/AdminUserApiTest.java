@@ -3,6 +3,7 @@ package com.fitsync.identity.web;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,6 +91,48 @@ class AdminUserApiTest {
         friends(asClient).andExpect(status().isUnauthorized());                       // it still says CLIENT
         mvc.perform(get("/api/v1/coach/clients").header("Authorization", "Bearer " + token(dan.email())))
                 .andExpect(status().isOk());                                          // a new one says COACH
+    }
+
+    @Test
+    void aCoachWhoBecomesAClientNoLongerCoachesAnybody() throws Exception {
+        String adminToken = token(admin().email());
+        var maria = register("COACH");
+        var ana = register("CLIENT");
+        var dan = register("CLIENT");
+        String anaToken = token(ana.email());
+        String danToken = token(dan.email());
+        String anasLink = invite(maria, ana);
+        answer(anaToken, anasLink).andExpect(status().isOk());
+        String dansInvitation = invite(maria, dan);
+        mvc.perform(put("/api/v1/me/privacy").header("Authorization", "Bearer " + anaToken)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"visibility": {"WORKOUTS": "COACH"}}""")).andExpect(status().isOk());
+        progress(ana, token(maria.email())).andExpect(jsonPath("$.workouts.visible").value(true));
+
+        change(adminToken, maria.id(), """
+                {"role": "CLIENT"}""").andExpect(status().isOk());
+
+        progress(ana, token(maria.email())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.workouts.visible").value(false));
+        answer(danToken, dansInvitation).andExpect(status().isConflict());            // nobody is left to accept
+        answer(anaToken, invite(register("COACH"), ana)).andExpect(status().isOk());  // Ana is free to choose again
+    }
+
+    private String invite(Account coach, Account client) throws Exception {
+        return JsonPath.read(body(mvc.perform(post("/api/v1/coach/clients")
+                .header("Authorization", "Bearer " + token(coach.email())).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "%s"}""".formatted(client.email())))), "$.id");
+    }
+
+    private ResultActions answer(String clientToken, String invitation) throws Exception {
+        return mvc.perform(post("/api/v1/me/coaches/" + invitation + "/accept")
+                .header("Authorization", "Bearer " + clientToken));
+    }
+
+    private ResultActions progress(Account owner, String viewerToken) throws Exception {
+        return mvc.perform(get("/api/v1/users/" + owner.id() + "/progress")
+                .header("Authorization", "Bearer " + viewerToken));
     }
 
     @Test

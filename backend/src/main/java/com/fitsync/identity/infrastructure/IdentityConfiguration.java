@@ -75,8 +75,8 @@ class IdentityConfiguration {
     }
 
     @Bean
-    AdministerUserHandler administerUserHandler(UserRepository users) {
-        return new AdministerUserHandler(users);
+    AdministerUserHandler administerUserHandler(UserRepository users, DomainEventDispatcher events, Clock clock) {
+        return new AdministerUserHandler(users, events, clock);
     }
 
     @Bean

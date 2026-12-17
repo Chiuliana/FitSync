@@ -50,6 +50,22 @@ class CoachClientTest {
     }
 
     @Test
+    void withoutACoachAnActiveLinkEndsAndAWaitingInvitationCountsAsDeclined() {
+        var active = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+        active.accept(MONDAY);
+        var waiting = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
+
+        assertThat(active.closeWithoutCoach(TUESDAY)).isTrue();
+        assertThat(waiting.closeWithoutCoach(TUESDAY)).isTrue();
+
+        assertThat(active.status()).isEqualTo(LinkStatus.ENDED);
+        assertThat(active.endedAt()).hasValue(TUESDAY);
+        assertThat(waiting.status()).isEqualTo(LinkStatus.DECLINED);
+        assertThat(active.closeWithoutCoach(TUESDAY)).isFalse();                  // already closed: nothing to save
+        assertThat(waiting.closeWithoutCoach(TUESDAY)).isFalse();
+    }
+
+    @Test
     void anInvitationIsAnsweredOnce() {
         var accepted = CoachClient.invite(CoachClientId.newId(), MARIA, ANA, MONDAY);
         accepted.accept(TUESDAY);

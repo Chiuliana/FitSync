@@ -13,6 +13,7 @@ package "social.domain" {
     - participants : List<ChallengeParticipant>
     + invite(by, friend) : Result<Challenge>
     + join(user) : Result<Challenge>
+    + withdraw(user) : boolean
     + cancel(by) : Result<Challenge>
     + start(today, now) : Result<Challenge>
     + finish(today, now) : Result<Challenge>
@@ -25,6 +26,7 @@ package "social.domain" {
     + status() : ChallengeStatus
     + invite(c, by, friend) : Result  «refused by default»
     + join(c, user) : Result  «refused by default»
+    + withdraw(c, user) : boolean  «false by default»
     + cancel(c, by) : Result  «refused by default»
     + start(c, today, now) : Result  «refused by default»
     + finish(c, today, now) : Result  «refused by default»
@@ -38,7 +40,7 @@ package "social.domain" {
     start → Cancelled (nobody invited)
   }
   class Inviting <<ConcreteState>> {
-    invite, join
+    invite, join, withdraw
     recordWorkout (start date, before the job)
     cancel → Cancelled
     start → Active (≥ 2 joined)

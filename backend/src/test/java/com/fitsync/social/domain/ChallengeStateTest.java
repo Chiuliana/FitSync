@@ -69,6 +69,19 @@ class ChallengeStateTest {
         assertRefused(ChallengeStatus.CANCELLED, c -> c.cancel(ANA), SocialErrors.CHALLENGE_CANCEL_CLOSED);
     }
 
+    @ParameterizedTest
+    @EnumSource(ChallengeStatus.class)
+    void placesAreWithdrawnOnlyWhileInviting(ChallengeStatus status) {
+        var challenge = in(status);
+        boolean open = status == ChallengeStatus.INVITING;
+
+        assertThat(challenge.withdraw(DAN)).isEqualTo(open);                          // joined
+        assertThat(challenge.withdraw(EVE)).isEqualTo(open);                          // only invited
+        assertThat(challenge.withdraw(CARL)).isFalse();                               // never in it
+        assertThat(challenge.involves(DAN)).isEqualTo(!open && status != ChallengeStatus.DRAFT);
+        assertThat(challenge.status()).isEqualTo(status);
+    }
+
     @Test
     void startingOnTheStartDate() {
         assertThat(in(ChallengeStatus.INVITING).start(START, NOW).map(Challenge::status))

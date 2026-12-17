@@ -712,7 +712,9 @@ and sex; Katch-McArdle uses only lean mass, so it needs the body fat. The client
 
 ### Why Strategy
 `ProgressionStrategy` is an interface with two questions: *which rep range do you aim for?* (`repRange`) and *what is
-the next target when the client has earned an increase?* (`increase`). Each way of progressing is one class. The
+the next target when the client has earned an increase?* (`increase`). Each way of progressing is one class. Linear and
+RPE-based progression aim for the most reps the client has done since they came to the current weight, not for those of
+the latest workout, so a worse workout misses the target instead of lowering it. The
 engine receives the strategy as an object and never asks which one it is.
 
 The strategy works together with the rule chain (pattern 14): **the rules decide *whether* to go up, the strategy
@@ -766,7 +768,7 @@ Source: [`diagrams/pattern-strategy.puml`](diagrams/pattern-strategy.puml) · PN
   **the same history gives three different targets, depending only on the strategy object**; +2.5 kg upper body,
   +5 kg legs, rounding up to a machine's 5 kg step; double progression back to 8 reps; RPE-based at least one step.
 - [`ProgressionEngineTest`](../backend/src/test/java/com/fitsync/training/domain/ProgressionEngineTest.java):
-  a cable fly over six workouts, 8 → 9 → 10 → 11 → 12 → 12 reps, then +2.5 kg and back to 8.
+  a cable fly over six workouts, 8 → 9 → 10 → 11 → 12 → 12 reps, then +2.5 kg and back to 8; **fewer reps at the same weight are never an increase**.
 - [`ProgressionSuggestionHandlerTest`](../backend/src/test/java/com/fitsync/training/application/ProgressionSuggestionHandlerTest.java):
   the same workout gets a different strategy when the client's goal changes.
 - [`BmrFormulaTest`](../backend/src/test/java/com/fitsync/nutrition/domain/BmrFormulaTest.java): each formula checked by hand (Ana, 30, 165 cm,
@@ -868,7 +870,8 @@ example `Inviting.start` → `challenge.moveTo(new Active())`, recording `Challe
 
 - **Draft:** only the creator is in; the first invitation moves it to Inviting; at the start date, with nobody
   invited, it is called off.
-- **Inviting:** the creator invites more friends, invited friends join; at the start date it becomes Active with
+- **Inviting:** the creator invites more friends, invited friends join, and a block between somebody and the creator
+  takes that person out (`withdraw`); at the start date it becomes Active with
   at least 2 joined, otherwise it is called off.
 - **Active:** nobody can be invited, join or call it off any more; after the end date it finishes and records
   `ChallengeFinished` with those who reached the goal.
@@ -921,7 +924,7 @@ State diagram (the life cycle): [`diagrams/state-challenge.puml`](diagrams/state
 
 ### Tests
 - [`ChallengeStateTest`](../backend/src/test/java/com/fitsync/social/domain/ChallengeStateTest.java): **every action tried in every stage**: invite,
-  join, cancel, start, finish and counting a workout each succeed only where the stage allows it, and **a refusal
+  join, withdraw, cancel, start, finish and counting a workout each succeed only where the stage allows it, and **a refusal
   changes nothing** (same stage, same participants, no event).
 - [`ChallengeTest`](../backend/src/test/java/com/fitsync/social/domain/ChallengeTest.java): a whole challenge from creation to its results, with
   `ChallengeStarted` and `ChallengeFinished`; called off with fewer than 2 people; workouts outside the dates do not

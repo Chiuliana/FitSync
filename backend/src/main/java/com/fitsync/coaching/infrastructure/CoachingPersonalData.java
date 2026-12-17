@@ -10,10 +10,14 @@ import org.springframework.stereotype.Component;
 
 /**
  * GDPR (FR-30): coach links, assigned plans, plan templates and session comments, on either side. A client's plan
- * copies go with their assignments; a coach's templates go, and copies made from them simply forget their origin.
+ * copies go with their assignments. When a coach goes, so do their templates, but a plan they assigned is its client's
+ * own copy (Prototype) and stays, as when the coaching ends: it only forgets its origin and who assigned it.
  */
 @Component
 class CoachingPersonalData implements PersonalData {
+
+    /** Stands for a coach who deleted their account; no account has this id. */
+    private static final UUID DELETED_COACH = new UUID(0, 0);
 
     private final JdbcClient jdbc;
 
@@ -41,13 +45,18 @@ class CoachingPersonalData implements PersonalData {
     public void erase(UUID userId) {
         update("DELETE FROM coaching.session_comment WHERE coach_id = ? OR client_id = ?", userId, userId);
         update("DELETE FROM coaching.coach_client WHERE coach_id = ? OR client_id = ?", userId, userId);
-        var copies = jdbc.sql("SELECT template_copy_id FROM coaching.plan_assignment WHERE coach_id = ? OR client_id = ?")
-                .params(userId, userId).query(UUID.class).list();
-        update("DELETE FROM coaching.plan_assignment WHERE coach_id = ? OR client_id = ?", userId, userId);
+        var copies = jdbc.sql("SELECT template_copy_id FROM coaching.plan_assignment WHERE client_id = ?")
+                .param(userId).query(UUID.class).list();
+        update("DELETE FROM coaching.plan_assignment WHERE client_id = ?", userId);
         for (var copy : copies) {
             update("UPDATE coaching.plan_template SET copied_from = NULL WHERE copied_from = ?", copy);
             update("DELETE FROM coaching.plan_template WHERE id = ?", copy);            // weeks and days cascade
         }
+        update("""
+                UPDATE coaching.plan_template SET owner_id = ?
+                WHERE id IN (SELECT template_copy_id FROM coaching.plan_assignment WHERE coach_id = ?)""",
+                DELETED_COACH, userId);
+        update("UPDATE coaching.plan_assignment SET coach_id = ? WHERE coach_id = ?", DELETED_COACH, userId);
         update("""
                 UPDATE coaching.plan_template SET copied_from = NULL
                 WHERE copied_from IN (SELECT id FROM coaching.plan_template WHERE owner_id = ?)""", userId);

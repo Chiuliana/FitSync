@@ -14,7 +14,9 @@ import com.fitsync.training.domain.WorkoutSessionId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Adapter: implements the domain's {@link ProgressionSuggestionRepository} port with JPA and PostgreSQL (FR-09). */
@@ -32,6 +34,19 @@ class JpaProgressionSuggestionRepository implements ProgressionSuggestionReposit
     public Optional<ProgressionSuggestion> findLatest(ClientId client, ExerciseId exercise) {
         return jpa.findFirstByClientIdAndExerciseIdOrderByCreatedAtDesc(client.value(), exercise.value())
                 .map(JpaProgressionSuggestionRepository::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<ProgressionSuggestion> findLatestForChange(ClientId client, ExerciseId exercise) {
+        return jpa.findLatestForUpdate(client.value(), exercise.value(), Limit.of(1))
+                .map(JpaProgressionSuggestionRepository::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<ProgressionSuggestion> findForChange(ProgressionSuggestionId id) {
+        return jpa.findByIdForUpdate(id.value()).map(JpaProgressionSuggestionRepository::toDomain);
     }
 
     @Override

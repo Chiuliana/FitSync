@@ -78,6 +78,14 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
         return state.join(this, user);
     }
 
+    /**
+     * One of the two, {@code user} and the creator, blocked the other (FR-19): {@code user} loses their place while the
+     * challenge has not started. Returns whether they lost one.
+     */
+    public boolean withdraw(UserId user) {
+        return state.withdraw(this, user);
+    }
+
     /** The creator calls the challenge off. */
     public Result<Challenge> cancel(UserId by) {
         return state.cancel(this, by);
@@ -103,10 +111,7 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
      * challenge, and no state may refuse it. The creator cannot leave; their challenges are deleted with them.
      */
     public void removeDeletedUser(UserId user) {
-        if (creatorId.equals(user)) {
-            throw new IllegalArgumentException("The creator always takes part");
-        }
-        participants.remove(user);
+        removeParticipant(user);
     }
 
     // ---- used by the states ----
@@ -117,6 +122,14 @@ public final class Challenge extends AggregateRoot<ChallengeId> {
 
     void record(DomainEvent event) {
         registerEvent(event);
+    }
+
+    /** Takes the person out; the creator cannot leave. Returns whether they were in. */
+    boolean removeParticipant(UserId user) {
+        if (creatorId.equals(user)) {
+            throw new IllegalArgumentException("The creator always takes part");
+        }
+        return participants.remove(user) != null;
     }
 
     /** The checks every invitation needs, whatever the stage that allows it. */

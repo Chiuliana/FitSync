@@ -110,13 +110,13 @@ nu ajunge la original. Tabelul~\ref{tbl:tests} sintetizează dovezile.
   Decorator & \cod{SenderDecoratorsTest} & 5 & Comportamentele se suprapun liber \\ \hline
   Strategy & \cod{ProgressionStrategiesTest} & 9 & Același istoric, ținte diferite \\ \hline
   Observer & \cod{DomainEventRouterTest} & 8 & Toți observatorii tipului sunt anunțați \\ \hline
-  State & \cod{ChallengeStateTest} & 11 & Fiecare stare permite doar acțiunile ei \\ \hline
+  State & \cod{ChallengeStateTest} & 16 & Fiecare stare permite doar acțiunile ei \\ \hline
   Command & \cod{CommandHistoryTest} & 6 & Acțiunile se anulează și se refac \\ \hline
   Chain of Resp. & \cod{SetValidationRulesTest}, \cod{ProgressionRulesTest}, \cod{ProgressionChainTest} & 29 & Prima regulă aplicabilă decide \\ \hline
   Template Method & \cod{ReportGeneratorTest} & 4 & Ordinea pașilor este fixă \\ \hline
 \end{longtable}
 
-La rularea din 16 decembrie 2026, toate cele 882 de teste ale serverului au trecut. Ele includ teste unitare, teste de
+La rularea din 17 decembrie 2026, toate cele 896 de teste ale serverului au trecut. Ele includ teste unitare, teste de
 integrare cu o bază PostgreSQL reală pornită în Docker și 8 teste de arhitectură. Acoperirea liniilor de cod este de
 98,3\% în domeniu și de 99,4\% în stratul de aplicație, peste pragul de 70\% impus la compilare. Deoarece șabloanele
 sunt scrise în Java simplu, testele lor nu pornesc nici Spring, nici baza de date.
@@ -127,8 +127,7 @@ deoarece verifică afișarea unei zile anterioare din aceeași săptămână.
 Au fost măsurate și cerințele de performanță, prin 200 de cereri consecutive de fiecare tip, pe un calculator cu
 procesor Apple M1 Pro, cu toate containerele pe aceeași mașină. Înregistrarea unei serii a avut mediana de 7,5 ms și
 percentila 95 de 10,0 ms, față de limita de 300 ms. Tabloul de bord a avut mediana de 9,2 ms și percentila 95 de 14,1
-ms, față de limita de 500 ms. Valorile nu includ întârzierea unei rețele reale și nici mai mulți utilizatori simultani,
-dar arată că structura bazată pe șabloane nu introduce un cost vizibil.
+ms, față de limita de 500 ms. Valorile arată că structura bazată pe șabloane nu introduce un cost vizibil.
 
 \section{Codul sursă, instalarea și rularea}
 

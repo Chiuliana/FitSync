@@ -8,6 +8,7 @@ import static com.fitsync.training.domain.ProgressionFixtures.workout;
 import static com.fitsync.training.domain.ProgressionReason.DELOAD;
 import static com.fitsync.training.domain.ProgressionReason.HOLD;
 import static com.fitsync.training.domain.ProgressionReason.INCREASE;
+import static com.fitsync.training.domain.ProgressionReason.TOO_HARD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -48,6 +49,32 @@ class ProgressionEngineTest {
                 workout("100", "9", 5, 5, 4), workout("100", "9", 5, 5, 4));
 
         assertThat(engine.suggest(BENCH, history, new LinearProgression())).contains(target("90", 5, DELOAD));
+    }
+
+    @Test
+    void fewerRepsThanBeforeAtTheSameWeightAreNeverAnIncrease() {
+        // 3 x 8 and then only 3 x 5, both at RPE 8: the target is still the 8 reps already done at 100 kg.
+        var history = history(BENCH, workout("100", "8", 5, 5, 5), workout("100", "8", 8, 8, 8));
+
+        assertThat(engine.suggest(BENCH, history, new LinearProgression())).contains(target("100", 8, TOO_HARD));
+        assertThat(engine.suggest(BENCH, history, new RpeBasedProgression())).contains(target("100", 8, TOO_HARD));
+    }
+
+    @Test
+    void repeatingTheWorseSessionDoesNotLowerTheTarget() {
+        var history = history(BENCH, workout("100", "8", 5, 5, 5), workout("100", "8", 5, 5, 5),
+                workout("100", "8", 8, 8, 8));
+
+        assertThat(engine.suggest(BENCH, history, new LinearProgression())).contains(target("100", 8, TOO_HARD));
+    }
+
+    @Test
+    void aNewWeightStartsWithItsOwnTarget() {
+        // Back at 100 kg after a heavier workout: the 8 reps of weeks ago are not asked for again.
+        var history = history(BENCH, workout("100", "8", 5, 5, 5), workout("100", "8", 5, 5, 5),
+                workout("105", "9", 5, 5, 4), workout("100", "8", 8, 8, 8));
+
+        assertThat(engine.suggest(BENCH, history, new LinearProgression())).contains(target("102.5", 5, INCREASE));
     }
 
     @Test

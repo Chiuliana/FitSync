@@ -12,7 +12,8 @@ import java.util.Set;
  * rounded <b>up</b> to the exercise's step, so a machine with 5 kg plates goes up 5 kg even for the upper body, and the
  * suggested weight can always be loaded.
  * <p>
- * The target reps are the client's own: the most reps of a top set in the latest workout (5 in a 5 × 5).
+ * The target reps are the client's own: the most they have done in a top set with the current weight (5 in a 5 × 5).
+ * The goal comes from before the latest workout too, so a worse workout misses it instead of lowering it.
  */
 public final class LinearProgression implements ProgressionStrategy {
 
@@ -24,7 +25,7 @@ public final class LinearProgression implements ProgressionStrategy {
 
     @Override
     public RepRange repRange(ExerciseHistory history) {
-        return RepRange.exactly(targetReps(history.latest()));
+        return RepRange.exactly(history.bestRepsAtCurrentWeight());
     }
 
     @Override
@@ -34,9 +35,5 @@ public final class LinearProgression implements ProgressionStrategy {
                 .roundedToSteps(exercise.weightStep(), RoundingMode.UP);
         return new NextTarget(context.lastWeight().plus(increase), Reps.of(context.repRange().min()),
                 ProgressionReason.INCREASE);
-    }
-
-    private static int targetReps(ExercisePerformance performance) {
-        return performance.topSets().stream().mapToInt(set -> set.reps().value()).max().orElseThrow();
     }
 }

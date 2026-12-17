@@ -40,7 +40,7 @@ public final class ReviewSuggestionHandler {
 
     public Result<SuggestionView> review(ReviewSuggestionRequest request) {
         var found = request.suggestionId() == null ? Optional.<ProgressionSuggestion>empty()
-                : suggestions.findById(new ProgressionSuggestionId(request.suggestionId()))
+                : suggestions.findForChange(new ProgressionSuggestionId(request.suggestionId()))
                         .filter(suggestion -> suggestion.clientId().equals(new ClientId(request.clientId())));
         if (found.isEmpty()) {
             return Result.failure(TrainingErrors.SUGGESTION_UNKNOWN);

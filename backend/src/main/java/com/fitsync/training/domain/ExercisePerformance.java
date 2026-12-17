@@ -52,6 +52,11 @@ public record ExercisePerformance(WorkoutSessionId sessionId, Instant completedA
         return topSets().stream().mapToInt(set -> set.reps().value()).min().orElseThrow();
     }
 
+    /** The most reps of a top set. */
+    public int bestTopReps() {
+        return topSets().stream().mapToInt(set -> set.reps().value()).max().orElseThrow();
+    }
+
     /** All reps done with the top weight, to tell whether a session went better than the one before. */
     public int totalTopReps() {
         return topSets().stream().mapToInt(set -> set.reps().value()).sum();

@@ -78,6 +78,20 @@ public final class CoachClient extends AggregateRoot<CoachClientId> {
         return Result.success(this);
     }
 
+    /**
+     * The coach is no longer a coach: an active link ends, and an invitation that waits counts as declined, because
+     * nobody is left to accept.
+     *
+     * @return whether the link changed, so the caller knows whether to save it
+     */
+    public boolean closeWithoutCoach(Instant now) {
+        return switch (status) {
+            case ACTIVE -> end(now).isSuccess();
+            case PENDING -> decline(now).isSuccess();
+            case DECLINED, ENDED -> false;
+        };
+    }
+
     /** Whether this person is one of the two. */
     public boolean involves(UUID person) {
         return coachId.value().equals(person) || clientId.value().equals(person);

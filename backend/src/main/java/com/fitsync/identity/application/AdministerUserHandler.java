@@ -6,7 +6,9 @@ import com.fitsync.identity.domain.Role;
 import com.fitsync.identity.domain.UserId;
 import com.fitsync.identity.domain.UserRepository;
 import com.fitsync.sharedkernel.CommandHandler;
+import com.fitsync.sharedkernel.DomainEventDispatcher;
 import com.fitsync.sharedkernel.Result;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 
@@ -18,9 +20,13 @@ import java.util.List;
 public final class AdministerUserHandler implements CommandHandler<AdministerUserCommand, Result<AdminUserView>> {
 
     private final UserRepository users;
+    private final DomainEventDispatcher events;
+    private final Clock clock;
 
-    public AdministerUserHandler(UserRepository users) {
+    public AdministerUserHandler(UserRepository users, DomainEventDispatcher events, Clock clock) {
         this.users = users;
+        this.events = events;
+        this.clock = clock;
     }
 
     @Override
@@ -44,12 +50,13 @@ public final class AdministerUserHandler implements CommandHandler<AdministerUse
         }
         var user = found.get();
         if (command.role() != null) {
-            user.changeRole(Role.valueOf(command.role()));
+            user.changeRole(Role.valueOf(command.role()), clock.instant());
         }
         if (command.status() != null) {
             user.changeStatus(AccountStatus.valueOf(command.status()));
         }
         users.save(user);
+        events.dispatchAll(user.pullDomainEvents());
         return Result.success(AdminUserView.of(user));
     }
 

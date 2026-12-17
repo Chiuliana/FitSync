@@ -25,7 +25,8 @@ regulile, ar fi înmulțit subclasele.
 \figura{width=0.8\linewidth}{diagrams/png/strategy.png}{fig:strategy}{Diagrama de clase a șablonului Strategy}
 
 O strategie de progresie răspunde la două întrebări: ce interval de repetări urmărește și care este ținta următoare
-când clientul a meritat o creștere (listingul~\ref{lst:strategy}).
+când clientul a meritat o creștere (listingul~\ref{lst:strategy}). Progresia liniară și cea bazată pe efort urmăresc cele
+mai multe repetări reușite cu greutatea curentă, deci o ședință mai slabă ratează ținta, nu o coboară.
 
 \begin{listing}[!htbp]
 \begin{minted}{java}
@@ -179,7 +180,7 @@ ziua. Sarcina rulează o dată pe oră, de aceea \cod{Draft} și \cod{Inviting} 
 efectuate înainte ca provocarea să devină activă. Două acțiuni simultane asupra aceleiași provocări se execută pe rând,
 prin blocarea rândului din baza de date, deci a doua este judecată de starea lăsată de prima.
 
-\pct{Verificare} \cod{ChallengeStateTest} (11 teste) încearcă fiecare acțiune în fiecare stare și confirmă că un refuz
+\pct{Verificare} \cod{ChallengeStateTest} (16 teste) încearcă fiecare acțiune în fiecare stare și confirmă că un refuz
 nu modifică nimic: aceeași stare, aceiași participanți, niciun eveniment.
 
 \section{Command}

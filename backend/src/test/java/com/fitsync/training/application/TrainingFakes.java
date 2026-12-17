@@ -155,6 +155,16 @@ final class TrainingFakes {
         }
 
         @Override
+        public Optional<ProgressionSuggestion> findLatestForChange(ClientId client, ExerciseId exercise) {
+            return findLatest(client, exercise);
+        }
+
+        @Override
+        public Optional<ProgressionSuggestion> findForChange(ProgressionSuggestionId id) {
+            return findById(id);
+        }
+
+        @Override
         public Optional<ProgressionSuggestion> findById(ProgressionSuggestionId id) {
             return Optional.ofNullable(saved.get(id)).map(InMemoryProgressionSuggestionRepository::copy);
         }

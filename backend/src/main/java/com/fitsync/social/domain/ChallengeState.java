@@ -31,6 +31,14 @@ sealed interface ChallengeState permits Draft, Inviting, Active, Finished, Cance
         return Result.failure(SocialErrors.CHALLENGE_JOIN_CLOSED);
     }
 
+    /**
+     * {@code user} loses their place, invited or joined, because they and the creator no longer want anything to do
+     * with each other; returns whether they had one to lose. Once a challenge has started, its places are final.
+     */
+    default boolean withdraw(Challenge challenge, UserId user) {
+        return false;
+    }
+
     /** The creator calls the challenge off. */
     default Result<Challenge> cancel(Challenge challenge, UserId by) {
         return Result.failure(SocialErrors.CHALLENGE_CANCEL_CLOSED);
