@@ -11,6 +11,7 @@ import com.fitsync.coaching.application.GetPlanTemplateHandler;
 import com.fitsync.coaching.application.GetSuggestionQueueHandler;
 import com.fitsync.coaching.application.ReviewClientSuggestionHandler;
 import com.fitsync.coaching.application.InviteClientHandler;
+import com.fitsync.coaching.application.LeaveCoachingHandler;
 import com.fitsync.coaching.domain.BodyWeightLog;
 import com.fitsync.coaching.domain.CoachClientRepository;
 import com.fitsync.coaching.domain.ExerciseCatalog;
@@ -61,6 +62,11 @@ class CoachingConfiguration {
     @Bean
     EndCoachLinkHandler endCoachLinkHandler(CoachClientRepository links, UserDirectory users, Clock clock) {
         return new EndCoachLinkHandler(links, users, clock);
+    }
+
+    @Bean
+    LeaveCoachingHandler leaveCoachingHandler(CoachClientRepository links, Clock clock) {
+        return new LeaveCoachingHandler(links, clock);
     }
 
     /** Plan assignment: Prototype (pattern 2) (FR-17). */

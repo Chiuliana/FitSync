@@ -47,9 +47,16 @@ public final class User extends AggregateRoot<UserId> {
         return new User(id, email, passwordHash, role, registeredAt, status);
     }
 
-    /** An administrator gives the account another role (FR-29); it applies from the next sign-in. */
-    public void changeRole(Role newRole) {
+    /**
+     * An administrator gives the account another role (FR-29); it applies from the next sign-in. Records
+     * {@link RoleChanged} when the role is another one, because other modules keep links that depend on it.
+     */
+    public void changeRole(Role newRole, Instant now) {
+        if (newRole == role) {
+            return;
+        }
         this.role = Objects.requireNonNull(newRole, "newRole must not be null");
+        registerEvent(new RoleChanged(id(), newRole, now));
     }
 
     /** An administrator suspends or reactivates the account (FR-29). A suspended account cannot sign in. */

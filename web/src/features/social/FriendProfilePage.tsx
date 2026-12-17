@@ -132,7 +132,7 @@ function BlockButton({ userId, name }: { userId: string; name: string }) {
   }
   return (
     <div role="alertdialog" aria-label={`Block ${name}?`} className="flex flex-col gap-2.5 rounded-3xl border border-danger/40 bg-surface p-3.5">
-      <p className="text-sm">Block {name}? You stop being friends, and neither of you can see the other’s progress or send a friend request.</p>
+      <p className="text-sm">Block {name}? You stop being friends, and neither of you can see the other’s progress or send a friend request. You also leave each other’s challenges that have not started.</p>
       {block.error && <p role="alert" className="text-sm text-danger">{block.error.message}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => setAsking(false)} className="h-11 flex-1 rounded-full bg-line text-sm">Cancel</button>

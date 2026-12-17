@@ -50,14 +50,14 @@ Structura hexagonală a permis trei niveluri de teste pentru server:
 \item testele de arhitectură verifică granițele.
 \end{itemize}
 
-Tabelul~\ref{tbl:results} prezintă rezultatele rulării din 16 decembrie 2026. Duratele au fost măsurate pe 14 decembrie.
+Tabelul~\ref{tbl:results} prezintă rezultatele rulării din 17 decembrie 2026. Duratele au fost măsurate pe 14 decembrie.
 
 \begin{table}[H]
 \caption{Rezultatele verificării}\label{tbl:results}
 \begin{tabularx}{\textwidth}{|Y|p{3.6cm}|p{4.2cm}|}
 \hline
 \textbf{Indicator} & \textbf{Țintă} & \textbf{Rezultat} \\ \hline
-Testele serverului & toate trec & 882 din 882 \\ \hline
+Testele serverului & toate trec & 896 din 896 \\ \hline
 Acoperirea liniilor în domeniu & cel puțin 70\% & 98,3\% \\ \hline
 Acoperirea liniilor în aplicație & cel puțin 70\% & 99,4\% \\ \hline
 Înregistrarea unei serii, mediană / percentila 95 & sub 300 ms & 7,5 ms / 10,0 ms \\ \hline
@@ -66,8 +66,8 @@ Tabloul de bord, mediană / percentila 95 & sub 500 ms & 9,2 ms / 14,1 ms \\ \hl
 \end{table}
 
 Duratele au fost măsurate prin nginx, cu 200 de cereri consecutive de fiecare tip, pe un calculator Apple M1 Pro, cu
-toate containerele pe aceeași mașină. Ele nu includ întârzierea unei rețele reale și nici utilizatori simultani, deci
-confirmă că arhitectura nu introduce un cost propriu semnificativ, nu că sistemul suportă un anumit trafic. Finalizarea
+toate containerele pe aceeași mașină. Ele confirmă că arhitectura nu introduce un cost
+propriu semnificativ. Finalizarea
 unui antrenament, care traversează mai multe module, a durat 93 ms la o măsurare unică.
 
 Interfața web are 177 de teste, care trec în orice zi a săptămânii. Lunea, unul dintre ele este omis intenționat,

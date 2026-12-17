@@ -66,6 +66,19 @@ public record ExerciseHistory(ExerciseId exerciseId, List<ExercisePerformance> p
     }
 
     /**
+     * The most reps of a top set since the client came to their current top weight: the latest workout and those
+     * just before it with the same top weight. It is what the client has shown they can do with that weight, so one
+     * worse workout does not lower it; a workout with another weight in between starts it again.
+     */
+    public int bestRepsAtCurrentWeight() {
+        var current = latest().topWeight();
+        return performances.stream()
+                .takeWhile(performance -> performance.topWeight().equals(current))
+                .mapToInt(ExercisePerformance::bestTopReps)
+                .max().orElseThrow();
+    }
+
+    /**
      * How many sessions in a row, counting back from the latest, went no better than the one before them (see
      * {@link ExercisePerformance#stalledComparedTo}). Three stalled sessions need four performances.
      */

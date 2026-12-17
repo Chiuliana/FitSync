@@ -5,7 +5,8 @@ import java.util.Optional;
 /**
  * Rule 4: <b>hold</b>, the last rule, which always applies: keep the weight and aim for one more rep than the weakest
  * top set, within the strategy's range (specification, section 7). For double progression this is how the reps climb
- * from 8 to 12; at the top of the range, the target stays at the top.
+ * from 8 to 12; at the top of the range, the target stays at the top. A strategy that aims for one exact number of reps
+ * keeps that number: there the weight carries the progress, not the reps.
  */
 public final class HoldRule extends ProgressionRule {
 

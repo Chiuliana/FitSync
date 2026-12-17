@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fitsync.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -120,6 +122,45 @@ class FriendApiTest {
         sendRequest(dan, ana.email()).andExpect(status().isCreated());                   // free to ask again
         mvc.perform(put("/api/v1/blocks/" + ana.id()).header("Authorization", "Bearer " + ana.token()))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("social.block.self"));
+    }
+
+    @Test
+    void blockingWithdrawsThePlacesInEachOthersOpenChallenges() throws Exception {
+        var ana = register("CLIENT");
+        var dan = register("CLIENT");
+        answer(dan, JsonPath.read(body(sendRequest(ana, dan.email())), "$.id"), "ACCEPT").andExpect(status().isOk());
+        String byAna = challengeWith(ana, dan);
+        String byDan = challengeWith(dan, ana);
+        join(ana, byDan).andExpect(status().isOk());
+
+        mvc.perform(put("/api/v1/blocks/" + dan.id()).header("Authorization", "Bearer " + ana.token()))
+                .andExpect(status().isNoContent());
+
+        join(dan, byAna).andExpect(status().isNotFound());
+        challenges(dan).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(byDan))
+                .andExpect(jsonPath("$[0].participants.length()").value(1));        // only Dan is left in his
+        challenges(ana).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(byAna))
+                .andExpect(jsonPath("$[0].participants.length()").value(1));
+    }
+
+    private String challengeWith(Account creator, Account friend) throws Exception {
+        String id = JsonPath.read(body(mvc.perform(post("/api/v1/challenges")
+                .header("Authorization", "Bearer " + creator.token()).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"workouts": 3, "days": 7, "startDate": "%s"}"""
+                        .formatted(LocalDate.now(ZoneOffset.UTC).plusDays(2))))), "$.id");
+        mvc.perform(post("/api/v1/challenges/" + id + "/invitations")
+                .header("Authorization", "Bearer " + creator.token()).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"friendId": "%s"}""".formatted(friend.id()))).andExpect(status().isOk());
+        return id;
+    }
+
+    private ResultActions join(Account who, String challenge) throws Exception {
+        return mvc.perform(post("/api/v1/challenges/" + challenge + "/join")
+                .header("Authorization", "Bearer " + who.token()));
+    }
+
+    private ResultActions challenges(Account who) throws Exception {
+        return mvc.perform(get("/api/v1/challenges").header("Authorization", "Bearer " + who.token()));
     }
 
     private ResultActions progressOf(Account owner, Account viewer) throws Exception {

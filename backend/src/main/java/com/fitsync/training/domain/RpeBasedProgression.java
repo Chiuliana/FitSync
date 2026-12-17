@@ -20,8 +20,7 @@ public final class RpeBasedProgression implements ProgressionStrategy {
 
     @Override
     public RepRange repRange(ExerciseHistory history) {
-        return RepRange.exactly(history.latest().topSets().stream()
-                .mapToInt(set -> set.reps().value()).max().orElseThrow());
+        return RepRange.exactly(history.bestRepsAtCurrentWeight());
     }
 
     @Override

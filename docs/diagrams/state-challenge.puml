@@ -9,7 +9,7 @@ Draft --> Inviting : invite(friend)\n[creator; an accepted friend]
 Draft --> Cancelled : cancel [creator]
 Draft --> Cancelled : start date reached\n(nobody invited)
 
-Inviting --> Inviting : invite(friend) [creator]\njoin [invited person]
+Inviting --> Inviting : invite(friend) [creator]\njoin [invited person]\nwithdraw [blocked, FR-19]
 Inviting --> Active : start date reached\n[≥ 2 joined] / ChallengeStarted
 Inviting --> Cancelled : start date reached\n[fewer than 2 joined]
 Inviting --> Cancelled : cancel [creator]

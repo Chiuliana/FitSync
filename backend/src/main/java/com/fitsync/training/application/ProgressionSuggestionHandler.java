@@ -77,7 +77,7 @@ public final class ProgressionSuggestionHandler implements DomainEventHandler<Wo
 
         // The event lists only exercises with a working set, so the engine always has something to decide from.
         engine.suggest(exercise, history, strategy).ifPresent(target -> {
-            suggestions.findLatest(event.clientId(), exerciseId).ifPresent(previous -> {
+            suggestions.findLatestForChange(event.clientId(), exerciseId).ifPresent(previous -> {
                 if (previous.supersede()) {
                     suggestions.save(previous);
                 }

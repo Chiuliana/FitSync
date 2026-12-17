@@ -4,6 +4,7 @@ class Challenge <<Context>> {
   - state : ChallengeState
   + invite(by, friend, now)
   + join(user)
+  + withdraw(user)
   + cancel(by)
   + start(today, now)
   + finish(today, now)
@@ -14,6 +15,7 @@ interface ChallengeState <<State, sealed>> {
   implicit, orice acțiune este refuzată
   + invite(challenge, by, friend, now)
   + join(challenge, user)
+  + withdraw(challenge, user)
   + cancel(challenge, by)
   + start(challenge, today, now)
   + finish(challenge, today, now)

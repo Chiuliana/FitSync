@@ -1,6 +1,7 @@
 package com.fitsync.coaching.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,6 +37,9 @@ class PlanAssignmentApiTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @Autowired
     ApplicationEvents applicationEvents;
@@ -113,6 +118,40 @@ class PlanAssignmentApiTest {
                 .andExpect(jsonPath("$.code").value("coaching.assignment.start-date-invalid"));
         assign(ana, templateId, """
                 {"clientId": "%s"}""".formatted(ana.id())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theClientKeepsTheirPlanWhenTheCoachDeletesTheirAccount() throws Exception {
+        var maria = register("COACH");
+        var ana = clientOf(maria);
+        String templateId = JsonPath.read(createTemplate(maria), "$.id");
+        assign(maria, templateId, """
+                {"clientId": "%s"}""".formatted(ana.id())).andExpect(status().isCreated());
+
+        delete(maria);
+
+        myPlan(ana).andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan.name").value("Strength"))
+                .andExpect(jsonPath("$.plan.weeks[0].days[0].exercises[0].sets").value(3))
+                .andExpect(jsonPath("$.coachId").value(not(maria.id())));        // nothing points to Maria any more
+        assertThat(rowsAbout(maria)).isZero();
+
+        delete(ana);                                                             // the plan goes with its client
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM coaching.plan_assignment WHERE client_id = ?::uuid",
+                Integer.class, ana.id())).isZero();
+    }
+
+    private void delete(Account account) throws Exception {
+        mvc.perform(post("/api/v1/me/delete").header("Authorization", "Bearer " + account.token())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"password": "gym-2026"}""")).andExpect(status().is2xxSuccessful());
+    }
+
+    private Integer rowsAbout(Account coach) {
+        return jdbc.queryForObject("""
+                SELECT (SELECT count(*) FROM coaching.plan_assignment WHERE coach_id = u.id)
+                     + (SELECT count(*) FROM coaching.plan_template WHERE owner_id = u.id)
+                FROM (SELECT ?::uuid AS id) u""", Integer.class, coach.id());
     }
 
     private Account clientOf(Account coach) throws Exception {

@@ -121,9 +121,9 @@ class SocialConfiguration {
     }
 
     @Bean
-    BlockUserHandler blockUserHandler(BlockRepository blocks, FriendshipRepository friendships, UserDirectory users,
-                                      Clock clock) {
-        return new BlockUserHandler(blocks, friendships, users, clock);
+    BlockUserHandler blockUserHandler(BlockRepository blocks, FriendshipRepository friendships,
+                                      ChallengeRepository challenges, UserDirectory users, Clock clock) {
+        return new BlockUserHandler(blocks, friendships, challenges, users, clock);
     }
 
     @Bean

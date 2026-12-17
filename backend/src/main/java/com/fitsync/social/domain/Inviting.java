@@ -37,6 +37,11 @@ final class Inviting implements ChallengeState {
     }
 
     @Override
+    public boolean withdraw(Challenge challenge, UserId user) {
+        return challenge.removeParticipant(user);
+    }
+
+    @Override
     public Result<Challenge> cancel(Challenge challenge, UserId by) {
         return challenge.cancelBy(by);
     }
