@@ -5,6 +5,7 @@ autonumber
 actor "Dan (friend)" as Dan
 participant "UserProgressController\n(social.web)" as Ctrl
 participant "GetUserProgressHandler\n(social.application)" as Handler
+participant "ProgressReaders" as Readers
 participant "PrivacyProgressProxy\n(Proxy)" as Proxy
 participant "PrivacySettingsRepository" as Settings
 participant "RelationshipResolver" as Rel
@@ -15,8 +16,10 @@ participant "training.contracts\nPersonalRecords" as Records
 
 Dan -> Ctrl : GET /api/v1/users/{ana}/progress (JWT)
 Ctrl -> Handler : handle(viewer = Dan, owner = Ana)
+Handler -> Readers : forViewer(Dan)
 create Proxy
-Handler -> Proxy : new PrivacyProgressProxy(real, Dan, ...)
+Readers -> Proxy : new PrivacyProgressProxy(real, Dan, ...)
+Readers --> Handler : the proxy, as a ProgressReader
 
 == weight ==
 Handler -> Proxy : latestWeight(Ana)

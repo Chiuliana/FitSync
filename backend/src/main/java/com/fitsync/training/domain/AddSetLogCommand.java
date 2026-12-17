@@ -19,12 +19,12 @@ public record AddSetLogCommand(SessionExerciseId exercise, SetEntry set) impleme
     }
 
     @Override
-    public void execute(WorkoutSession session) {
-        session.exerciseToChange(exercise).addSet(set);
+    public void execute(ExercisesToChange session) {
+        session.exercise(exercise).addSet(set);
     }
 
     @Override
-    public void undo(WorkoutSession session) {
-        session.exerciseToChange(exercise).removeSet(set.id());
+    public void undo(ExercisesToChange session) {
+        session.exercise(exercise).removeSet(set.id());
     }
 }

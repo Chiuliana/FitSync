@@ -30,7 +30,7 @@ public final class CommandHistory {
     /** Does a new action on the session and writes it down. */
     void perform(LogCommand command, WorkoutSession session) {
         Objects.requireNonNull(command, "command must not be null");
-        command.execute(session);
+        command.execute(session::exerciseToChange);
         done.push(command);
         undone.clear();
     }
@@ -41,7 +41,7 @@ public final class CommandHistory {
             throw new IllegalStateException("There is nothing to undo");
         }
         var command = done.pop();
-        command.undo(session);
+        command.undo(session::exerciseToChange);
         undone.push(command);
         return command;
     }
@@ -52,7 +52,7 @@ public final class CommandHistory {
             throw new IllegalStateException("There is nothing to redo");
         }
         var command = undone.pop();
-        command.execute(session);
+        command.execute(session::exerciseToChange);
         done.push(command);
         return command;
     }

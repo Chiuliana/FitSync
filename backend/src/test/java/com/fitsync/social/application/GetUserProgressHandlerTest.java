@@ -12,6 +12,7 @@ import com.fitsync.social.domain.PrivacySettings;
 import com.fitsync.social.domain.PrivacySettingsRepository;
 import com.fitsync.social.domain.ProgressPart;
 import com.fitsync.social.domain.ProgressReader;
+import com.fitsync.social.domain.ProgressReaders;
 import com.fitsync.social.domain.RelationshipResolver;
 import com.fitsync.social.domain.UserId;
 import com.fitsync.social.domain.Visibility;
@@ -86,7 +87,8 @@ class GetUserProgressHandlerTest {
         }
     };
     private final GetUserProgressHandler handler =
-            new GetUserProgressHandler(real, settings, new RelationshipResolver(noFriends, noCoaches, NoBlocks.INSTANCE));
+            new GetUserProgressHandler(new ProgressReaders(real, settings,
+                    new RelationshipResolver(noFriends, noCoaches, NoBlocks.INSTANCE)));
 
     @Test
     void theOwnerSeesEveryPart() {

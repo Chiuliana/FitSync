@@ -12,14 +12,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.stereotype.Component;
 
 /**
  * <b>Proxy pattern – the Real Subject.</b> Fetches a client's progress through the public contracts of Body Metrics
- * ({@code BodyWeights}) and Training ({@code Workouts}, {@code PersonalRecords}). It knows nothing about privacy and always answers with the
- * data: it is only ever reached through {@link com.fitsync.social.domain.PrivacyProgressProxy}.
+ * ({@code BodyWeights}) and Training ({@code Workouts}, {@code PersonalRecords}). It knows nothing about privacy and
+ * always answers with the data, so it is not a Spring bean: {@link SocialConfiguration} hands the only one to
+ * {@link com.fitsync.social.domain.ProgressReaders}, which keeps it behind the proxy.
  */
-@Component
 class DefaultProgressReader implements ProgressReader {
 
     /** How far back "recent" workouts go. */

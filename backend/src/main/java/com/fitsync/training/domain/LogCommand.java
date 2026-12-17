@@ -27,11 +27,12 @@ package com.fitsync.training.domain;
 public sealed interface LogCommand permits AddSetLogCommand, EditSetLogCommand, RemoveSetLogCommand {
 
     /**
-     * Does the action on the session. Called only by {@link CommandHistory}: calling it directly would change the
-     * session without writing the action down, so undo would skip it.
+     * Does the action on the session. Only {@link CommandHistory} can call it, because only this package has an
+     * {@link ExercisesToChange}: calling it directly would change the session without writing the action down, so undo
+     * would skip it.
      */
-    void execute(WorkoutSession session);
+    void execute(ExercisesToChange session);
 
-    /** Does the exact opposite of {@link #execute}, leaving the session as it was before. Called only by the history. */
-    void undo(WorkoutSession session);
+    /** Does the exact opposite of {@link #execute}, leaving the session as it was before; also only for the history. */
+    void undo(ExercisesToChange session);
 }

@@ -290,7 +290,12 @@ Both halves are chosen by **the same goal**, read from Identity's public contrac
 each through its own port (`ClientProfiles` in Nutrition, `ClientGoals` in Training). Training reads the
 goal at every workout, but Nutrition stores its result, so Identity announces another goal (`GoalChanged`) and
 Nutrition works the target out again, with the formula the client chose. So the two halves keep matching:
-a client on a cut gets a cut's deficit *and* a cut's strategy.
+a client on a cut gets a cut's deficit *and* a cut's strategy. The compiler cannot compare the two `Goal` enums, so
+`GoalFamiliesTests` does: a goal added to the profile but missing from one module fails the build.
+
+**Why isolation lifts are "double" under every goal:** the specification's table asks for it, because small muscles
+cannot take a bigger step in a bulk either. The family still names both products, so a goal that needs another
+isolation strategy changes one factory and nothing else.
 
 **Rejected alternatives:**
 - *A `switch` on the goal wherever a value is needed:* the same decision in several places, and every new goal edits
@@ -332,6 +337,8 @@ PNG: `diagrams/png/pattern-abstract-factory.png`
   [`ProfileClientGoals`](../backend/src/main/java/com/fitsync/training/infrastructure/ProfileClientGoals.java)
 
 ### Tests
+- [`GoalFamiliesTests`](../backend/src/test/java/com/fitsync/architecture/GoalFamiliesTests.java): every goal of the
+  profile has its family in both modules, and no module knows another goal.
 - Nutrition [`GoalProfileFactoryTest`](../backend/src/test/java/com/fitsync/nutrition/domain/GoalProfileFactoryTest.java): the three goals checked by
   hand (Ana: TDEE 2046 → cut 1637 kcal, maintain 2046, bulk 2251), **the client works with any factory without
   knowing its goal**, a deficit never goes below the BMR, the macros add up to the calories, every formula combines
@@ -433,7 +440,9 @@ viewer is to the owner (`RelationshipResolver`: self, coach, friend or stranger)
 - **not allowed:** it returns `ProgressPart.Hidden` and **never calls the real reader**, so data the viewer may not
   see is not even loaded.
 
-`GetUserProgressHandler` (Client) puts a proxy in front of the real reader and only ever asks the proxy. A part is
+`GetUserProgressHandler` (Client) asks `ProgressReaders.forViewer(viewer)` for its reader and always gets the proxy.
+The real reader is not a Spring bean and the proxy's constructor is package-private, so a new use case cannot read
+progress and forget the check. A part is
 either `Visible` or `Hidden`, so "hidden" is never confused with "empty" (a client with no workouts shares an empty
 list; a client who keeps workouts private shares nothing). The levels widen step by step: PRIVATE (self) → COACH
 (+ the coach) → FRIENDS (+ friends) → PUBLIC (every signed-in user). Every kind of data starts PRIVATE.
@@ -460,6 +469,7 @@ where the levels apply to everyone, the coach included. (See the decision table 
 |---|---|
 | Subject | `ProgressReader` (`latestWeight`, `recentWorkouts`, each a `ProgressPart`) |
 | RealSubject | `DefaultProgressReader` (infrastructure: `metrics.contracts.BodyWeights`, `training.contracts.Workouts`) |
+| Creates the proxy | `ProgressReaders` (`forViewer`; the only holder of the real reader) |
 | Proxy | `PrivacyProgressProxy` (with `PrivacySettingsRepository`, `RelationshipResolver`, `Visibility.allows`) |
 | Client | `GetUserProgressHandler` (behind `GET /api/v1/users/{id}/progress`) |
 
@@ -470,6 +480,7 @@ Sequence (Dan views his friend Ana's progress): [`diagrams/seq-friend-progress.p
 
 ### Code
 - [`ProgressReader`](../backend/src/main/java/com/fitsync/social/domain/ProgressReader.java),
+  [`ProgressReaders`](../backend/src/main/java/com/fitsync/social/domain/ProgressReaders.java),
   [`PrivacyProgressProxy`](../backend/src/main/java/com/fitsync/social/domain/PrivacyProgressProxy.java),
   [`ProgressPart`](../backend/src/main/java/com/fitsync/social/domain/ProgressPart.java),
   [`Visibility`](../backend/src/main/java/com/fitsync/social/domain/Visibility.java),
@@ -489,7 +500,8 @@ Sequence (Dan views his friend Ana's progress): [`diagrams/seq-friend-progress.p
   [`GetUserProgressHandlerTest`](../backend/src/test/java/com/fitsync/social/application/GetUserProgressHandlerTest.java),
   [`DefaultProgressReaderTest`](../backend/src/test/java/com/fitsync/social/infrastructure/DefaultProgressReaderTest.java).
 - [`UserProgressApiTest`](../backend/src/test/java/com/fitsync/social/web/UserProgressApiTest.java): over HTTP, Ana, her friend, her coach and a
-  stranger each see only what Ana shares; an unknown id looks like a client who shares nothing.
+  stranger each see only what Ana shares; an unknown id looks like a client who shares nothing; the
+  application has no `ProgressReader` bean without the proxy.
 
 ---
 
@@ -957,6 +969,10 @@ command pushes it on *done* and empties *undone*; undo moves the top of *done* t
 The commands are records, so the whole history is plain data that the database adapter stores in `log_command`
 (migration V4) and the builder restores (pattern 1).
 
+Only the invoker can run a command. The records are public, because the adapter reads and rebuilds them, but
+`execute` and `undo` take an `ExercisesToChange`, a package-private type that only the session can give. Code in
+another layer that tries to run a command, and so to change sets behind the history's back, does not compile.
+
 The names end in `LogCommand` so they are not mistaken for the application's use-case commands
 (`AddSetCommand`, handled by the command dispatcher), which are requests, not undoable actions.
 
@@ -986,7 +1002,7 @@ Source: [`diagrams/pattern-command.puml`](diagrams/pattern-command.puml) · PNG:
 
 ### Tests
 - [`CommandHistoryTest`](../backend/src/test/java/com/fitsync/training/domain/CommandHistoryTest.java): the two
-  stacks, a new action clears redo, nothing to undo/redo.
+  stacks, a new action clears redo, nothing to undo/redo, no other package can run a command.
 - [`WorkoutSessionUndoRedoTest`](../backend/src/test/java/com/fitsync/training/domain/WorkoutSessionUndoRedoTest.java):
   undo of a removal puts the set back in the same place, undo of an edit restores the old values with the same id.
 - [`UndoRedoApiTest`](../backend/src/test/java/com/fitsync/training/web/UndoRedoApiTest.java): undo and redo across

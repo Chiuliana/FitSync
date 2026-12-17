@@ -17,14 +17,14 @@ Căile sunt relative la directorul \cod{backend/src/main/java/com/fitsync} din r
   Factory Method & \cod{notification/domain}, \cod{notification/application}, \cod{notification/infrastructure} & \cod{NotificationSenderCreator}, \cod{NotificationSender}, \cod{InAppSenderCreator}, \cod{InAppSender}, \cod{EmailSenderCreator}, \cod{SmtpEmailSender} \\ \hline
   Abstract Factory & \cod{nutrition/domain}, \cod{training/domain} & \cod{GoalProfileFactory}, \cod{CutProfileFactory}, \cod{BulkProfileFactory}, \cod{MaintainProfileFactory}, \cod{Goal} (în ambele pachete) \\ \hline
   Composite & \cod{nutrition/domain} & \cod{NutritionItem}, \cod{FoodPortion}, \cod{RecipePortion}, \cod{Recipe} \\ \hline
-  Proxy & \cod{social/domain}, \cod{social/infrastructure} & \cod{ProgressReader}, \cod{PrivacyProgressProxy}, \cod{Visibility}, \cod{RelationshipResolver}, \cod{DefaultProgressReader} \\ \hline
+  Proxy & \cod{social/domain}, \cod{social/infrastructure} & \cod{ProgressReader}, \cod{ProgressReaders}, \cod{PrivacyProgressProxy}, \cod{Visibility}, \cod{RelationshipResolver}, \cod{DefaultProgressReader} \\ \hline
   Adapter & \cod{nutrition/domain}, \cod{nutrition/infrastructure} & \cod{FoodCatalog}, \cod{OpenFoodFactsAdapter} \\ \hline
   Facade & \cod{reporting/application}, \cod{reporting/domain} & \cod{DashboardFacade}, \cod{DashboardView}, \cod{NutritionLog}, \cod{WorkoutLog}, \cod{WeightLog}, \cod{GoalLookup} \\ \hline
   Decorator & \cod{notification/domain}, \cod{notification/infrastructure} & \cod{SenderDecorator}, \cod{LoggingSenderDecorator}, \cod{RetrySenderDecorator}, \cod{RateLimitSenderDecorator}, \cod{AfterCommitSenderDecorator} \\ \hline
   Strategy & \cod{training/domain}, \cod{nutrition/domain} & \cod{ProgressionStrategy}, \cod{LinearProgression}, \cod{DoubleProgression}, \cod{RpeBasedProgression}, \cod{BmrFormula}, \cod{MifflinStJeor}, \cod{HarrisBenedict}, \cod{KatchMcArdle} \\ \hline
   Observer & \cod{sharedkernel}, \cod{sharedkernel/infrastructure}, \cod{training/application} & \cod{DomainEventDispatcher}, \cod{DomainEventHandler}, \cod{SpringDomainEventDispatcher}, \cod{DomainEventRouter}, \cod{PersonalRecordDetector}, \cod{ProgressionSuggestionHandler} \\ \hline
   State & \cod{social/domain} & \cod{Challenge}, \cod{ChallengeState}, \cod{Draft}, \cod{Inviting}, \cod{Active}, \cod{Finished}, \cod{Cancelled} \\ \hline
-  Command & \cod{training/domain} & \cod{LogCommand}, \cod{AddSetLogCommand}, \cod{EditSetLogCommand}, \cod{RemoveSetLogCommand}, \cod{CommandHistory} \\ \hline
+  Command & \cod{training/domain} & \cod{LogCommand}, \cod{AddSetLogCommand}, \cod{EditSetLogCommand}, \cod{RemoveSetLogCommand}, \cod{CommandHistory}, \cod{ExercisesToChange} \\ \hline
   Chain of Responsibility & \cod{training/domain} & \cod{ProgressionRule}, \cod{DeloadRule}, \cod{TooHardRule}, \cod{IncreaseRule}, \cod{HoldRule}, \cod{ProgressionChain}, \cod{SetValidationHandler}, \cod{SetValidationChain} \\ \hline
   Template Method & \cod{reporting/domain} & \cod{ReportGenerator}, \cod{WeeklyReport}, \cod{MonthlyReport}, \cod{CoachClientReport} \\ \hline
 \end{longtable}

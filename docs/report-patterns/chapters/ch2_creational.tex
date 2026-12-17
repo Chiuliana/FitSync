@@ -250,5 +250,6 @@ Codul client cere produsele de la fabrica primită și nu întreabă niciodată 
 nou înseamnă, în fiecare modul, o fabrică nouă și o valoare nouă în enumerare.
 
 \pct{Verificare} Cele două clase \cod{GoalProfileFactoryTest} (10 teste în Nutrition, 4 în Training) verifică
-valorile calculate manual, faptul că deficitul nu coboară sub metabolismul bazal și faptul că familiile diferă. În
-plus, \cod{ProfileClientGoalsTest} confirmă că obiectivul este citit din contractul modulului Identity.
+valorile calculate manual, faptul că deficitul nu coboară sub metabolismul bazal și faptul că familiile diferă.
+\cod{GoalFamiliesTests} compară cele două jumătăți: un obiectiv adăugat în profil, dar uitat într-un modul, oprește
+construirea proiectului. În plus, \cod{ProfileClientGoalsTest} confirmă că obiectivul este citit din contractul modulului Identity.
