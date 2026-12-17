@@ -179,19 +179,21 @@ Chain of Resp. & Ordinea regulilor contează & Ordinea este scrisă într-un loc
 
 \demo
 
-\begin{frame}{Limitările și calea de evoluție}
-\small\renewcommand{\arraystretch}{1.45}
-\begin{tabularx}{\linewidth}{@{}YY@{}}
-\toprule
-\textcolor{limedark}{\bfseries Limitare} & \textcolor{limedark}{\bfseries Evoluție posibilă} \\ \midrule
-O eroare într-un ascultător anulează operația & Livrare persistentă, prin registrul Spring Modulith \\
-Modulele nu se scalează separat & Extragerea modulului cu schema lui și un broker \\
-Fără lucru offline & Coadă locală și sincronizare în PWA \\
-Tokenuri în \cod{localStorage} & Cookie \cod{HttpOnly} \\
-Fotografii și export PDF amânate & Modul Media; adaptor peste rapoartele existente \\
-\bottomrule
-\end{tabularx}\par\vspace{3mm}
-\et{Rulare}\cod{docker compose up --build}, apoi \cod{localhost:3000}
+\begin{frame}{Instalare și rulare}
+\begin{columns}[t,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\et{Necesar: Git și Docker}
+\cod{git clone https://github.com/\\Chiuliana/FitSync.git}\\
+\cod{cd FitSync}\\
+\cod{docker compose up --build}
+\end{column}\hfill
+\begin{column}{0.48\textwidth}
+\et{Adrese}
+Aplicația: \cod{localhost:3000}\\
+Documentația API: \cod{localhost:8080/swagger-ui.html}\\
+E-mailurile de test: \cod{localhost:8025}
+\end{column}
+\end{columns}
 \end{frame}
 
 \begin{frame}{Concluzii}

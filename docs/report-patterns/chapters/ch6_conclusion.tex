@@ -16,10 +16,6 @@ Din dezvoltare s-au desprins trei concluzii practice. Prima: un șablon este uti
 fără modificări în restul codului. A doua: șabloanele se completează. Lanțul de reguli și strategia răspund la întrebări
 diferite și pot varia separat. A treia: un domeniu fără framework face șabloanele vizibile și testele rapide.
 
-Soluția are și limitări. Numărul de clase este mai mare decât într-o implementare directă, iar un cititor nou are
-nevoie de diagrame pentru a urmări fluxurile. Reacțiile altor module rulează după confirmarea tranzacției, iar una
-eșuată este doar înregistrată în jurnal, nu reluată. Măsurările de performanță au fost făcute pe un singur calculator, fără utilizatori simultani.
-
 Direcțiile de dezvoltare continuă structura existentă. Modulul Media, pentru fotografii, ar aduce al doilea exemplu de
 Adapter, cu stocare locală sau în cloud. Exportul PDF ar folosi rapoartele generate deja prin Template Method.
 Înregistrarea fără conexiune ar putea reutiliza ideea comenzilor ca listă de acțiuni de sincronizat, iar notificările

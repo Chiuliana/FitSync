@@ -127,9 +127,6 @@ toate ar încălca granițele și ar omite ușor un tabel nou. Soluția este por
 implementărilor și le apelează pe rând, într-o singură tranzacție, după confirmarea parolei. Un modul nou se adaugă prin
 propria implementare.
 
-\pct{Limite cunoscute} Tokenurile sunt păstrate în browser în \cod{localStorage}, soluție simplă, dar accesibilă unui
-script rău-intenționat. Durata scurtă și rotația reduc riscul, însă un cookie \cod{HttpOnly} ar fi mai sigur.
-
 \section{Interfața web}
 
 Clientul folosește telefonul, între două serii, iar antrenorul lucrează de obicei la birou. Aplicațiile native separate
@@ -157,6 +154,4 @@ rapoartele.
 Cerința celor trei atingeri a influențat contractul API-ului. Serverul oferă pentru fiecare exercițiu ținta
 pregătită de motorul de progresie, astfel încât seria următoare apare deja completată. Dacă planul este respectat, înregistrarea cere o singură atingere.
 
-În versiunea actuală, service worker-ul permite instalarea aplicației, dar nu păstrează date pentru lucrul fără
-conexiune. Sincronizarea ar ridica întrebări noi, precum rezolvarea conflictelor dintre telefon și server, și a fost
-amânată pentru a nu complica arhitectura înainte ca fluxurile principale să fie stabile.
+Service worker-ul permite instalarea aplicației pe ecranul principal al telefonului.
